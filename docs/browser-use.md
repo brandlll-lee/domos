@@ -60,6 +60,10 @@ The viewer fits the decoded image and excludes letterboxing from input. Browser 
 
 Text input uses a focused textarea over the viewport. Composition stays local until it ends. Normal input and paste send text once. Special keys use browser key presses. Pointer movements support hover. Dragging runs before button release. Cancellation, focus loss, close, and hand-back release held buttons outside the page controls.
 
+Pointer presses, moves and releases retain Alt, Control, Meta and Shift. Browser releases use the modifiers present at release. Desktop clicks use the released modifiers; desktop drags use the modifiers held when the gesture started. Both viewers retain the same input schema.
+
+Desktop scrolling maps each nonzero axis to its native direction. It converts pixels to ticks at the desktop boundary. Large tick totals are split into calls of at most 50 ticks. Cancellation stops the remaining calls. Closing a desktop viewer waits for its dispatched native calls, then ends that viewer's session through the same driver transport. Other viewer sessions remain active.
+
 Each connection has one bounded input queue. Consecutive pointer moves coalesce. Consecutive wheel events merge at the same position, in the same direction, with the same modifiers. Keys, clicks, direction changes, and hand-back retain their order. A failed command or a full queue stops input. Frame acknowledgements use a separate path. Hand-back remains available. Reconnect releases the old lease and does not replay input. Unknown browser outcomes retain the browser restart requirement.
 
 Computer and Browser share a rounded screen card below the identity tabs. Before the first frame, the screen reserves a 16:10 ratio. Decoded image dimensions then set its ratio. The card fits the available width and height. The screen retains its complete image. The surrounding surface and toolbar follow the application theme. Desktop hover and keyboard focus reveal the takeover button. Touch devices keep it visible. The first click requests control and never reaches the remote screen.
@@ -107,6 +111,8 @@ The form sends the chosen policy for both local and SSH Docker hosts. Local imag
 ## Verification
 
 See [Computer Use evals](computer-evals.md). `browser-failures.json` contains the sanitized Windows baseline. Runtime tests check cancellation, unknown outcomes, parameter ownership, and result preservation. Control tests check approval and shared display ownership. Native tests read back form input after takeover, preserve profiles across restart, and reproduce a response timeout followed by a late page mutation.
+
+Viewer tests read back Shift-click selection through the scaled browser image. Windows desktop checks verify native modified clicks, both scroll axes, large scroll bursts and independent viewer session closure. A minimized target must return a handoff without actions. The test restores its own window and confirms its controls before checking normal completion.
 
 The Checks workflow runs these tests on Windows, Linux, and macOS and saves JUnit output. Computer effects also runs the shared control tests. These checks do not measure online model success rates.
 

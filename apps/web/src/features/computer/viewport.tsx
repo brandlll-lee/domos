@@ -5,6 +5,14 @@ import type {
 import { useCallback, useEffect, useRef } from "react";
 import { viewportPoint } from "./viewer-input.ts";
 
+const modifiers = (
+  event: Pick<KeyboardEvent, "altKey" | "ctrlKey" | "metaKey" | "shiftKey">,
+) =>
+  Number(event.altKey) +
+  2 * Number(event.ctrlKey) +
+  4 * Number(event.metaKey) +
+  8 * Number(event.shiftKey);
+
 export function ComputerViewport({
   frame,
   driving,
@@ -97,11 +105,7 @@ export function ComputerViewport({
         button: "left",
         deltaX: clamp(event.deltaX),
         deltaY: clamp(event.deltaY),
-        modifiers:
-          Number(event.altKey) +
-          2 * Number(event.ctrlKey) +
-          4 * Number(event.metaKey) +
-          8 * Number(event.shiftKey),
+        modifiers: modifiers(event),
       });
     };
     node.addEventListener("wheel", wheel, { passive: false });
@@ -140,6 +144,7 @@ export function ComputerViewport({
           void send({
             type: "pointer",
             event: "down",
+            modifiers: modifiers(event),
             ...at,
             button:
               event.button === 2
@@ -161,6 +166,7 @@ export function ComputerViewport({
             void send({
               type: "pointer",
               event: "move",
+              modifiers: modifiers(event),
               ...at,
               button: "left",
               deltaX: 0,
@@ -180,6 +186,7 @@ export function ComputerViewport({
           void send({
             type: "pointer",
             event: "up",
+            modifiers: modifiers(event),
             ...at,
             button:
               event.button === 2
@@ -264,11 +271,7 @@ export function ComputerViewport({
           void send({
             type: "key",
             key: event.key,
-            modifiers:
-              Number(event.altKey) +
-              2 * Number(event.ctrlKey) +
-              4 * Number(event.metaKey) +
-              8 * Number(event.shiftKey),
+            modifiers: modifiers(event),
           });
         }}
       />

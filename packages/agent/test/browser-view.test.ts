@@ -27,11 +27,12 @@ test("browser frames use the current CSS viewport after a headed restart and res
     },
   );
   command.mockResolvedValueOnce({ session: "test" });
+  const input = vi.fn(async (_command: Record<string, unknown>) => ({}));
   const view = await openBrowserView(
     async () => JSON.stringify({ enabled: true, port: 9222 }),
     new AbortController().signal,
     async () => {},
-    vi.fn(),
+    input,
     "test",
   );
   if (!socket) throw new Error("Browser stream missing");
@@ -56,5 +57,27 @@ test("browser frames use the current CSS viewport after a headed restart and res
       height,
     });
   }
+  const signal = AbortSignal.timeout(1000);
+  const pointer = {
+    type: "pointer",
+    x: 10,
+    y: 20,
+    button: "left",
+    modifiers: 8,
+  };
+  for (const event of ["down", "move", "up"])
+    await view.send({ ...pointer, event }, signal);
+  expect(input.mock.calls.map(([command]) => command)).toEqual([
+    expect.objectContaining({ type: "mousePressed", modifiers: 8 }),
+    expect.objectContaining({ type: "mouseMoved", modifiers: 8 }),
+    expect.objectContaining({ type: "mouseReleased", modifiers: 8 }),
+  ]);
+  await view.send({ ...pointer, event: "down", modifiers: 2 }, signal);
+  await view.send({ ...pointer, event: "up", modifiers: 0 }, signal);
+  expect(input).toHaveBeenLastCalledWith(
+    expect.objectContaining({ type: "mouseReleased", modifiers: 0 }),
+    signal,
+    9222,
+  );
   await view.close();
 });

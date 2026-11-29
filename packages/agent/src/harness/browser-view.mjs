@@ -138,6 +138,7 @@ export async function openBrowserView(run, signal, ready, input, session) {
           x: cancelled ? -1 : pointer.x,
           y: cancelled ? -1 : pointer.y,
           button: pointer.button,
+          modifiers: pointer.modifiers,
           clickCount: 1,
         });
         pointer = undefined;
@@ -181,12 +182,25 @@ export async function openBrowserView(run, signal, ready, input, session) {
       } else if (message.type === "pointer") {
         const position = { x: Math.round(message.x), y: Math.round(message.y) };
         if (message.event === "up") {
-          if (pointer) pointer = { ...pointer, ...position };
+          if (pointer)
+            pointer = {
+              ...pointer,
+              ...position,
+              modifiers: message.modifiers ?? 0,
+            };
           await release();
         } else {
           if (message.event === "down")
-            pointer = { ...position, button: message.button };
-          if (pointer) pointer = { ...pointer, ...position };
+            pointer = {
+              ...position,
+              button: message.button,
+            };
+          if (pointer)
+            pointer = {
+              ...pointer,
+              ...position,
+              modifiers: message.modifiers ?? 0,
+            };
           await send({
             action: "input_mouse",
             type:
@@ -219,6 +233,7 @@ export async function openBrowserView(run, signal, ready, input, session) {
               x: -1,
               y: -1,
               button: pointer.button,
+              modifiers: pointer.modifiers,
               clickCount: 1,
             },
             AbortSignal.timeout(30000),

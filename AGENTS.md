@@ -138,6 +138,7 @@ Pi Durable 1.4.0 stores Bot tasks. Native Harness processes own model loops. Dom
 - Main pushes and pull requests always produce a Checks result. Changes limited to root `AGENTS.md`, root `README*.md`, and Markdown under `docs/` omit product jobs. Dependencies, shared configuration, unknown paths and unavailable Git comparisons select full validation. The result job distinguishes scope omissions from failed or cancelled checks. Verify added, deleted and renamed paths when changing selection rules.
 - Changes limited to eval code, eval tests and their allowed documentation or CI-selection files run the eval suite, lint, typecheck and selection tests. Runtime, dependency and other changes retain their normal checks. Real model evals use explicit commands.
 - Changes confined to chat activity and its listed callers select chat state unit tests, the affected chat Web suites on two Linux shards, and Windows desktop smoke. Other owners retain their normal checks.
+- Changes confined to viewer input and its tests select input and control unit tests, takeover and computer-settings Web tests, native browser checks on three operating systems, computer input checks, and Windows desktop smoke. Packaging and sandbox jobs remain outside this scope.
 
 | Verification rule | Enforcement |
 | --- | --- |

@@ -12,6 +12,38 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { changedPaths, report, scope, suites } from "./ci.mjs";
 
+test("viewer input changes select their contracts without package or sandbox jobs", () => {
+  const paths = [
+    "packages/agent/src/harness/desktop-view.mjs",
+    "packages/agent/src/harness/browser-view.mjs",
+    "apps/web/src/features/computer/viewport.tsx",
+    "apps/desktop/test/computer-input.spec.ts",
+    "packages/agent/test/desktop-view.test.ts",
+    "packages/agent/test/browser-view.test.ts",
+    "apps/web/test/browser-takeover.spec.ts",
+    ".github/ci.mjs",
+    ".github/ci.test.mjs",
+    ".github/verify.test.mjs",
+    "docs/browser-use.md",
+    "docs/computer-evals.md",
+    "AGENTS.md",
+  ];
+  const selected = scope(paths);
+  assert.equal(selected.viewer, true);
+  assert.equal(selected.native, true);
+  assert.equal(selected.input, true);
+  for (const flag of ["package", "sandbox", "full"])
+    assert.equal(selected[flag], false);
+  for (const path of [
+    "packages/agent/src/harness/process.ts",
+    "packages/agent/src/computer/services.ts",
+    "pnpm-lock.yaml",
+    ".github/workflows/checks.yml",
+  ])
+    assert.notEqual(scope([...paths, path]).viewer, true);
+  assert.notEqual(scope(paths, true).viewer, true);
+});
+
 test("connection page changes select connection and workspace checks", () => {
   const paths = [
     "apps/web/src/features/apps/center.tsx",

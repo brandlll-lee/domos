@@ -24,6 +24,33 @@ import {
   webFingerprints,
 } from "./ci.mjs";
 
+test("viewer verification runs input and control contracts with focused UI flows", () => {
+  const commands = plan(
+    scope(["packages/agent/src/harness/desktop-view.mjs"]),
+    { platform: "win32" },
+  );
+  const check = JSON.stringify(commands.check);
+  for (const file of [
+    "desktop-view.test.ts",
+    "browser-view.test.ts",
+    "computer-control.test.ts",
+    "computer-input.test.ts",
+    "viewer-input.test.ts",
+  ])
+    assert.ok(check.includes(file), file);
+  assert.ok(JSON.stringify(commands.web).includes("browser-takeover.spec.ts"));
+  assert.ok(JSON.stringify(commands.web).includes("computer-settings.spec.ts"));
+  assert.ok(JSON.stringify(commands.native).includes("browser"));
+  assert.ok(!JSON.stringify(commands.native).includes('"native"'));
+  assert.ok(
+    JSON.stringify(commands["computer-input"]).includes(
+      "computer-input.spec.ts",
+    ),
+  );
+  assert.ok(!JSON.stringify(commands.desktop).includes("electron-builder"));
+  assert.equal(commands.sandbox, undefined);
+});
+
 test("web evidence follows product inputs and each test file", () => {
   const entries = [
     ["apps/web/src/main.tsx", "source"],

@@ -19,6 +19,39 @@ const platforms = ["ubuntu-latest", "windows-latest", "macos-latest"];
 const flags = ["code", "native", "input", "package", "sandbox"];
 
 export function scope(paths, full = false) {
+  const viewerPath = (path) =>
+    /^packages\/agent\/src\/harness\/(browser-view|desktop-view)\.mjs$/.test(
+      path,
+    ) ||
+    /^packages\/agent\/test\/(browser-view|desktop-view)\.test\.ts$/.test(
+      path,
+    ) ||
+    path === "apps/web/src/features/computer/viewport.tsx" ||
+    path === "apps/web/test/browser-takeover.spec.ts" ||
+    path === "apps/desktop/test/computer-input.spec.ts";
+  if (
+    !full &&
+    paths.some(viewerPath) &&
+    paths.every(
+      (path) =>
+        viewerPath(path) ||
+        /^(AGENTS\.md|docs\/.*\.md|\.github\/(ci\.(test\.)?mjs|verify\.test\.mjs))$/.test(
+          path,
+        ),
+    )
+  )
+    return {
+      code: true,
+      native: true,
+      input: true,
+      package: false,
+      sandbox: false,
+      full: false,
+      web_os: platforms.slice(0, 1),
+      evals: false,
+      onboarding: false,
+      viewer: true,
+    };
   const workPath = (path) =>
     /^apps\/web\/src\/features\/chat\/(work[^/]*\.(tsx|ts|css)|use-chat\.ts)$/.test(
       path,
@@ -337,7 +370,18 @@ export function plan(
   };
   if (!selected.code) return jobs;
   jobs.check.push(pnpm("lint"), pnpm("typecheck"));
-  if (selected.work)
+  if (selected.viewer)
+    jobs.check.push(
+      vitest(
+        "packages/agent/test/desktop-view.test.ts",
+        "packages/agent/test/browser-view.test.ts",
+        "packages/agent/test/computer-input.test.ts",
+        "packages/agent/test/computer-control.test.ts",
+        "packages/agent/test/browser-runtime.test.ts",
+        "apps/web/test/viewer-input.test.ts",
+      ),
+    );
+  else if (selected.work)
     jobs.check.push(
       vitest(
         "apps/web/test/work-state.test.ts",
@@ -380,7 +424,9 @@ export function plan(
     );
   if (selected.evals) return jobs;
   let web = [];
-  if (selected.work) web = ["bot-work", "teams", "drafts", "conversations"];
+  if (selected.viewer) web = ["browser-takeover", "computer-settings"];
+  else if (selected.work)
+    web = ["bot-work", "teams", "drafts", "conversations"];
   else if (selected.connections)
     web = ["app-connections", "drafts", "conversations"];
   else if (selected.activity)
@@ -444,15 +490,17 @@ export function plan(
       ),
     );
   if (selected.native) {
-    jobs.native = [
-      pnpm(
-        "test:ci",
-        "native",
-        "--reporter=default",
-        "--reporter=junit",
-        "--outputFile.junit=test-results/harness.xml",
-      ),
-    ];
+    jobs.native = selected.viewer
+      ? []
+      : [
+          pnpm(
+            "test:ci",
+            "native",
+            "--reporter=default",
+            "--reporter=junit",
+            "--outputFile.junit=test-results/harness.xml",
+          ),
+        ];
     if (selected.input)
       jobs.native.push(
         platform === "linux"

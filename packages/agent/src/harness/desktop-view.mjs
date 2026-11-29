@@ -1,22 +1,46 @@
 import { setTimeout } from "node:timers/promises";
 
+const modifiers = (bits) =>
+  [
+    [1, "alt"],
+    [2, "ctrl"],
+    [4, "cmd"],
+    [8, "shift"],
+  ]
+    .filter(([bit]) => bits & bit)
+    .map(([, key]) => key);
+
 export function openDesktopView(driver, id) {
   let seq = 0;
   let waiting;
   let pointer;
   let closed = false;
+  let closing;
+  const pending = new Set();
+  async function request(name, args, signal) {
+    signal.throwIfAborted();
+    const operation = driver.callTool(name, JSON.stringify(args), { signal });
+    pending.add(operation);
+    try {
+      const result = await operation;
+      if (result.isError)
+        throw new Error(result.text || "电脑输入未确认。请检查画面。");
+      return result;
+    } finally {
+      pending.delete(operation);
+    }
+  }
   async function call(name, args, signal) {
-    const result = await driver.callTool(
+    if (closed) throw new Error("画面连接已断开。");
+    return request(
       name,
-      JSON.stringify({
+      {
         ...args,
         session: id,
         target: { kind: "desktop", display_id: "primary" },
-      }),
-      { signal },
+      },
+      signal,
     );
-    if (result.isError)
-      throw new Error(result.text || "电脑输入未确认。请检查画面。");
   }
   return {
     async next(signal) {
@@ -33,14 +57,15 @@ export function openDesktopView(driver, id) {
         await setTimeout(500, undefined, { signal });
       }
       signal.throwIfAborted();
-      const result = await driver.callTool(
+      if (closed) throw new Error("画面连接已断开。");
+      const result = await request(
         "get_desktop_state",
-        JSON.stringify({ session: id, max_image_dimension: 1920 }),
-        { signal },
+        { session: id, max_image_dimension: 1920 },
+        signal,
       );
+      if (closed) throw new Error("画面连接已断开。");
       const image = result.images[0];
-      if (result.isError || !image)
-        throw new Error(result.text || "当前图形会话无法提供画面。");
+      if (!image) throw new Error(result.text || "当前图形会话无法提供画面。");
       const state = JSON.parse(result.structuredJson ?? "{}");
       waiting = Promise.withResolvers();
       void waiting.promise.catch(() => {});
@@ -68,14 +93,7 @@ export function openDesktopView(driver, id) {
       } else if (message.type === "text")
         await call("type_text", { text: message.text }, signal);
       else if (message.type === "key") {
-        const keys = [
-          [1, "alt"],
-          [2, "ctrl"],
-          [4, "cmd"],
-          [8, "shift"],
-        ]
-          .filter(([bit]) => message.modifiers & bit)
-          .map(([, key]) => key);
+        const keys = modifiers(message.modifiers);
         if (keys.length)
           await call("hotkey", { keys: [...keys, message.key] }, signal);
         else await call("press_key", { key: message.key }, signal);
@@ -94,34 +112,62 @@ export function openDesktopView(driver, id) {
                 to_x: message.x,
                 to_y: message.y,
                 button: message.button,
+                modifier: modifiers(start.modifiers),
               },
               signal,
             );
           else
             await call(
               "click",
-              { x: message.x, y: message.y, button: message.button },
+              {
+                x: message.x,
+                y: message.y,
+                button: message.button,
+                modifier: modifiers(message.modifiers),
+              },
               signal,
             );
         }
         if (message.event === "move" && !pointer)
           await call("move_cursor", { x: message.x, y: message.y }, signal);
-        if (message.event === "scroll")
-          await call(
-            "scroll",
-            {
-              x: message.x,
-              y: message.y,
-              direction: message.deltaY < 0 ? "up" : "down",
-              amount: Math.max(1, Math.round(Math.abs(message.deltaY) / 40)),
-            },
-            signal,
-          );
+        if (message.event === "scroll") {
+          for (const [delta, negative, positive] of [
+            [message.deltaX, "left", "right"],
+            [message.deltaY, "up", "down"],
+          ]) {
+            if (!delta) continue;
+            let remaining = Math.max(1, Math.round(Math.abs(delta) / 40));
+            while (remaining > 0) {
+              const amount = Math.min(50, remaining);
+              await call(
+                "scroll",
+                {
+                  x: message.x,
+                  y: message.y,
+                  direction: delta < 0 ? negative : positive,
+                  amount,
+                },
+                signal,
+              );
+              remaining -= amount;
+            }
+          }
+        }
       }
     },
     close() {
+      if (closing) return closing;
       closed = true;
       waiting?.reject(new Error("画面连接已断开。"));
+      closing = (async () => {
+        await Promise.allSettled([...pending]);
+        await request(
+          "end_session",
+          { session: id },
+          AbortSignal.timeout(10000),
+        );
+      })();
+      return closing;
     },
   };
 }

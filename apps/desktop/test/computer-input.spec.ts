@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { z } from "zod";
 import { runAssistant } from "../../../packages/agent/src/computer/assistant.ts";
 import { assistInput } from "../../../packages/agent/src/computer/assistant-action.ts";
 import { openGateway } from "../../../packages/agent/src/harness/gateway.mjs";
@@ -179,6 +180,58 @@ test("native desktop input, cursor and conditions use the driver session", async
           usage: { input_tokens: 1, output_tokens: 1 },
         });
       };
+      await application.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.minimize();
+      });
+      await expect
+        .poll(() =>
+          application.evaluate(({ BrowserWindow }) =>
+            BrowserWindow.getAllWindows()[0]?.isMinimized(),
+          ),
+        )
+        .toBe(true);
+      const minimized = await runAssistant(
+        assistInput.parse({
+          service: "desktop",
+          window: identity,
+          goal: "Enter the song",
+          completion: "The song is entered",
+          inputs: [{ purpose: "song", text: "Minimized" }],
+          steps: [
+            { role: "Edit", label: "Song", action: "set_value", input: "song" },
+          ],
+        }),
+        { provider: "typesafe", key: "fixture" },
+        async (name, args) => (await call(name, args)) as ProductResult,
+        async () => true,
+        AbortSignal.timeout(15000),
+      );
+      expect(minimized.structuredContent).toMatchObject({
+        status: "handoff",
+        actions: [],
+      });
+      await expect(page.locator("input")).toHaveValue("");
+      expect((await call("bring_to_front", identity)).isError).toBe(false);
+      await expect
+        .poll(() =>
+          application.evaluate(({ BrowserWindow }) =>
+            BrowserWindow.getAllWindows()[0]?.isMinimized(),
+          ),
+        )
+        .toBe(false);
+      await expect
+        .poll(async () => {
+          const observed = await call("get_window_state", {
+            ...identity,
+            include_screenshot: false,
+            tree_format: "elements",
+            full_output: true,
+          });
+          return observed.structuredContent?.elements?.some(
+            (element: { label: string }) => element.label === "Song",
+          );
+        })
+        .toBe(true);
       const result = await runAssistant(
         assistInput.parse({
           service: "desktop",
@@ -379,6 +432,137 @@ test("native desktop input, cursor and conditions use the driver session", async
     expect(next.isError, JSON.stringify(next.content)).toBe(false);
   } finally {
     await worker.close();
+    await application.close();
+    await rm(directory, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
+test("desktop viewers retain input and close their own native sessions", async ({
+  playwright,
+}) => {
+  test.skip(
+    process.platform !== "win32",
+    "Native input needs an interactive desktop and OS permissions",
+  );
+  const application = await playwright._electron.launch({
+    args: [fileURLToPath(new URL("./input-entry.mjs", import.meta.url))],
+    env: electronEnv,
+  });
+  const directory = await mkdtemp(join(tmpdir(), "domos-view-input-"));
+  const driverEntry = "../../../packages/agent/src/harness/desktop-driver.mjs";
+  const viewEntry = "../../../packages/agent/src/harness/desktop-view.mjs";
+  const { openDesktopDriver } = await import(driverEntry);
+  const { openDesktopView } = await import(viewEntry);
+  const host = await openDesktopDriver(directory);
+  const first = openDesktopView(host.driver, "viewer-first");
+  const second = openDesktopView(host.driver, "viewer-second");
+  try {
+    const page = await application.firstWindow();
+    await page.locator("input").fill("alpha beta gamma");
+    await page.evaluate(() => {
+      const scroll = document.createElement("div");
+      scroll.id = "scroll";
+      scroll.style.cssText =
+        "position:absolute;top:80px;left:10px;width:320px;height:150px;overflow:scroll";
+      scroll.innerHTML =
+        '<div style="width:3000px;height:20000px">Scroll target</div>';
+      document.body.append(scroll);
+    });
+    const screen = await application.evaluate(({ BrowserWindow, screen }) => {
+      const window = BrowserWindow.getAllWindows()[0];
+      if (!window) throw new Error("Input window required");
+      window.restore();
+      window.setAlwaysOnTop(true);
+      window.focus();
+      return {
+        window: window.getBounds(),
+        display: screen.getPrimaryDisplay().bounds,
+      };
+    });
+    const signal = AbortSignal.timeout(30000);
+    const frame = await first.next(signal);
+    await test.info().attach("desktop.png", {
+      body: Buffer.from(frame.data, "base64"),
+      contentType: "image/png",
+    });
+    await second.next(signal);
+    const point = (
+      bounds: { x: number; y: number; width: number; height: number },
+      x: number,
+    ) => ({
+      x:
+        ((screen.window.x - screen.display.x + bounds.x + x) * frame.width) /
+        screen.display.width,
+      y:
+        ((screen.window.y - screen.display.y + bounds.y + bounds.height / 2) *
+          frame.height) /
+        screen.display.height,
+    });
+    const field = await page.locator("input").boundingBox();
+    const scroll = await page.locator("#scroll").boundingBox();
+    if (!field || !scroll) throw new Error("Input controls required");
+    for (const { x, modifiers } of [
+      { x: 4, modifiers: 0 },
+      { x: 90, modifiers: 8 },
+    ]) {
+      const pointer = {
+        type: "pointer",
+        button: "left",
+        ...point(field, x),
+        modifiers,
+      };
+      await first.send({ ...pointer, event: "down" }, signal);
+      await first.send({ ...pointer, event: "up" }, signal);
+    }
+    await expect
+      .poll(() =>
+        page
+          .locator("input")
+          .evaluate(
+            (input: HTMLInputElement) =>
+              (input.selectionEnd ?? 0) - (input.selectionStart ?? 0),
+          ),
+      )
+      .toBeGreaterThan(0);
+    const pointer = {
+      type: "pointer",
+      event: "scroll",
+      ...point(scroll, 100),
+      deltaX: 400,
+      deltaY: 2200,
+    };
+    await first.send(pointer, signal);
+    await expect
+      .poll(() => page.locator("#scroll").evaluate((node) => node.scrollLeft))
+      .toBeGreaterThan(0);
+    await expect
+      .poll(() => page.locator("#scroll").evaluate((node) => node.scrollTop))
+      .toBeGreaterThan(0);
+    await first.close();
+    await first.close();
+    const result = await host.driver.callTool("list_sessions", "{}");
+    const sessionsSchema = z.object({
+      sessions: z.array(z.object({ session: z.string().nullable() })),
+    });
+    const sessions = sessionsSchema.parse(
+      JSON.parse(result.structuredJson ?? "{}"),
+    );
+    expect(sessions.sessions.map((item) => item.session)).not.toContain(
+      "viewer-first",
+    );
+    expect(sessions.sessions.map((item) => item.session)).toContain(
+      "viewer-second",
+    );
+    await second.close();
+    const ended = await host.driver.callTool("list_sessions", "{}");
+    const remaining = sessionsSchema
+      .parse(JSON.parse(ended.structuredJson ?? "{}"))
+      .sessions.map((item) => item.session);
+    for (const id of ["viewer-first", "viewer-second"])
+      expect(remaining).not.toContain(id);
+  } finally {
+    await Promise.allSettled([first.close(), second.close()]);
+    await host.close();
     await application.close();
     await rm(directory, { recursive: true, force: true, maxRetries: 5 });
   }

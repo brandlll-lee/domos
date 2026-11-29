@@ -572,6 +572,19 @@ test("takeover controls the Agent browser and preserves its layout through fulls
   await expect
     .poll(async () => (await state()).confirmed)
     .toBe("上海气 粘贴中文");
+  const selectionStart = await point(image, await state(), "draft", 0.025);
+  const selectionEnd = await point(image, await state(), "draft", 0.3);
+  await page.mouse.click(selectionStart.x, selectionStart.y);
+  await expect.poll(async () => (await state()).selection).toEqual([0, 0]);
+  await page.keyboard.down("Shift");
+  await page.mouse.click(selectionEnd.x, selectionEnd.y);
+  await page.keyboard.up("Shift");
+  await expect
+    .poll(async () => {
+      const selection = (await state()).selection;
+      return selection[1] - selection[0];
+    })
+    .toBeGreaterThan(0);
   const start = await point(image, await state(), "draft", 0.025),
     end = await point(image, await state(), "draft", 0.3);
   await page.mouse.move(start.x, start.y);

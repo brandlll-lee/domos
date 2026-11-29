@@ -99,6 +99,10 @@ pnpm exec vitest run packages/agent/test/computer-evals.test.ts
 
 Windows 图形会话可运行原生模拟：
 
+桌面输入检查同时验证最小化窗口交还、恢复后的控件读取、修饰键点击、双轴滚动和大滚动量拆分。关闭一个查看器后，原生会话列表必须移除它，并保留另一个查看器。浏览器界面检查通过缩放画面执行 Shift 点击，并读回真实选择区间。
+
+仅修改查看器输入适配器时，CI 运行相关输入、共享控制、原生浏览器和界面测试。此范围不构建安装包或 Docker 镜像。改动扩展到其他 Harness 或 Computer 服务时，使用原有更广的检查范围。
+
 ```sh
 pnpm exec playwright test --config apps/desktop/playwright.config.ts apps/desktop/test/computer-input.spec.ts
 ```
