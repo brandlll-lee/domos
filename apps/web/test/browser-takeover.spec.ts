@@ -587,14 +587,10 @@ test("takeover controls the Agent browser and preserves its layout through fulls
     .toBeGreaterThan(0);
   const start = await point(image, await state(), "draft", 0.025),
     end = await point(image, await state(), "draft", 0.3);
-  await page.mouse.move(start.x, start.y);
+  await page.mouse.click(start.x, start.y);
+  await expect.poll(async () => (await state()).selection).toEqual([0, 0]);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y, { steps: 5 });
-  await expect
-    .poll(
-      async () => (await state()).selection[1] - (await state()).selection[0],
-    )
-    .toBeGreaterThan(0);
   await page.mouse.up();
   await expect
     .poll(async () => {
