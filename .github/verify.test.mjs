@@ -125,7 +125,7 @@ test("viewer verification runs input and control contracts with focused UI flows
       "computer-input.spec.ts",
     ),
   );
-  assert.ok(!JSON.stringify(commands.desktop).includes("electron-builder"));
+  assert.equal(commands.desktop, undefined);
   assert.equal(commands.sandbox, undefined);
 });
 

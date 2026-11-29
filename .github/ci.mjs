@@ -16,14 +16,32 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const platforms = ["ubuntu-latest", "windows-latest", "macos-latest"];
-const flags = ["code", "native", "input", "package", "sandbox"];
+const flags = [
+  "code",
+  "web",
+  "desktop",
+  "native",
+  "input",
+  "package",
+  "sandbox",
+];
 
 export function scope(paths, fullReason) {
   let full = Boolean(fullReason);
   const reasons = fullReason ? [fullReason] : [];
+  const nativePlatforms = paths.some((path) =>
+    /^(apps\/(desktop|cli)\/|packages\/hosting\/|packages\/agent\/(src\/(harness\/|computer[/.])|test\/harness-(install|process)\.test\.ts$))/.test(
+      path,
+    ),
+  )
+    ? platforms
+    : platforms.slice(0, 1);
   const select = (extra, reason) => ({
     code: true,
+    web: false,
+    desktop: false,
     native: false,
+    native_os: nativePlatforms,
     input: false,
     package: false,
     sandbox: false,
@@ -35,17 +53,14 @@ export function scope(paths, fullReason) {
   });
   if (
     !full &&
-    paths.some((path) => path.startsWith(".github/")) &&
+    paths.some((path) => /^\.(github|githooks)\//.test(path)) &&
     paths.every((path) =>
-      /^(AGENTS\.md|docs\/.*\.md|playwright\.config\.ts|apps\/web\/test\/browser-takeover\.spec\.ts|\.github\/(ci\.(test\.)?mjs|verify\.test\.mjs|workflows\/(checks|computer-input|release)\.yml))$/.test(
+      /^(AGENTS\.md|docs\/.*\.md|\.githooks\/pre-push|\.github\/(ci\.(test\.)?mjs|verify\.test\.mjs|workflows\/(checks|computer-input|release)\.yml))$/.test(
         path,
       ),
     )
   )
-    return select(
-      { native: true, input: true, ci: true },
-      "CI execution contracts changed",
-    );
+    return select({ ci: true }, "CI execution contracts changed");
   const viewerPath = (path) =>
     /^packages\/agent\/src\/harness\/(browser-view|desktop-view)\.mjs$/.test(
       path,
@@ -68,7 +83,7 @@ export function scope(paths, fullReason) {
     )
   )
     return select(
-      { native: true, input: true, viewer: true },
+      { web: true, native: true, input: true, viewer: true },
       "Viewer input changed",
     );
   const workPath = (path) =>
@@ -100,7 +115,10 @@ export function scope(paths, fullReason) {
         ),
     )
   )
-    return select({ work: true }, "Work or computer management changed");
+    return select(
+      { web: true, desktop: true, work: true },
+      "Work or computer management changed",
+    );
   const connectionPath = (path) =>
     /^apps\/web\/src\/features\/apps\/(center|connection-(detail|details|editor|login|page|setup))\.(tsx|css)$/.test(
       path,
@@ -121,7 +139,10 @@ export function scope(paths, fullReason) {
         ),
     )
   )
-    return select({ connections: true }, "Application connections changed");
+    return select(
+      { web: true, connections: true },
+      "Application connections changed",
+    );
   const activityPath = (path) =>
     path === "apps/web/src/main.tsx" ||
     path === "apps/desktop/test/desktop.spec.ts" ||
@@ -147,7 +168,7 @@ export function scope(paths, fullReason) {
         ),
     )
   )
-    return select({ activity: true }, "Chat activity changed");
+    return select({ web: true, activity: true }, "Chat activity changed");
   const onboarding =
     !full &&
     paths.some((path) =>
@@ -177,7 +198,10 @@ export function scope(paths, fullReason) {
         ),
     );
   if (onboarding)
-    return select({ onboarding: true }, "Startup or onboarding changed");
+    return select(
+      { web: true, desktop: true, onboarding: true },
+      "Startup or onboarding changed",
+    );
   const evalPath = (path) =>
     /^(packages\/agent\/(src\/evals\/|test\/(.*eval.*|memory-trace)\.test\.ts$)|apps\/cli\/(src\/eval-[^/]+\.ts$|test\/evals\.test\.ts$))/.test(
       path,
@@ -197,6 +221,10 @@ export function scope(paths, fullReason) {
   for (const path of paths) {
     if (/^(AGENTS\.md|README[^/]*\.md|docs\/.*\.md)$/.test(path)) continue;
     selected.code = true;
+    if (path === "playwright.config.ts") {
+      selected.web = true;
+      continue;
+    }
     if (
       /(^|\/)package\.json$/.test(path) ||
       /^(\.github\/|pnpm-|\.node-version$|tsconfig|biome|vitest|playwright)/.test(
@@ -209,18 +237,22 @@ export function scope(paths, fullReason) {
       continue;
     }
     if (/^(apps\/web\/|packages\/ui\/)/.test(path)) {
+      selected.web = true;
       if (
         /\/computer\/|\/viewer-input|\/browser-takeover|\/computer-settings/.test(
           path,
         )
       )
         selected.native = selected.input = true;
-      if (path.startsWith("packages/ui/assets/")) selected.package = true;
+      if (path.startsWith("packages/ui/assets/"))
+        selected.desktop = selected.package = true;
       continue;
     }
     if (path.startsWith("apps/desktop/")) {
+      selected.desktop = true;
       if (/^apps\/desktop\/src\/.*\.(css|html|tsx)$/.test(path)) continue;
-      selected.native = selected.package = true;
+      selected.native = true;
+      if (path === "apps/desktop/build.mjs") selected.package = true;
       if (/\/computer|\/input|\/preload|\/src\/main/.test(path))
         selected.input = true;
       continue;
@@ -230,19 +262,22 @@ export function scope(paths, fullReason) {
         path,
       )
     ) {
-      selected.native = true;
       if (
-        /\/computer[/.]|\/harness\/|\/runtime\/|packages\/hosting\/|apps\/(cli|controller)\/|apps\/api\/src\/hosting\/|deploy\/|\/(files|work-environment|container|stack-container|sandbox|remote-files)\./.test(
+        /\/harness\/|\/runtime\/|\/computer[/.]|packages\/hosting\/|apps\/(cli|controller)\/|apps\/api\/(src|test)\/(startup|onboarding|computer-services)|deploy\/|\/(files|work-environment|container|sandbox|remote-files)\./.test(
           path,
         )
       )
-        selected.package = selected.sandbox = true;
+        selected.native = true;
       if (
-        /\/computer[/.]|\/harness\/|\/(browser|desktop|computer|cursor)[^/]*\./.test(
+        /packages\/hosting\/|apps\/controller\/|apps\/api\/src\/hosting\/|deploy\/|\/(files|work-environment|container|stack-container|sandbox|remote-files)\./.test(
           path,
         )
       )
-        selected.input = true;
+        selected.sandbox = true;
+      if (
+        /\/computer[/.]|\/(browser|desktop|computer|cursor)[^/]*\./.test(path)
+      )
+        selected.web = selected.input = true;
       continue;
     }
     for (const flag of flags) selected[flag] = true;
@@ -251,6 +286,7 @@ export function scope(paths, fullReason) {
   }
   return {
     ...selected,
+    native_os: full ? platforms : nativePlatforms,
     full,
     evals: false,
     onboarding: false,
@@ -333,6 +369,10 @@ export function plan(
     ],
   };
   if (!selected.code) return jobs;
+  if (selected.ci) {
+    jobs.check.push(pnpm("exec", "biome", "check", ".github"));
+    return jobs;
+  }
   jobs.check.push(pnpm("lint"), pnpm("typecheck"));
   if (selected.viewer)
     jobs.check.push(
@@ -388,8 +428,7 @@ export function plan(
     );
   if (selected.evals) return jobs;
   let web = [];
-  if (selected.viewer || selected.ci)
-    web = ["browser-takeover", "computer-settings"];
+  if (selected.viewer) web = ["browser-takeover", "computer-settings"];
   else if (selected.work)
     web = ["bot-work", "teams", "drafts", "conversations"];
   else if (selected.connections)
@@ -409,29 +448,31 @@ export function plan(
     ];
   else if (selected.onboarding)
     web = ["onboarding", "models", "computer-settings"];
-  jobs.web = [
-    pnpm("build"),
-    playwright(
-      ...web.map((name) => `apps/web/test/${name}.spec.ts`),
-      ...(shard ? [`--shard=${shard}`] : []),
-      "--output=test-results/e2e",
-    ),
-  ];
+  if (selected.web)
+    jobs.web = [
+      pnpm("build"),
+      playwright(
+        ...web.map((name) => `apps/web/test/${name}.spec.ts`),
+        ...(shard ? [`--shard=${shard}`] : []),
+        "--output=test-results/e2e",
+      ),
+    ];
   const desktop = ["desktop", "runtime"];
   if (selected.package)
     desktop.push("files", "workspaces", "notifications", "avatars");
   else if (selected.onboarding) desktop.push("avatars", "workspaces");
   else if (selected.work) desktop.push("workspaces");
-  jobs.desktop = [
-    pnpm("--filter", "@domos/desktop", "build"),
-    ["node", "--test", ".github/desktop-startup.test.mjs"],
-    pnpm("exec", "playwright", "install", "chromium", "--only-shell"),
-    playwright(
-      "--config",
-      "apps/desktop/playwright.config.ts",
-      ...desktop.map((name) => `${name}.spec.ts`),
-    ),
-  ];
+  if (selected.desktop)
+    jobs.desktop = [
+      pnpm("--filter", "@domos/desktop", "build"),
+      ["node", "--test", ".github/desktop-startup.test.mjs"],
+      pnpm("exec", "playwright", "install", "chromium", "--only-shell"),
+      playwright(
+        "--config",
+        "apps/desktop/playwright.config.ts",
+        ...desktop.map((name) => `${name}.spec.ts`),
+      ),
+    ];
   if (selected.package)
     jobs.desktop.push(
       pnpm(
@@ -455,18 +496,17 @@ export function plan(
       ),
     );
   if (selected.native) {
-    jobs.native =
-      selected.viewer || selected.ci
-        ? []
-        : [
-            pnpm(
-              "test:ci",
-              "native",
-              "--reporter=default",
-              "--reporter=junit",
-              "--outputFile.junit=test-results/harness.xml",
-            ),
-          ];
+    jobs.native = selected.viewer
+      ? []
+      : [
+          pnpm(
+            "test:ci",
+            "native",
+            "--reporter=default",
+            "--reporter=junit",
+            "--outputFile.junit=test-results/harness.xml",
+          ),
+        ];
     if (selected.input)
       jobs.native.push(
         platform === "linux"
@@ -543,10 +583,10 @@ export function preview(selected) {
       "Desktop startup and selected packaging contracts",
     ],
     native: [
-      platforms,
-      selected.viewer || selected.ci ? 3 : 5,
+      selected.native_os,
+      selected.viewer ? 3 : 5,
       selected.full ? 15 : 10,
-      "Native process and browser contracts on each OS",
+      "Native process and browser contracts on affected operating systems",
     ],
     "computer-input": [
       platforms.slice(1),
@@ -901,9 +941,9 @@ export function report(results) {
   const expected = {
     check: true,
     native: scope.native === "true",
-    web: scope.code === "true" && scope.evals !== "true",
+    web: scope.web === "true",
     "computer-input": scope.input === "true",
-    desktop: scope.code === "true" && scope.evals !== "true",
+    desktop: scope.desktop === "true",
     sandbox: scope.sandbox === "true",
   };
   const rows = ["| Check | Result |", "| --- | --- |"];

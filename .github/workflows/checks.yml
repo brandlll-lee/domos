@@ -20,7 +20,10 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.scope.outputs.code }}
+      web: ${{ steps.scope.outputs.web }}
+      desktop: ${{ steps.scope.outputs.desktop }}
       native: ${{ steps.scope.outputs.native }}
+      native_os: ${{ steps.scope.outputs.native_os }}
       input: ${{ steps.scope.outputs.input }}
       package: ${{ steps.scope.outputs.package }}
       sandbox: ${{ steps.scope.outputs.sandbox }}
@@ -66,7 +69,7 @@ jobs:
     strategy:
       fail-fast: ${{ github.event_name != 'workflow_dispatch' && github.ref_type != 'tag' }}
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(needs.check.outputs.native_os) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ fromJSON(needs.check.outputs.forecast).jobs.native.timeoutMinutes }}
     steps:
@@ -95,7 +98,7 @@ jobs:
           if-no-files-found: ignore
   web:
     needs: check
-    if: needs.check.outputs.code == 'true' && needs.check.outputs.evals != 'true'
+    if: needs.check.outputs.web == 'true'
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     strategy:
@@ -138,7 +141,7 @@ jobs:
       selection: ${{ needs.check.outputs.selection }}
   desktop:
     needs: check
-    if: needs.check.outputs.code == 'true' && needs.check.outputs.evals != 'true'
+    if: needs.check.outputs.desktop == 'true'
     timeout-minutes: ${{ fromJSON(needs.check.outputs.forecast).jobs.desktop.timeoutMinutes }}
     runs-on: windows-latest
     steps:

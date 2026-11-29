@@ -10,7 +10,49 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { changedPaths, report, scope, suites } from "./ci.mjs";
+import { changedPaths, plan, report, scope, suites } from "./ci.mjs";
+
+test("CI and business changes select only their owning checks", () => {
+  const ci = plan(scope([".github/ci.mjs"]));
+  assert.deepEqual(
+    Object.keys(ci),
+    ["check"],
+    "CI changes must use the CI contract gate",
+  );
+  assert.ok(!JSON.stringify(ci).includes("typecheck"));
+  for (const path of [
+    "packages/agent/src/memory.ts",
+    "apps/api/src/router.ts",
+  ]) {
+    const selected = scope([path]);
+    assert.deepEqual(
+      Object.keys(plan(selected)),
+      ["check"],
+      `${path}: business logic must not select GUI or platform jobs`,
+    );
+  }
+  const runtime = scope(["packages/agent/src/runtime/index.ts"]);
+  assert.deepEqual(Object.keys(plan(runtime)), ["check", "native"]);
+  assert.deepEqual(runtime.native_os, ["ubuntu-latest"]);
+  const harness = scope(["packages/agent/src/harness/process.ts"]);
+  assert.deepEqual(Object.keys(plan(harness)), ["check", "native"]);
+  assert.deepEqual(harness.native_os, [
+    "ubuntu-latest",
+    "windows-latest",
+    "macos-latest",
+  ]);
+  const viewer = scope(["packages/agent/src/harness/desktop-view.mjs"]);
+  assert.equal(viewer.web, true);
+  assert.equal(viewer.desktop, false);
+  assert.equal(viewer.input, true);
+  assert.deepEqual(viewer.native_os, [
+    "ubuntu-latest",
+    "windows-latest",
+    "macos-latest",
+  ]);
+  assert.equal(scope(["apps/desktop/src/main.ts"]).package, false);
+  assert.equal(scope(["apps/desktop/build.mjs"]).package, true);
+});
 
 test("viewer input changes select their contracts without package or sandbox jobs", () => {
   const paths = [
@@ -77,7 +119,10 @@ test("documentation avoids product jobs; UI keeps daily checks", () => {
   );
   assert.deepEqual(scope(["apps/web/src/features/chat/question.tsx"]), {
     code: true,
+    web: true,
+    desktop: false,
     native: false,
+    native_os: ["ubuntu-latest"],
     input: false,
     package: false,
     sandbox: false,
@@ -132,13 +177,14 @@ test("evaluation changes select focused checks and retain broad checks for runti
 
 test("platform and deployment changes select their regressions", () => {
   for (const path of [
-    "packages/agent/src/harness/process.ts",
     "packages/agent/src/computer/catalog.ts",
     "packages/agent/src/computer.ts",
   ]) {
     const selected = scope([path]);
-    for (const flag of ["native", "input", "package", "sandbox"])
+    for (const flag of ["native", "input", "web"])
       assert.equal(selected[flag], true, `${path}: ${flag}`);
+    assert.equal(selected.package, false, path);
+    assert.equal(selected.sandbox, false, path);
   }
   assert.equal(scope(["deploy/restrict-computer-egress.sh"]).sandbox, true);
   assert.equal(scope(["apps/controller/src/index.ts"]).sandbox, true);
@@ -182,15 +228,13 @@ test("CI execution changes select their contracts and keep other changes broad",
     ".github/workflows/checks.yml",
     ".github/workflows/computer-input.yml",
     ".github/workflows/release.yml",
-    "playwright.config.ts",
-    "apps/web/test/browser-takeover.spec.ts",
     "AGENTS.md",
     "docs/verification.md",
   ];
   const selected = scope(paths);
   assert.equal(selected.ci, true);
-  assert.equal(selected.native, true);
-  assert.equal(selected.input, true);
+  assert.equal(selected.native, false);
+  assert.equal(selected.input, false);
   assert.equal(selected.full, false);
   assert.match(selected.reason, /CI execution/);
   for (const extra of ["pnpm-lock.yaml", "unknown.ts", "apps/web/src/main.tsx"])
@@ -233,7 +277,10 @@ test("native suites contain distinct existing tests; unit tests get the remainde
 
 test("result accepts scope omissions and rejects failed, cancelled or unexpectedly skipped jobs", () => {
   const results = {
-    check: { result: "success", outputs: { code: "true", native: "true" } },
+    check: {
+      result: "success",
+      outputs: { code: "true", web: "true", desktop: "true", native: "true" },
+    },
     native: { result: "success" },
     web: { result: "success" },
     desktop: { result: "success" },
