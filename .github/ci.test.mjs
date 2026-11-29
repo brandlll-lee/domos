@@ -30,6 +30,9 @@ test("CI and business changes select only their owning checks", () => {
       ["check"],
       `${path}: business logic must not select GUI or platform jobs`,
     );
+    assert.deepEqual(Object.keys(plan(scope([path, ".github/ci.test.mjs"]))), [
+      "check",
+    ]);
   }
   const runtime = scope(["packages/agent/src/runtime/index.ts"]);
   assert.deepEqual(Object.keys(plan(runtime)), ["check", "native"]);

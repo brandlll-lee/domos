@@ -98,6 +98,12 @@ test("workflow budgets, cache keys and platform matrices retain the result gate"
     /timeout-minutes:.*fromJSON.*\.jobs\.web\.timeoutMinutes/,
   );
   assert.match(checks, /result:\n\s+if: always\(\)/);
+  for (const name of ["web", "desktop"])
+    assert.ok(
+      checks.includes(`if: needs.check.outputs.${name} == 'true'`),
+      `Select ${name} through its own scope output`,
+    );
+  assert.match(checks, /os:.*fromJSON\(needs.check.outputs.native_os\)/);
   const input = readFileSync(".github/workflows/computer-input.yml", "utf8");
   assert.match(input, /os: \[windows-latest, macos-latest\]/);
 });
@@ -333,6 +339,37 @@ test("host scheduling keeps other operating systems pending for CI", () => {
   }
 });
 
+test("default verification runs the check gate and leaves native work pending", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "domos-gate-test-"));
+  const original = process.env.npm_execpath;
+  try {
+    mkdirSync(join(cwd, ".github"));
+    for (const name of ["ci.test.mjs", "verify.test.mjs"])
+      writeFileSync(join(cwd, ".github", name), "");
+    const runner = join(cwd, "pnpm.cjs");
+    writeFileSync(
+      runner,
+      "if (process.argv.includes('native')) process.exit(9);",
+    );
+    process.env.npm_execpath = runner;
+    assert.doesNotThrow(() =>
+      verify(scope(["packages/agent/src/runtime/index.ts"]), { cwd }),
+    );
+    assert.throws(
+      () =>
+        verify(scope(["packages/agent/src/runtime/index.ts"]), {
+          cwd,
+          job: "native",
+        }),
+      /exit 9/,
+    );
+  } finally {
+    if (original === undefined) delete process.env.npm_execpath;
+    else process.env.npm_execpath = original;
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
 test("snapshot reads the staged tree and leaves unstaged files intact", async () => {
   const root = mkdtempSync(join(tmpdir(), "domos-verify-test-"));
   const git = (...args) =>
@@ -392,7 +429,8 @@ test("ordinary pushes verify committed content and block failed checks", () => {
       }),
     );
     const contract = `import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
+appendFileSync(${JSON.stringify(join(root, "runs"))}, 'check');
 assert.equal(readFileSync('docs/value.md', 'utf8'), 'saved');
 `;
     for (const file of ["ci.test.mjs", "verify.test.mjs"])
@@ -414,11 +452,24 @@ assert.equal(readFileSync('docs/value.md', 'utf8'), 'saved');
         encoding: "utf8",
       }),
     );
-    execFileSync(process.execPath, [".github/ci.mjs", "verify"], {
-      cwd,
-      env,
-      stdio: "pipe",
-    });
+    const runVerify = (environment = env) =>
+      execFileSync(process.execPath, [".github/ci.mjs", "verify"], {
+        cwd,
+        env: environment,
+        stdio: "pipe",
+      });
+    runVerify();
+    const first = readFileSync(join(root, "runs"), "utf8");
+    runVerify();
+    assert.equal(readFileSync(join(root, "runs"), "utf8"), first);
+    runVerify({ ...env, DOMOS_CONTAINER_TESTS: "1" });
+    assert.equal(readFileSync(join(root, "runs"), "utf8"), first.repeat(2));
+    runVerify();
+    assert.equal(readFileSync(join(root, "runs"), "utf8"), first.repeat(3));
+    writeFileSync(join(cwd, ".git/domos-verify/check.sha256"), "invalid");
+    runVerify();
+    assert.equal(readFileSync(join(root, "runs"), "utf8"), first.repeat(4));
+    const runs = readFileSync(join(root, "runs"), "utf8");
     git("commit", "--quiet", "-m", "Select documentation");
     const event = join(root, "event.json");
     writeFileSync(event, JSON.stringify({ before: staged.base }));
@@ -442,11 +493,9 @@ assert.equal(readFileSync('docs/value.md', 'utf8'), 'saved');
     assert.deepEqual(ci.jobs, staged.jobs);
     writeFileSync(join(cwd, "docs/value.md"), "unstaged");
     const output = git("push", "origin", "main");
-    assert.match(
-      output,
-      /node --test .github\/ci.test.mjs .github\/verify.test.mjs/,
-    );
-    assert.match(output, /Push checks passed\. Pending CI: none/);
+    assert.match(output, /Reused passed check for tree/);
+    assert.equal(readFileSync(join(root, "runs"), "utf8"), runs);
+    assert.match(output, /Verified check\. Pending CI: none/);
     const accepted = git("rev-parse", "HEAD");
     assert.equal(
       git("ls-remote", "origin", "refs/heads/main").split(/\s+/)[0],
@@ -462,6 +511,14 @@ assert.equal(readFileSync('docs/value.md', 'utf8'), 'saved');
     });
     assert.notEqual(failed.status, 0, failed.stdout + failed.stderr);
     assert.match(failed.stdout + failed.stderr, /wrong[\s\S]*saved/);
+    const failures = readFileSync(join(root, "runs"), "utf8");
+    assert.notEqual(
+      spawnSync("git", ["push", "origin", "main"], { cwd, env }).status,
+      0,
+    );
+    assert.ok(
+      readFileSync(join(root, "runs"), "utf8").length > failures.length,
+    );
     assert.equal(
       git("ls-remote", "origin", "refs/heads/main").split(/\s+/)[0],
       accepted,

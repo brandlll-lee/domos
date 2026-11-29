@@ -51,13 +51,15 @@ export function scope(paths, fullReason) {
     ...extra,
     reason,
   });
+  const ciPath = (path) =>
+    /^\.(githooks\/pre-push|github\/(ci\.(test\.)?mjs|verify\.test\.mjs|workflows\/(checks|computer-input|release)\.yml))$/.test(
+      path,
+    );
   if (
     !full &&
-    paths.some((path) => /^\.(github|githooks)\//.test(path)) &&
-    paths.every((path) =>
-      /^(AGENTS\.md|docs\/.*\.md|\.githooks\/pre-push|\.github\/(ci\.(test\.)?mjs|verify\.test\.mjs|workflows\/(checks|computer-input|release)\.yml))$/.test(
-        path,
-      ),
+    paths.some(ciPath) &&
+    paths.every(
+      (path) => ciPath(path) || /^(AGENTS\.md|docs\/.*\.md)$/.test(path),
     )
   )
     return select({ ci: true }, "CI execution contracts changed");
@@ -219,7 +221,11 @@ export function scope(paths, fullReason) {
   if (evals) return select({ evals: true }, "Evaluation contracts changed");
   const selected = Object.fromEntries(flags.map((flag) => [flag, full]));
   for (const path of paths) {
-    if (/^(AGENTS\.md|README[^/]*\.md|docs\/.*\.md)$/.test(path)) continue;
+    if (
+      ciPath(path) ||
+      /^(AGENTS\.md|README[^/]*\.md|docs\/.*\.md)$/.test(path)
+    )
+      continue;
     selected.code = true;
     if (path === "playwright.config.ts") {
       selected.web = true;
@@ -284,6 +290,7 @@ export function scope(paths, fullReason) {
     full = true;
     reasons.push(`Unmapped path: ${path}`);
   }
+  selected.native ||= selected.input;
   return {
     ...selected,
     native_os: full ? platforms : nativePlatforms,
@@ -568,7 +575,11 @@ export function preview(selected) {
       ["ubuntu-latest"],
       1,
       5,
-      "Selection contracts, lint, types and unit tests",
+      selected.ci
+        ? "CI selection, hook and workflow contracts with lint"
+        : selected.code
+          ? "Selection contracts, lint, types and unit tests"
+          : "Selection and hook contracts",
     ],
     web: [
       ["ubuntu-latest", "ubuntu-latest"],
@@ -844,6 +855,7 @@ export function schedule(selected, jobs, platform = process.platform) {
 export function verify(selected, options = {}) {
   const jobs = plan(selected, options);
   const assigned = schedule(selected, jobs);
+  const job = options.job ?? "check";
   console.log(
     JSON.stringify(
       { scope: selected, forecast: preview(selected), jobs, ...assigned },
@@ -851,32 +863,22 @@ export function verify(selected, options = {}) {
       2,
     ),
   );
-  if (options.job && !Object.hasOwn(jobs, options.job))
-    throw new Error(`Required check ${options.job} is absent from this plan.`);
-  if (assigned.ci.includes(options.job))
-    throw new Error(`Check ${options.job} requires its CI operating system.`);
-  for (const [name, commands] of Object.entries(jobs)) {
-    if (options.job && options.job !== name) continue;
-    if (!options.job && assigned.ci.includes(name)) continue;
-    if (name === "web" && options.evidence) {
-      verifyWeb(commands, options);
-      continue;
-    }
-    execute(commands, {
+  if (!Object.hasOwn(jobs, job))
+    throw new Error(`Required check ${job} is absent from this plan.`);
+  if (assigned.ci.includes(job))
+    throw new Error(`Check ${job} requires its CI operating system.`);
+  if (job === "web" && options.evidence) verifyWeb(jobs[job], options);
+  else
+    execute(jobs[job], {
       ...options,
       env: {
         ...(options.env ?? process.env),
-        ...(name === "sandbox" ? { DOMOS_CONTAINER_TESTS: "1" } : {}),
+        ...(job === "sandbox" ? { DOMOS_CONTAINER_TESTS: "1" } : {}),
       },
     });
-  }
-  if (!options.job && assigned.ci.length)
-    console.log(
-      `Local checks passed. Pending CI checks: ${assigned.ci.join(", ")}.`,
-    );
 }
 
-async function verifyTree(root, base, tree, fullReason, job) {
+async function verifyTree(root, base, tree, fullReason, job = "check") {
   const paths = fullReason ? [] : changedPaths(base, tree, root);
   if (!fullReason && !paths.length) {
     console.log("No changes to verify.");
@@ -895,9 +897,39 @@ async function verifyTree(root, base, tree, fullReason, job) {
         2,
       ),
     );
-    if (selected.code)
-      execute([["pnpm", "install", "--frozen-lockfile"]], { cwd });
-    const web = source.plan(selected).web;
+    const jobs = source.plan(selected);
+    const directory = resolve(
+      root,
+      execFileSync("git", ["rev-parse", "--git-path", "domos-verify"], {
+        cwd: root,
+        encoding: "utf8",
+      }).trim(),
+    );
+    const fingerprint = createHash("sha256")
+      .update(
+        JSON.stringify([
+          execFileSync("git", ["rev-parse", `${tree}^{tree}`], {
+            cwd: root,
+            encoding: "utf8",
+          }).trim(),
+          jobs.check,
+          process.versions.node,
+          process.platform,
+          process.arch,
+          Object.entries(process.env)
+            .filter(([name]) =>
+              /^(CI$|DOMOS_|CUA_|AGENT_BROWSER_|NODE_|VITEST_)/.test(name),
+            )
+            .sort(),
+        ]),
+      )
+      .digest("hex");
+    const checkPath = join(directory, "check.sha256");
+    const reused =
+      job === "check" &&
+      existsSync(checkPath) &&
+      readFileSync(checkPath, "utf8") === fingerprint;
+    const web = job === "web" ? jobs.web : undefined;
     const entries = web
       ? execFileSync("git", ["ls-tree", "-rz", tree], {
           cwd: root,
@@ -913,26 +945,28 @@ async function verifyTree(root, base, tree, fullReason, job) {
     const evidence = web
       ? {
           tree,
-          path: resolve(
-            root,
-            execFileSync(
-              "git",
-              ["rev-parse", "--git-path", "domos-verify/web.json"],
-              { cwd: root, encoding: "utf8" },
-            ).trim(),
-          ),
+          path: join(directory, "web.json"),
           fingerprints: source.webFingerprints(entries, web),
         }
       : undefined;
-    source.verify(selected, { cwd, evidence, job });
-    if (job)
-      console.log(
-        `Push checks passed. Pending CI: ${
-          Object.keys(source.plan(selected))
-            .filter((name) => name !== job)
-            .join(", ") || "none"
-        }.`,
-      );
+    if (reused) console.log(`Reused passed check for tree ${tree}.`);
+    else {
+      if (selected.code)
+        execute([["pnpm", "install", "--frozen-lockfile"]], { cwd });
+      source.verify(selected, { cwd, evidence, job });
+      if (job === "check") {
+        mkdirSync(directory, { recursive: true });
+        writeFileSync(`${checkPath}.tmp`, fingerprint);
+        renameSync(`${checkPath}.tmp`, checkPath);
+      }
+    }
+    console.log(
+      `Verified ${job}. Pending CI: ${
+        Object.keys(jobs)
+          .filter((name) => name !== job)
+          .join(", ") || "none"
+      }.`,
+    );
   });
 }
 
@@ -996,7 +1030,10 @@ if (
       const jobIndex = args.indexOf("--job");
       if (jobIndex >= 0 && !args[jobIndex + 1])
         throw new Error("--job requires a check name.");
-      if (process.env.GITHUB_ACTIONS === "true" || jobIndex >= 0) {
+      if (
+        process.env.GITHUB_ACTIONS === "true" ||
+        process.env.VERIFY_SELECTION
+      ) {
         const selected = selection();
         verify(selected.scope, {
           job: jobIndex >= 0 ? args[jobIndex + 1] : undefined,
@@ -1055,7 +1092,14 @@ if (
               2,
             ),
           );
-        } else await verifyTree(root, base, tree);
+        } else
+          await verifyTree(
+            root,
+            base,
+            tree,
+            undefined,
+            jobIndex >= 0 ? args[jobIndex + 1] : undefined,
+          );
       }
     } else {
       const selected = selection();
