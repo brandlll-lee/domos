@@ -17,7 +17,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     outputs:
       code: ${{ steps.scope.outputs.code }}
       native: ${{ steps.scope.outputs.native }}
@@ -25,7 +25,7 @@ jobs:
       package: ${{ steps.scope.outputs.package }}
       sandbox: ${{ steps.scope.outputs.sandbox }}
       full: ${{ steps.scope.outputs.full }}
-      web_os: ${{ steps.scope.outputs.web_os }}
+      forecast: ${{ steps.scope.outputs.forecast }}
       evals: ${{ steps.scope.outputs.evals }}
       onboarding: ${{ steps.scope.outputs.onboarding }}
       activity: ${{ steps.scope.outputs.activity }}
@@ -36,12 +36,16 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+      - uses: pnpm/action-setup@v6.1.0
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            .node-version
       - id: scope
         run: node .github/ci.mjs
-      - uses: pnpm/action-setup@v6.1.0
       - if: steps.scope.outputs.code == 'true'
         run: pnpm install --frozen-lockfile
       - name: Verify selected contracts
@@ -60,17 +64,21 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name != 'workflow_dispatch' && github.ref_type != 'tag' }}
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: ${{ fromJSON(needs.check.outputs.forecast).jobs.native.timeoutMinutes }}
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.0
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .node-version
-      - uses: pnpm/action-setup@v6.1.0
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            .node-version
       - run: pnpm install --frozen-lockfile
       - name: Select sandboxed system Chrome
         if: runner.os == 'Linux'
@@ -91,18 +99,21 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name != 'workflow_dispatch' && github.ref_type != 'tag' }}
       matrix:
-        os: ${{ fromJSON(needs.check.outputs.web_os) }}
         shard: [1, 2]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ fromJSON(needs.check.outputs.forecast).jobs.web.timeoutMinutes }}
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.0
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .node-version
-      - uses: pnpm/action-setup@v6.1.0
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            .node-version
       - run: pnpm install --frozen-lockfile
       - name: Select sandboxed system Chrome
         if: runner.os == 'Linux'
@@ -116,7 +127,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: web-${{ matrix.os }}-${{ matrix.shard }}
+          name: web-${{ matrix.shard }}
           path: test-results/
           if-no-files-found: ignore
   computer-input:
@@ -124,19 +135,22 @@ jobs:
     if: needs.check.outputs.input == 'true'
     uses: ./.github/workflows/computer-input.yml
     with:
-      web-full: ${{ needs.check.outputs.full == 'true' }}
       selection: ${{ needs.check.outputs.selection }}
   desktop:
     needs: check
     if: needs.check.outputs.code == 'true' && needs.check.outputs.evals != 'true'
-    timeout-minutes: 15
+    timeout-minutes: ${{ fromJSON(needs.check.outputs.forecast).jobs.desktop.timeoutMinutes }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.0
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .node-version
-      - uses: pnpm/action-setup@v6.1.0
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            .node-version
       - run: pnpm install --frozen-lockfile
       - name: Verify desktop workflows
         env:
@@ -159,17 +173,21 @@ jobs:
     needs: check
     if: needs.check.outputs.sandbox == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: ${{ fromJSON(needs.check.outputs.forecast).jobs.sandbox.timeoutMinutes }}
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name != 'workflow_dispatch' && github.ref_type != 'tag' }}
       matrix:
         transport: [docker, ssh]
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.0
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .node-version
-      - uses: pnpm/action-setup@v6.1.0
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            .node-version
       - run: pnpm install --frozen-lockfile
       - name: Build work image and install egress rules
         run: |

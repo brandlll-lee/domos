@@ -41,7 +41,7 @@ test("viewer input changes select their contracts without package or sandbox job
     ".github/workflows/checks.yml",
   ])
     assert.notEqual(scope([...paths, path]).viewer, true);
-  assert.notEqual(scope(paths, true).viewer, true);
+  assert.notEqual(scope(paths, "Full validation requested").viewer, true);
 });
 
 test("connection page changes select connection and workspace checks", () => {
@@ -67,7 +67,7 @@ test("connection page changes select connection and workspace checks", () => {
     "pnpm-lock.yaml",
   ])
     assert.notEqual(scope([...paths, extra]).connections, true);
-  assert.notEqual(scope(paths, true).connections, true);
+  assert.notEqual(scope(paths, "Full validation requested").connections, true);
 });
 
 test("documentation avoids product jobs; UI keeps daily checks", () => {
@@ -82,7 +82,7 @@ test("documentation avoids product jobs; UI keeps daily checks", () => {
     package: false,
     sandbox: false,
     full: false,
-    web_os: ["ubuntu-latest"],
+    reason: "Affected source contracts",
     evals: false,
     onboarding: false,
   });
@@ -111,7 +111,7 @@ test("evaluation changes select focused checks and retain broad checks for runti
     "unknown.ts",
   ])
     assert.equal(scope([...paths, extra]).evals, false, extra);
-  assert.equal(scope(paths, true).evals, false);
+  assert.equal(scope(paths, "Full validation requested").evals, false);
   const results = {
     check: { result: "success", outputs: { code: "true", evals: "true" } },
     native: { result: "skipped" },
@@ -154,11 +154,14 @@ test("dependencies, shared configuration, unknown paths and full runs select all
     ["pnpm-lock.yaml"],
     ["packages/agent/package.json"],
     ["tsconfig.json"],
-    [".github/workflows/checks.yml"],
+    [".github/workflows/unknown.yml"],
     ["new-package/source.ts"],
     [],
   ]) {
-    const selected = scope(paths, paths.length === 0);
+    const selected = scope(
+      paths,
+      paths.length === 0 ? "Full validation requested" : undefined,
+    );
     for (const flag of [
       "code",
       "native",
@@ -168,8 +171,31 @@ test("dependencies, shared configuration, unknown paths and full runs select all
       "full",
     ])
       assert.equal(selected[flag], true, `${paths}: ${flag}`);
-    assert.equal(selected.web_os.length, 3);
+    assert.match(selected.reason, /validation|configuration|Unmapped/);
   }
+});
+
+test("CI execution changes select their contracts and keep other changes broad", () => {
+  const paths = [
+    ".github/ci.mjs",
+    ".github/verify.test.mjs",
+    ".github/workflows/checks.yml",
+    ".github/workflows/computer-input.yml",
+    ".github/workflows/release.yml",
+    "playwright.config.ts",
+    "apps/web/test/browser-takeover.spec.ts",
+    "AGENTS.md",
+    "docs/verification.md",
+  ];
+  const selected = scope(paths);
+  assert.equal(selected.ci, true);
+  assert.equal(selected.native, true);
+  assert.equal(selected.input, true);
+  assert.equal(selected.full, false);
+  assert.match(selected.reason, /CI execution/);
+  for (const extra of ["pnpm-lock.yaml", "unknown.ts", "apps/web/src/main.tsx"])
+    assert.notEqual(scope([...paths, extra]).ci, true);
+  assert.equal(scope(paths, "Manual full validation").full, true);
 });
 
 test("git diff includes additions, deletions and both sides of a rename", (t) => {
@@ -252,7 +278,7 @@ test("onboarding selects its user flows and keeps runtime changes broad", () => 
     "apps/api/src/app.ts",
   ])
     assert.equal(scope([...paths, path]).onboarding, false);
-  assert.equal(scope(paths, true).onboarding, false);
+  assert.equal(scope(paths, "Full validation requested").onboarding, false);
 });
 
 test("chat activity changes select their workflows and retain broad checks for other owners", () => {
@@ -282,7 +308,7 @@ test("chat activity changes select their workflows and retain broad checks for o
     "unknown.ts",
   ])
     assert.notEqual(scope([...paths, path]).activity, true, path);
-  assert.notEqual(scope(paths, true).activity, true);
+  assert.notEqual(scope(paths, "Full validation requested").activity, true);
   assert.notEqual(scope(["apps/web/src/main.tsx"]).activity, true);
   assert.equal(
     scope([
@@ -317,5 +343,5 @@ test("Work and computer management select their UI and desktop workflows", () =>
     "unknown.ts",
   ])
     assert.notEqual(scope([...paths, path]).work, true);
-  assert.notEqual(scope(paths, true).work, true);
+  assert.notEqual(scope(paths, "Full validation requested").work, true);
 });

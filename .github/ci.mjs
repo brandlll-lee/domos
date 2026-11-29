@@ -18,7 +18,34 @@ import { pathToFileURL } from "node:url";
 const platforms = ["ubuntu-latest", "windows-latest", "macos-latest"];
 const flags = ["code", "native", "input", "package", "sandbox"];
 
-export function scope(paths, full = false) {
+export function scope(paths, fullReason) {
+  let full = Boolean(fullReason);
+  const reasons = fullReason ? [fullReason] : [];
+  const select = (extra, reason) => ({
+    code: true,
+    native: false,
+    input: false,
+    package: false,
+    sandbox: false,
+    full: false,
+    evals: false,
+    onboarding: false,
+    ...extra,
+    reason,
+  });
+  if (
+    !full &&
+    paths.some((path) => path.startsWith(".github/")) &&
+    paths.every((path) =>
+      /^(AGENTS\.md|docs\/.*\.md|playwright\.config\.ts|apps\/web\/test\/browser-takeover\.spec\.ts|\.github\/(ci\.(test\.)?mjs|verify\.test\.mjs|workflows\/(checks|computer-input|release)\.yml))$/.test(
+        path,
+      ),
+    )
+  )
+    return select(
+      { native: true, input: true, ci: true },
+      "CI execution contracts changed",
+    );
   const viewerPath = (path) =>
     /^packages\/agent\/src\/harness\/(browser-view|desktop-view)\.mjs$/.test(
       path,
@@ -40,18 +67,10 @@ export function scope(paths, full = false) {
         ),
     )
   )
-    return {
-      code: true,
-      native: true,
-      input: true,
-      package: false,
-      sandbox: false,
-      full: false,
-      web_os: platforms.slice(0, 1),
-      evals: false,
-      onboarding: false,
-      viewer: true,
-    };
+    return select(
+      { native: true, input: true, viewer: true },
+      "Viewer input changed",
+    );
   const workPath = (path) =>
     /^apps\/web\/src\/features\/chat\/(work[^/]*\.(tsx|ts|css)|use-chat\.ts)$/.test(
       path,
@@ -81,18 +100,7 @@ export function scope(paths, full = false) {
         ),
     )
   )
-    return {
-      code: true,
-      native: false,
-      input: false,
-      package: false,
-      sandbox: false,
-      full: false,
-      web_os: platforms.slice(0, 1),
-      evals: false,
-      onboarding: false,
-      work: true,
-    };
+    return select({ work: true }, "Work or computer management changed");
   const connectionPath = (path) =>
     /^apps\/web\/src\/features\/apps\/(center|connection-(detail|details|editor|login|page|setup))\.(tsx|css)$/.test(
       path,
@@ -113,18 +121,7 @@ export function scope(paths, full = false) {
         ),
     )
   )
-    return {
-      code: true,
-      native: false,
-      input: false,
-      package: false,
-      sandbox: false,
-      full: false,
-      web_os: platforms.slice(0, 1),
-      evals: false,
-      onboarding: false,
-      connections: true,
-    };
+    return select({ connections: true }, "Application connections changed");
   const activityPath = (path) =>
     path === "apps/web/src/main.tsx" ||
     path === "apps/desktop/test/desktop.spec.ts" ||
@@ -150,18 +147,7 @@ export function scope(paths, full = false) {
         ),
     )
   )
-    return {
-      code: true,
-      native: false,
-      input: false,
-      package: false,
-      sandbox: false,
-      full: false,
-      web_os: platforms.slice(0, 1),
-      evals: false,
-      onboarding: false,
-      activity: true,
-    };
+    return select({ activity: true }, "Chat activity changed");
   const onboarding =
     !full &&
     paths.some((path) =>
@@ -191,17 +177,7 @@ export function scope(paths, full = false) {
         ),
     );
   if (onboarding)
-    return {
-      code: true,
-      native: false,
-      input: false,
-      package: false,
-      sandbox: false,
-      full: false,
-      web_os: platforms.slice(0, 1),
-      evals: false,
-      onboarding: true,
-    };
+    return select({ onboarding: true }, "Startup or onboarding changed");
   const evalPath = (path) =>
     /^(packages\/agent\/(src\/evals\/|test\/(.*eval.*|memory-trace)\.test\.ts$)|apps\/cli\/(src\/eval-[^/]+\.ts$|test\/evals\.test\.ts$))/.test(
       path,
@@ -216,18 +192,7 @@ export function scope(paths, full = false) {
           path,
         ),
     );
-  if (evals)
-    return {
-      code: true,
-      native: false,
-      input: false,
-      package: false,
-      sandbox: false,
-      full: false,
-      web_os: platforms.slice(0, 1),
-      evals: true,
-      onboarding: false,
-    };
+  if (evals) return select({ evals: true }, "Evaluation contracts changed");
   const selected = Object.fromEntries(flags.map((flag) => [flag, full]));
   for (const path of paths) {
     if (/^(AGENTS\.md|README[^/]*\.md|docs\/.*\.md)$/.test(path)) continue;
@@ -240,6 +205,7 @@ export function scope(paths, full = false) {
     ) {
       for (const flag of flags) selected[flag] = true;
       full = true;
+      reasons.push(`Shared configuration or dependency: ${path}`);
       continue;
     }
     if (/^(apps\/web\/|packages\/ui\/)/.test(path)) {
@@ -281,13 +247,16 @@ export function scope(paths, full = false) {
     }
     for (const flag of flags) selected[flag] = true;
     full = true;
+    reasons.push(`Unmapped path: ${path}`);
   }
   return {
     ...selected,
     full,
-    web_os: full ? platforms : platforms.slice(0, 1),
     evals: false,
     onboarding: false,
+    reason:
+      reasons.join("; ") ||
+      (selected.code ? "Affected source contracts" : "Documentation only"),
   };
 }
 
@@ -341,12 +310,7 @@ export function assertNode(version = process.versions.node) {
 
 export function plan(
   selected,
-  {
-    shard,
-    platform = process.platform,
-    transport = "docker",
-    webFull = selected.full,
-  } = {},
+  { shard, platform = process.platform, transport = "docker" } = {},
 ) {
   const pnpm = (...args) => ["pnpm", ...args];
   const vitest = (...files) =>
@@ -424,7 +388,8 @@ export function plan(
     );
   if (selected.evals) return jobs;
   let web = [];
-  if (selected.viewer) web = ["browser-takeover", "computer-settings"];
+  if (selected.viewer || selected.ci)
+    web = ["browser-takeover", "computer-settings"];
   else if (selected.work)
     web = ["bot-work", "teams", "drafts", "conversations"];
   else if (selected.connections)
@@ -490,17 +455,18 @@ export function plan(
       ),
     );
   if (selected.native) {
-    jobs.native = selected.viewer
-      ? []
-      : [
-          pnpm(
-            "test:ci",
-            "native",
-            "--reporter=default",
-            "--reporter=junit",
-            "--outputFile.junit=test-results/harness.xml",
-          ),
-        ];
+    jobs.native =
+      selected.viewer || selected.ci
+        ? []
+        : [
+            pnpm(
+              "test:ci",
+              "native",
+              "--reporter=default",
+              "--reporter=junit",
+              "--outputFile.junit=test-results/harness.xml",
+            ),
+          ];
     if (selected.input)
       jobs.native.push(
         platform === "linux"
@@ -523,7 +489,7 @@ export function plan(
             ),
       );
   }
-  if (selected.input) {
+  if (selected.input && platform !== "linux") {
     jobs["computer-input"] = [
       playwright(
         "--config",
@@ -531,15 +497,15 @@ export function plan(
         "computer-input.spec.ts",
       ),
     ];
-    if (platform !== "linux" && !webFull)
-      jobs["computer-input"].push(
-        pnpm("exec", "playwright", "install", "chromium", "--only-shell"),
-        pnpm("build"),
-        playwright(
-          "browser-takeover.spec.ts",
-          "--output=test-results/takeover",
-        ),
-      );
+    jobs["computer-input"].push(
+      pnpm("exec", "playwright", "install", "chromium", "--only-shell"),
+      pnpm("build"),
+      playwright(
+        "browser-takeover.spec.ts",
+        "--grep=@input",
+        "--output=test-results/takeover",
+      ),
+    );
   }
   if (selected.sandbox)
     jobs.sandbox = [
@@ -547,6 +513,79 @@ export function plan(
       ["bash", ".github/sandbox.sh", transport],
     ];
   return jobs;
+}
+
+export function preview(selected) {
+  const focused =
+    selected.viewer ||
+    selected.ci ||
+    selected.work ||
+    selected.connections ||
+    selected.activity ||
+    selected.onboarding;
+  const definitions = {
+    check: [
+      ["ubuntu-latest"],
+      1,
+      5,
+      "Selection contracts, lint, types and unit tests",
+    ],
+    web: [
+      ["ubuntu-latest", "ubuntu-latest"],
+      focused ? 3 : 20,
+      focused ? 10 : 30,
+      "Web workflows in two test-level shards",
+    ],
+    desktop: [
+      ["windows-latest"],
+      selected.package ? 12 : 3,
+      15,
+      "Desktop startup and selected packaging contracts",
+    ],
+    native: [
+      platforms,
+      selected.viewer || selected.ci ? 3 : 5,
+      selected.full ? 15 : 10,
+      "Native process and browser contracts on each OS",
+    ],
+    "computer-input": [
+      platforms.slice(1),
+      3,
+      selected.full ? 10 : 6,
+      "Native desktop and platform browser input",
+    ],
+    sandbox: [
+      ["ubuntu-latest", "ubuntu-latest"],
+      6,
+      25,
+      "Docker and SSH work environments",
+    ],
+  };
+  const jobs = Object.fromEntries(
+    Object.keys(plan(selected, { platform: "win32" })).map((name) => {
+      const [runners, estimatedMinutes, timeoutMinutes, reason] =
+        definitions[name];
+      return [name, { runners, estimatedMinutes, timeoutMinutes, reason }];
+    }),
+  );
+  return {
+    reason: selected.reason,
+    basis:
+      "Baseline estimates in minutes; actual queue and execution times vary",
+    jobs,
+    wallMinutes:
+      jobs.check.estimatedMinutes +
+      Math.max(
+        0,
+        ...Object.entries(jobs)
+          .filter(([name]) => name !== "check")
+          .map(([, job]) => job.estimatedMinutes),
+      ),
+    runnerMinutes: Object.values(jobs).reduce(
+      (sum, job) => sum + job.estimatedMinutes * job.runners.length,
+      0,
+    ),
+  };
 }
 
 export function execute(
@@ -731,17 +770,25 @@ function selection() {
   if (process.env.VERIFY_SELECTION)
     return JSON.parse(process.env.VERIFY_SELECTION);
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
-  const full =
-    process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-    process.env.GITHUB_REF.startsWith("refs/tags/");
+  const fullReason =
+    process.env.GITHUB_EVENT_NAME === "workflow_dispatch"
+      ? "Manual full validation"
+      : process.env.GITHUB_REF.startsWith("refs/tags/")
+        ? "Version tag requires full validation"
+        : undefined;
   const base = event.pull_request?.base.sha ?? event.before;
   const head = process.env.GITHUB_SHA;
   try {
-    const paths = full ? [] : changedPaths(base, head);
-    return { base, head, paths, scope: scope(paths, full) };
+    const paths = fullReason ? [] : changedPaths(base, head);
+    return { base, head, paths, scope: scope(paths, fullReason) };
   } catch {
     console.log("Changed paths unavailable; selecting full validation.");
-    return { base, head, paths: [], scope: scope([], true) };
+    return {
+      base,
+      head,
+      paths: [],
+      scope: scope([], "Git comparison unavailable"),
+    };
   }
 }
 
@@ -757,7 +804,13 @@ export function schedule(selected, jobs, platform = process.platform) {
 export function verify(selected, options = {}) {
   const jobs = plan(selected, options);
   const assigned = schedule(selected, jobs);
-  console.log(JSON.stringify({ scope: selected, jobs, ...assigned }, null, 2));
+  console.log(
+    JSON.stringify(
+      { scope: selected, forecast: preview(selected), jobs, ...assigned },
+      null,
+      2,
+    ),
+  );
   if (options.job && !Object.hasOwn(jobs, options.job))
     throw new Error(`Required check ${options.job} is absent from this plan.`);
   if (assigned.ci.includes(options.job))
@@ -783,9 +836,9 @@ export function verify(selected, options = {}) {
     );
 }
 
-async function verifyTree(root, base, tree, full = false, job) {
-  const paths = full ? [] : changedPaths(base, tree, root);
-  if (!full && !paths.length) {
+async function verifyTree(root, base, tree, fullReason, job) {
+  const paths = fullReason ? [] : changedPaths(base, tree, root);
+  if (!fullReason && !paths.length) {
     console.log("No changes to verify.");
     return;
   }
@@ -794,8 +847,14 @@ async function verifyTree(root, base, tree, full = false, job) {
       pathToFileURL(join(cwd, ".github/ci.mjs")).href
     );
     source.assertNode();
-    console.log(JSON.stringify({ base, tree, paths }, null, 2));
-    const selected = source.scope(paths, full);
+    const selected = source.scope(paths, fullReason);
+    console.log(
+      JSON.stringify(
+        { base, tree, paths, forecast: source.preview(selected) },
+        null,
+        2,
+      ),
+    );
     if (selected.code)
       execute([["pnpm", "install", "--frozen-lockfile"]], { cwd });
     const web = source.plan(selected).web;
@@ -903,7 +962,6 @@ if (
           job: jobIndex >= 0 ? args[jobIndex + 1] : undefined,
           shard: process.env.VERIFY_SHARD,
           transport: process.env.VERIFY_TRANSPORT,
-          webFull: process.env.VERIFY_WEB_FULL === "true",
         });
       } else if (args.includes("--push")) {
         const root = execFileSync("git", ["rev-parse", "--show-toplevel"], {
@@ -925,7 +983,9 @@ if (
             root,
             base,
             local,
-            ref.startsWith("refs/tags/"),
+            ref.startsWith("refs/tags/")
+              ? "Version tag requires full validation"
+              : undefined,
             "check",
           );
         }
@@ -948,6 +1008,7 @@ if (
                 tree,
                 paths,
                 scope: scope(paths),
+                forecast: preview(scope(paths)),
                 jobs: plan(scope(paths)),
               },
               null,
@@ -958,12 +1019,29 @@ if (
       }
     } else {
       const selected = selection();
+      selected.forecast = preview(selected.scope);
       appendFileSync(
         process.env.GITHUB_OUTPUT,
         `${Object.entries(selected.scope)
           .map(([key, value]) => `${key}=${JSON.stringify(value)}\n`)
-          .join("")}selection=${JSON.stringify(selected)}\n`,
+          .join(
+            "",
+          )}forecast=${JSON.stringify(selected.forecast)}\nselection=${JSON.stringify(selected)}\n`,
       );
+      if (process.env.GITHUB_STEP_SUMMARY)
+        appendFileSync(
+          process.env.GITHUB_STEP_SUMMARY,
+          [
+            `## Validation plan\n\n${selected.scope.full ? "Full" : "Selected"} validation: ${selected.forecast.reason}\n`,
+            "| Job | Runners | Estimate per runner (min) | Timeout (min) | Reason |",
+            "| --- | --- | --- | --- | --- |",
+            ...Object.entries(selected.forecast.jobs).map(
+              ([name, job]) =>
+                `| ${name} | ${job.runners.join(", ")} | ${job.estimatedMinutes} | ${job.timeoutMinutes} | ${job.reason} |`,
+            ),
+            `\nEstimated wall time: ${selected.forecast.wallMinutes} min. Estimated runner time: ${selected.forecast.runnerMinutes} min. These are planning estimates, not measured durations.\n`,
+          ].join("\n"),
+        );
       console.log(
         JSON.stringify({ ...selected, jobs: plan(selected.scope) }, null, 2),
       );

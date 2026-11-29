@@ -15,6 +15,7 @@ import {
   assertNode,
   execute,
   plan,
+  preview,
   schedule,
   scope,
   snapshot,
@@ -23,6 +24,83 @@ import {
   verifyWeb,
   webFingerprints,
 } from "./ci.mjs";
+
+test("CI preview explains scope, estimates runner work and caps each job", () => {
+  const selected = scope(["packages/agent/src/harness/desktop-view.mjs"]);
+  const forecast = preview(selected);
+  assert.match(forecast.reason, /viewer/i);
+  assert.match(forecast.basis, /estimate/i);
+  assert.deepEqual(forecast.jobs.web.runners, [
+    "ubuntu-latest",
+    "ubuntu-latest",
+  ]);
+  assert.deepEqual(forecast.jobs["computer-input"].runners, [
+    "windows-latest",
+    "macos-latest",
+  ]);
+  assert.ok(forecast.runnerMinutes > forecast.wallMinutes);
+  for (const job of Object.values(forecast.jobs)) {
+    assert.ok(job.estimatedMinutes > 0);
+    assert.ok(job.timeoutMinutes >= job.estimatedMinutes);
+    assert.ok(job.reason);
+  }
+  assert.match(preview(scope(["pnpm-lock.yaml"])).reason, /pnpm-lock.yaml/);
+  assert.match(preview(scope(["unknown.ts"])).reason, /unknown.ts/);
+  assert.match(preview(scope([], "Manual full validation")).reason, /Manual/);
+  assert.deepEqual(Object.keys(preview(scope(["docs/setup.md"])).jobs), [
+    "check",
+  ]);
+});
+
+test("generic web checks use Linux while platform checks retain native input", () => {
+  for (const platform of ["win32", "darwin"]) {
+    for (const selected of [
+      scope(["packages/agent/src/harness/desktop-view.mjs"]),
+      scope([], "Release validation"),
+    ]) {
+      const commands = plan(selected, { platform });
+      assert.ok(JSON.stringify(commands["computer-input"]).includes("@input"));
+      assert.ok(
+        JSON.stringify(commands["computer-input"]).includes(
+          "computer-input.spec.ts",
+        ),
+      );
+    }
+  }
+  assert.equal(
+    plan(scope([], "Release validation"), { platform: "linux" })[
+      "computer-input"
+    ],
+    undefined,
+  );
+});
+
+test("workflow budgets, cache keys and platform matrices retain the result gate", () => {
+  for (const file of ["checks", "computer-input", "release"]) {
+    const workflow = readFileSync(`.github/workflows/${file}.yml`, "utf8");
+    assert.equal(
+      (workflow.match(/cache: pnpm/g) ?? []).length,
+      (workflow.match(/pnpm install --frozen-lockfile/g) ?? []).length,
+    );
+    assert.match(
+      workflow,
+      /cache-dependency-path: \|\n\s+pnpm-lock.yaml\n\s+\.node-version/,
+    );
+  }
+  const checks = readFileSync(".github/workflows/checks.yml", "utf8");
+  assert.match(checks, /cancel-in-progress: true/);
+  assert.match(
+    checks,
+    /fail-fast:.*github.event_name.*workflow_dispatch.*github.ref_type.*tag/,
+  );
+  assert.match(
+    checks,
+    /timeout-minutes:.*fromJSON.*\.jobs\.web\.timeoutMinutes/,
+  );
+  assert.match(checks, /result:\n\s+if: always\(\)/);
+  const input = readFileSync(".github/workflows/computer-input.yml", "utf8");
+  assert.match(input, /os: \[windows-latest, macos-latest\]/);
+});
 
 test("viewer verification runs input and control contracts with focused UI flows", () => {
   const commands = plan(
@@ -227,7 +305,7 @@ test("failed processes and unavailable commands fail verification", () => {
   );
   assert.throws(
     () =>
-      verify(scope([".github/ci.mjs"]), {
+      verify(scope(["unknown.ts"]), {
         job: process.platform === "linux" ? "desktop" : "sandbox",
       }),
     /requires its CI operating system/,
@@ -235,7 +313,7 @@ test("failed processes and unavailable commands fail verification", () => {
 });
 
 test("host scheduling keeps other operating systems pending for CI", () => {
-  const selected = scope([".github/ci.mjs"]);
+  const selected = scope(["unknown.ts"]);
   const jobs = plan(selected);
   const builder = jobs.desktop.find((args) =>
     args.includes("electron-builder"),
@@ -360,6 +438,7 @@ assert.equal(readFileSync('docs/value.md', 'utf8'), 'saved');
     );
     assert.deepEqual(ci.paths, staged.paths);
     assert.deepEqual(ci.scope, staged.scope);
+    assert.deepEqual(ci.forecast, staged.forecast);
     assert.deepEqual(ci.jobs, staged.jobs);
     writeFileSync(join(cwd, "docs/value.md"), "unstaged");
     const output = git("push", "origin", "main");

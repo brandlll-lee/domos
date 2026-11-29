@@ -411,7 +411,7 @@ for (const refresh of [false, true]) {
   });
 }
 
-test("continuous wheel input keeps takeover active", async ({
+test("continuous wheel input keeps takeover active @input", async ({
   page,
   request,
 }, info) => {
@@ -493,7 +493,7 @@ test("continuous wheel input keeps takeover active", async ({
   });
 });
 
-test("takeover controls the Agent browser and preserves its layout through fullscreen", async ({
+test("takeover controls the Agent browser and preserves its layout through fullscreen @input", async ({
   page,
   request,
 }, info) => {
@@ -695,7 +695,7 @@ test("takeover controls the Agent browser and preserves its layout through fulls
   expect((await state()).value).toBe("上海气 粘贴中文");
 });
 
-test("a failed browser input pauses the viewer and reconnect never replays it", async ({
+test("a failed browser input pauses the viewer and reconnect never replays it @input", async ({
   page,
   request,
 }) => {

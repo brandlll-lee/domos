@@ -13,6 +13,8 @@ pnpm verify
 
 The plan compares the index with `HEAD`. Verification exports that index to a temporary directory and runs its own check definitions. Unstaged files do not enter the check. Temporary source and dependencies are removed when the command finishes or fails.
 
+The plan lists selected jobs, runners, selection reasons, estimated minutes and job timeouts. It names the path or event that selects full validation. Estimates use planning baselines. They exclude runner queues and do not guarantee completion time. Runner minutes add all matrix entries; wall minutes follow the longest parallel job after `check`. The Actions summary shows the same forecast.
+
 Local verification retains passing web-file evidence in the Git directory. It reuses a result only when the product and shared test inputs, dependencies, commands, Node version, platform, test file and its snapshots match. A failed run retains evidence for its passing files. Changed, failed or missing files run again. Zero tests, skipped tests, missing reports and abnormal process exits cannot establish passing evidence. CI runs its selected checks in its own environment.
 
 ## Before a push
@@ -31,7 +33,15 @@ It must return `.githooks`.
 
 ## CI
 
-`.github/ci.mjs` owns change selection, test files, build commands and arguments. CI passes its Git selection to the same `pnpm verify --job <name>` entry. Workflow files provide operating systems, display services, sandbox prerequisites, shards and artifact uploads. Vitest uses two workers. Browser and desktop suites use their existing single-worker configuration.
+`.github/ci.mjs` owns change selection, test files, build commands, arguments and job budgets. CI passes its Git selection to the same `pnpm verify --job <name>` entry. Workflow files provide operating systems, display services, sandbox prerequisites, shards and artifact uploads. Vitest uses two workers. Browser and desktop suites use one worker per runner.
+
+Generic Web tests run on two Linux shards. Playwright partitions individual tests with `fullyParallel`; each runner still executes one test at a time. Native browser tests run on Linux, Windows and macOS. Computer input runs on Windows and macOS. Its `@input` Web cases verify real pointer, keyboard, scrolling and recovery behavior. Native desktop tests remain serial.
+
+Ordinary push and PR matrices stop their remaining entries after a failure. Manual and tagged full validation collect every matrix result. New runs cancel old runs for the same workflow and ref. Job timeouts bound each run. The result job always reports selected checks. A scope omission is not a passing test. Failed, cancelled and unexpectedly skipped checks fail the gate.
+
+CI execution changes select unit tests, representative Web flows, native browser tests, platform input and desktop smoke. Product changes mixed into that scope use their normal selection. Dependencies, other shared configuration, unknown paths and unavailable Git comparisons select full validation. Manual runs and version tags also select full validation.
+
+Dependency installation uses the pnpm store cache in Checks, Computer input and Release. The cache key includes the runner OS and architecture, plus hashes of `pnpm-lock.yaml` and `.node-version`. Each job still installs with the frozen lockfile and runs its selected checks.
 
 For the same base, tree and execution platform, local and CI plans must match. A push containing several commits uses the remote tip as its base. It can therefore select more checks than a single staged commit.
 

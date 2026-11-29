@@ -3,9 +3,6 @@ name: Computer input
 on:
   workflow_call:
     inputs:
-      web-full:
-        type: boolean
-        default: false
       selection:
         type: string
         default: ""
@@ -20,30 +17,27 @@ concurrency:
 
 jobs:
   input:
-    timeout-minutes: 10
+    timeout-minutes: ${{ inputs.selection != '' && fromJSON(inputs.selection).forecast.jobs['computer-input'].timeoutMinutes || 10 }}
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name != 'workflow_dispatch' && github.ref_type != 'tag' }}
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.0
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .node-version
-      - uses: pnpm/action-setup@v6.1.0
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            .node-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @domos/desktop exec node -e "require('electron')"
-      - name: Allow Electron sandbox namespaces
-        if: runner.os == 'Linux'
-        run: |
-          electron_path=$(pnpm --filter @domos/desktop exec node -p "require('electron')")
-          printf 'abi <abi/4.0>,\ninclude <tunables/global>\nprofile domos-electron "%s" flags=(unconfined) { userns, }\n' "$electron_path" | sudo tee /etc/apparmor.d/domos-electron >/dev/null
-          sudo apparmor_parser -r /etc/apparmor.d/domos-electron
       - name: Verify computer input
         env:
           VERIFY_SELECTION: ${{ inputs.selection }}
-          VERIFY_WEB_FULL: ${{ inputs.web-full }}
         run: pnpm verify --job computer-input
       - uses: actions/upload-artifact@v6
         if: always()
