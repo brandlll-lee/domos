@@ -55,6 +55,19 @@ test("CI and business changes select only their owning checks", () => {
   ]);
   assert.equal(scope(["apps/desktop/src/main.ts"]).package, false);
   assert.equal(scope(["apps/desktop/build.mjs"]).package, true);
+  assert.deepEqual(Object.keys(plan(scope([".github/sandbox.sh"]))), [
+    "check",
+    "sandbox",
+  ]);
+  assert.deepEqual(Object.keys(plan(scope([".github/ci-web.mjs"]))), [
+    "check",
+    "web",
+    "desktop",
+  ]);
+  assert.deepEqual(
+    Object.keys(plan(scope([".github/desktop-startup.test.mjs"]))),
+    ["check", "desktop"],
+  );
 });
 
 test("viewer input changes select their contracts without package or sandbox jobs", () => {

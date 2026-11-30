@@ -26,7 +26,57 @@ const flags = [
   "sandbox",
 ];
 
-export function scope(paths, fullReason) {
+export function scope(paths, fullReason, dependencies) {
+  if (!fullReason && dependencies) {
+    const selected = scope(
+      paths.filter(
+        (path) =>
+          path !== "pnpm-lock.yaml" && !/(^|\/)package\.json$/.test(path),
+      ),
+    );
+    for (const { owner, install, manifest } of dependencies) {
+      const extra =
+        owner === "."
+          ? {
+              code: true,
+              web: true,
+              desktop: true,
+              native: true,
+              input: true,
+              sandbox: true,
+            }
+          : scope([`${owner}/src/dependencies.ts`]);
+      for (const flag of flags) selected[flag] ||= extra[flag] === true;
+      if (extra.native) selected.native_os = platforms;
+      if (owner === "apps/desktop" && (install || manifest))
+        selected.package = true;
+      if (
+        install &&
+        /^(packages\/(agent|hosting)|apps\/(api|cli|controller))$/.test(owner)
+      ) {
+        selected.desktop =
+          selected.package =
+          selected.native =
+          selected.sandbox =
+            true;
+        selected.native_os = platforms;
+      }
+    }
+    if (dependencies.length) {
+      for (const key of [
+        "ci",
+        "viewer",
+        "work",
+        "connections",
+        "activity",
+        "onboarding",
+        "evals",
+      ])
+        selected[key] = false;
+      selected.reason += `; Dependency consumers: ${dependencies.map(({ owner }) => owner).join(", ")}`;
+    }
+    return selected;
+  }
   let full = Boolean(fullReason);
   const reasons = fullReason ? [fullReason] : [];
   const nativePlatforms = paths.some((path) =>
@@ -52,7 +102,8 @@ export function scope(paths, fullReason) {
     reason,
   });
   const ciPath = (path) =>
-    /^\.(githooks\/pre-push|github\/(ci\.(test\.)?mjs|verify\.test\.mjs|workflows\/(checks|computer-input|release)\.yml))$/.test(
+    path !== ".github/ci-web.mjs" &&
+    /^\.(githooks\/pre-push|github\/(ci(?:-[\w-]+)?\.(test\.)?mjs|verify\.test\.mjs|workflows\/(checks|computer-input|release)\.yml))$/.test(
       path,
     );
   if (
@@ -223,10 +274,22 @@ export function scope(paths, fullReason) {
   for (const path of paths) {
     if (
       ciPath(path) ||
-      /^(AGENTS\.md|README[^/]*\.md|docs\/.*\.md)$/.test(path)
+      /^(\.gitignore|AGENTS\.md|README[^/]*\.md|docs\/.*\.md)$/.test(path)
     )
       continue;
     selected.code = true;
+    if (path === ".github/sandbox.sh") {
+      selected.sandbox = true;
+      continue;
+    }
+    if (path === ".github/desktop-startup.test.mjs") {
+      selected.desktop = true;
+      continue;
+    }
+    if (path === ".github/ci-web.mjs") {
+      selected.web = selected.desktop = true;
+      continue;
+    }
     if (path === "playwright.config.ts") {
       selected.web = true;
       continue;
@@ -316,6 +379,27 @@ export function changedPaths(base, head, cwd) {
     .filter(Boolean);
 }
 
+export async function scopeForChanges(paths, base, head, cwd, fullReason) {
+  if (
+    !fullReason &&
+    paths.some(
+      (path) => path === "pnpm-lock.yaml" || /(^|\/)package\.json$/.test(path),
+    )
+  ) {
+    try {
+      const { readDependencyChanges } = await import("./ci-dependencies.mjs");
+      return scope(
+        paths,
+        undefined,
+        await readDependencyChanges(base, head, cwd),
+      );
+    } catch (error) {
+      console.error(`Dependency impact unavailable: ${error.message}`);
+    }
+  }
+  return scope(paths, fullReason);
+}
+
 export const suites = {
   evals: [
     "packages/agent/test/task-evals.test.ts",
@@ -372,7 +456,15 @@ export function plan(
       : pnpm("exec", "playwright", "test", ...args);
   const jobs = {
     check: [
-      ["node", "--test", ".github/ci.test.mjs", ".github/verify.test.mjs"],
+      [
+        "node",
+        "--test",
+        ".github/ci.test.mjs",
+        ".github/verify.test.mjs",
+        ".github/ci-dependencies.test.mjs",
+        ".github/ci-web.test.mjs",
+        ".github/ci-metrics.test.mjs",
+      ],
     ],
   };
   if (!selected.code) return jobs;
@@ -556,13 +648,37 @@ export function plan(
   }
   if (selected.sandbox)
     jobs.sandbox = [
-      vitest("packages/agent/test/container.test.ts"),
-      ["bash", ".github/sandbox.sh", transport],
+      ...(transport === "both" ? ["docker", "ssh"] : [transport]).map(
+        (value) => ["bash", ".github/sandbox.sh", value],
+      ),
     ];
   return jobs;
 }
 
-export function preview(selected) {
+export function measurementKey(selected, job) {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        job,
+        plan(selected, { platform: "win32" })[job],
+        job === "native" ? selected.native_os : undefined,
+        job === "check" &&
+          Boolean(selected.web || selected.desktop || selected.input),
+      ]),
+    )
+    .digest("hex");
+}
+
+export function preview(selected, history) {
+  if (!history) {
+    try {
+      history = JSON.parse(
+        readFileSync("test-results/ci-timings.json", "utf8"),
+      );
+    } catch {
+      history = {};
+    }
+  }
   const focused =
     selected.viewer ||
     selected.ci ||
@@ -573,7 +689,6 @@ export function preview(selected) {
   const definitions = {
     check: [
       ["ubuntu-latest"],
-      1,
       5,
       selected.ci
         ? "CI selection, hook and workflow contracts with lint"
@@ -583,59 +698,61 @@ export function preview(selected) {
     ],
     web: [
       ["ubuntu-latest", "ubuntu-latest"],
-      focused ? 3 : 20,
       focused ? 10 : 30,
       "Web workflows in two test-level shards",
     ],
     desktop: [
       ["windows-latest"],
-      selected.package ? 12 : 3,
       15,
       "Desktop startup and selected packaging contracts",
     ],
     native: [
       selected.native_os,
-      selected.viewer ? 3 : 5,
-      selected.full ? 15 : 10,
+      focused ? 10 : 15,
       "Native process and browser contracts on affected operating systems",
     ],
     "computer-input": [
       platforms.slice(1),
-      3,
-      selected.full ? 10 : 6,
+      focused ? 6 : 10,
       "Native desktop and platform browser input",
     ],
-    sandbox: [
-      ["ubuntu-latest", "ubuntu-latest"],
-      6,
-      25,
-      "Docker and SSH work environments",
-    ],
+    sandbox: [["ubuntu-latest"], 25, "Docker and SSH work environments"],
   };
   const jobs = Object.fromEntries(
     Object.keys(plan(selected, { platform: "win32" })).map((name) => {
-      const [runners, estimatedMinutes, timeoutMinutes, reason] =
-        definitions[name];
+      const [runners, timeoutMinutes, reason] = definitions[name];
+      const seconds = history[measurementKey(selected, name)]?.seconds;
+      const estimatedMinutes =
+        Number.isFinite(seconds) && seconds > 0
+          ? Math.ceil(seconds / 6) / 10
+          : null;
       return [name, { runners, estimatedMinutes, timeoutMinutes, reason }];
     }),
   );
   return {
     reason: selected.reason,
     basis:
-      "Baseline estimates in minutes; actual queue and execution times vary",
+      "Measured successful runs with the same commands; excludes queue time. Timeouts only bound failures",
     jobs,
-    wallMinutes:
-      jobs.check.estimatedMinutes +
-      Math.max(
-        0,
-        ...Object.entries(jobs)
-          .filter(([name]) => name !== "check")
-          .map(([, job]) => job.estimatedMinutes),
-      ),
-    runnerMinutes: Object.values(jobs).reduce(
-      (sum, job) => sum + job.estimatedMinutes * job.runners.length,
-      0,
-    ),
+    wallMinutes: Object.values(jobs).every(
+      (job) => job.estimatedMinutes !== null,
+    )
+      ? jobs.check.estimatedMinutes +
+        Math.max(
+          0,
+          ...Object.entries(jobs)
+            .filter(([name]) => name !== "check")
+            .map(([, job]) => job.estimatedMinutes),
+        )
+      : null,
+    runnerMinutes: Object.values(jobs).every(
+      (job) => job.estimatedMinutes !== null,
+    )
+      ? Object.values(jobs).reduce(
+          (sum, job) => sum + job.estimatedMinutes * job.runners.length,
+          0,
+        )
+      : null,
   };
 }
 
@@ -660,11 +777,17 @@ export function execute(
         parameters.splice(index, 1, process.execPath, process.env.npm_execpath);
       }
     }
+    const started = performance.now();
     const result = spawnSync(command, parameters, {
       cwd,
       env,
       stdio: "inherit",
     });
+    if (env.GITHUB_STEP_SUMMARY && process.env.GITHUB_ACTIONS === "true")
+      appendFileSync(
+        env.GITHUB_STEP_SUMMARY,
+        `\n- \`${args.join(" ")}\`: ${((performance.now() - started) / 1000).toFixed(1)} s; ${result.status === 0 ? "passed" : "failed"}.\n`,
+      );
     if (result.error) throw result.error;
     if (result.status !== 0)
       throw new Error(
@@ -817,28 +940,68 @@ export async function snapshot(root, tree, use) {
   }
 }
 
-function selection() {
-  if (process.env.VERIFY_SELECTION)
-    return JSON.parse(process.env.VERIFY_SELECTION);
+async function selection() {
+  if (process.env.VERIFY_SELECTION) {
+    const selected = JSON.parse(process.env.VERIFY_SELECTION);
+    if (process.env.VERIFY_REFINE === "true")
+      selected.scope = await scopeForChanges(
+        selected.paths,
+        selected.base,
+        selected.head,
+        undefined,
+        selected.fullReason,
+      );
+    return selected;
+  }
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
-  const fullReason =
+  let fullReason =
     process.env.GITHUB_EVENT_NAME === "workflow_dispatch"
       ? "Manual full validation"
       : process.env.GITHUB_REF.startsWith("refs/tags/")
         ? "Version tag requires full validation"
         : undefined;
-  const base = event.pull_request?.base.sha ?? event.before;
+  let base = event.pull_request?.base.sha ?? event.before;
   const head = process.env.GITHUB_SHA;
   try {
+    if (
+      !fullReason &&
+      process.env.GITHUB_ACTIONS === "true" &&
+      process.env.GITHUB_EVENT_NAME === "push"
+    ) {
+      const { github, successfulBase } = await import("./ci-metrics.mjs");
+      const branch = process.env.GITHUB_REF.slice("refs/heads/".length);
+      const runs = await github(
+        `actions/workflows/checks.yml/runs?event=push&status=success&branch=${encodeURIComponent(branch)}&per_page=100`,
+      );
+      base = successfulBase(
+        runs.workflow_runs,
+        (sha) =>
+          spawnSync("git", ["merge-base", "--is-ancestor", sha, head])
+            .status === 0,
+      );
+    }
     const paths = fullReason ? [] : changedPaths(base, head);
-    return { base, head, paths, scope: scope(paths, fullReason) };
-  } catch {
-    console.log("Changed paths unavailable; selecting full validation.");
+    return {
+      base,
+      head,
+      paths,
+      fullReason,
+      scope:
+        process.env.VERIFY_DISCOVERY === "true"
+          ? scope(paths, fullReason)
+          : await scopeForChanges(paths, base, head, undefined, fullReason),
+    };
+  } catch (error) {
+    console.error(
+      `Changed paths unavailable; selecting full validation: ${error.message}`,
+    );
+    fullReason = "Git comparison unavailable";
     return {
       base,
       head,
       paths: [],
-      scope: scope([], "Git comparison unavailable"),
+      fullReason,
+      scope: scope([], fullReason),
     };
   }
 }
@@ -889,7 +1052,21 @@ async function verifyTree(root, base, tree, fullReason, job = "check") {
       pathToFileURL(join(cwd, ".github/ci.mjs")).href
     );
     source.assertNode();
-    const selected = source.scope(paths, fullReason);
+    const dependencyInputs =
+      !fullReason &&
+      paths.some(
+        (path) =>
+          path === "pnpm-lock.yaml" || /(^|\/)package\.json$/.test(path),
+      );
+    if (dependencyInputs)
+      execute([["pnpm", "install", "--frozen-lockfile"]], { cwd });
+    const selected = await source.scopeForChanges(
+      paths,
+      base,
+      tree,
+      root,
+      fullReason,
+    );
     console.log(
       JSON.stringify(
         { base, tree, paths, forecast: source.preview(selected) },
@@ -951,7 +1128,7 @@ async function verifyTree(root, base, tree, fullReason, job = "check") {
       : undefined;
     if (reused) console.log(`Reused passed check for tree ${tree}.`);
     else {
-      if (selected.code)
+      if (selected.code && !dependencyInputs)
         execute([["pnpm", "install", "--frozen-lockfile"]], { cwd });
       source.verify(selected, { cwd, evidence, job });
       if (job === "check") {
@@ -1013,6 +1190,27 @@ if (
     } else if (command === "result") {
       const result = report(JSON.parse(process.env.RESULTS));
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, result.text);
+      try {
+        const { reportTimings } = await import("./ci-metrics.mjs");
+        const results = JSON.parse(process.env.RESULTS);
+        const selected = JSON.parse(
+          results.check.outputs.selection ?? "null",
+        )?.scope;
+        await reportTimings(
+          selected
+            ? Object.fromEntries(
+                Object.keys(plan(selected, { platform: "win32" })).map(
+                  (name) => [name, measurementKey(selected, name)],
+                ),
+              )
+            : {},
+        );
+      } catch (error) {
+        appendFileSync(
+          process.env.GITHUB_STEP_SUMMARY,
+          `\nTiming data unavailable: ${error.message}\n`,
+        );
+      }
       if (result.failed) process.exitCode = 1;
     } else if (command === "test") {
       const suite = args[1];
@@ -1034,7 +1232,7 @@ if (
         process.env.GITHUB_ACTIONS === "true" ||
         process.env.VERIFY_SELECTION
       ) {
-        const selected = selection();
+        const selected = await selection();
         verify(selected.scope, {
           job: jobIndex >= 0 ? args[jobIndex + 1] : undefined,
           shard: process.env.VERIFY_SHARD,
@@ -1078,15 +1276,16 @@ if (
         }).trim();
         if (args.includes("--plan")) {
           const paths = changedPaths(base, tree, root);
+          const selected = await scopeForChanges(paths, base, tree, root);
           console.log(
             JSON.stringify(
               {
                 base,
                 tree,
                 paths,
-                scope: scope(paths),
-                forecast: preview(scope(paths)),
-                jobs: plan(scope(paths)),
+                scope: selected,
+                forecast: preview(selected),
+                jobs: plan(selected),
               },
               null,
               2,
@@ -1102,7 +1301,7 @@ if (
           );
       }
     } else {
-      const selected = selection();
+      const selected = await selection();
       selected.forecast = preview(selected.scope);
       appendFileSync(
         process.env.GITHUB_OUTPUT,
@@ -1121,9 +1320,9 @@ if (
             "| --- | --- | --- | --- | --- |",
             ...Object.entries(selected.forecast.jobs).map(
               ([name, job]) =>
-                `| ${name} | ${job.runners.join(", ")} | ${job.estimatedMinutes} | ${job.timeoutMinutes} | ${job.reason} |`,
+                `| ${name} | ${job.runners.join(", ")} | ${job.estimatedMinutes ?? "Unknown"} | ${job.timeoutMinutes} | ${job.reason} |`,
             ),
-            `\nEstimated wall time: ${selected.forecast.wallMinutes} min. Estimated runner time: ${selected.forecast.runnerMinutes} min. These are planning estimates, not measured durations.\n`,
+            `\nEstimated execution: ${selected.forecast.wallMinutes ?? "Unknown"} min. Estimated runner work: ${selected.forecast.runnerMinutes ?? "Unknown"} min. Estimates use successful matching commands and exclude queue time. Timeouts are failure guards.\n`,
           ].join("\n"),
         );
       console.log(

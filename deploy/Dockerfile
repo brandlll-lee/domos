@@ -8,6 +8,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches ./patches
 COPY apps ./apps
 COPY packages ./packages
+COPY .github/ci-web.mjs ./.github/ci-web.mjs
 COPY deploy/NOTICE ./deploy/NOTICE
 COPY deploy/licenses ./deploy/licenses
 RUN pnpm install --frozen-lockfile --ignore-scripts && pnpm build

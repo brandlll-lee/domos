@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
-docker build -f deploy/Dockerfile -t domos-app:test .
+if [ -n "${CI_APP_IMAGE:-}" ]; then
+  test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' domos-app:test)" = "$CI_APP_IMAGE"
+else
+  docker build -f deploy/Dockerfile -t domos-app:test .
+fi
+
+if [ "$1" = docker ]; then
+  DOMOS_TEST_CONFIG= pnpm exec vitest run packages/agent/test/container.test.ts --reporter=default --reporter=junit --outputFile.junit=test-results/container-docker.xml
+else
+  pnpm exec vitest run packages/agent/test/container.test.ts --reporter=default --reporter=junit --outputFile.junit=test-results/container-ssh.xml
+fi
 docker volume create domos-app-test
 for cycle in 1 2; do
   docker run -d --name domos-app-test --read-only --cap-drop=ALL --security-opt=no-new-privileges:true --tmpfs /tmp -v domos-app-test:/data -p 127.0.0.1:4310:4310 -e DOMOS_PUBLIC_URL=http://127.0.0.1:4310 domos-app:test

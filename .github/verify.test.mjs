@@ -14,6 +14,7 @@ import { test } from "node:test";
 import {
   assertNode,
   execute,
+  measurementKey,
   plan,
   preview,
   schedule,
@@ -25,11 +26,11 @@ import {
   webFingerprints,
 } from "./ci.mjs";
 
-test("CI preview explains scope, estimates runner work and caps each job", () => {
+test("CI preview explains scope and keeps unknown durations separate from timeouts", () => {
   const selected = scope(["packages/agent/src/harness/desktop-view.mjs"]);
-  const forecast = preview(selected);
+  const forecast = preview(selected, {});
   assert.match(forecast.reason, /viewer/i);
-  assert.match(forecast.basis, /estimate/i);
+  assert.match(forecast.basis, /measured/i);
   assert.deepEqual(forecast.jobs.web.runners, [
     "ubuntu-latest",
     "ubuntu-latest",
@@ -38,10 +39,11 @@ test("CI preview explains scope, estimates runner work and caps each job", () =>
     "windows-latest",
     "macos-latest",
   ]);
-  assert.ok(forecast.runnerMinutes > forecast.wallMinutes);
+  assert.equal(forecast.runnerMinutes, null);
+  assert.equal(forecast.wallMinutes, null);
   for (const job of Object.values(forecast.jobs)) {
-    assert.ok(job.estimatedMinutes > 0);
-    assert.ok(job.timeoutMinutes >= job.estimatedMinutes);
+    assert.equal(job.estimatedMinutes, null);
+    assert.ok(job.timeoutMinutes > 0);
     assert.ok(job.reason);
   }
   assert.match(preview(scope(["pnpm-lock.yaml"])).reason, /pnpm-lock.yaml/);
@@ -50,6 +52,26 @@ test("CI preview explains scope, estimates runner work and caps each job", () =>
   assert.deepEqual(Object.keys(preview(scope(["docs/setup.md"])).jobs), [
     "check",
   ]);
+});
+
+test("duration estimates use successful matching command sets", () => {
+  const selected = scope(["apps/web/src/main.tsx"]);
+  const history = Object.fromEntries(
+    Object.keys(plan(selected)).map((name) => [
+      measurementKey(selected, name),
+      { seconds: 60 },
+    ]),
+  );
+  const forecast = preview(selected, history);
+  assert.equal(forecast.wallMinutes, 2);
+  assert.equal(forecast.runnerMinutes, 3);
+  assert.equal(
+    preview(scope(["apps/web/src/features/chat/work.tsx"]), history).jobs.web
+      .estimatedMinutes,
+    null,
+  );
+  history[measurementKey(selected, "web")].seconds = -1;
+  assert.equal(preview(selected, history).jobs.web.estimatedMinutes, null);
 });
 
 test("generic web checks use Linux while platform checks retain native input", () => {
@@ -106,6 +128,32 @@ test("workflow budgets, cache keys and platform matrices retain the result gate"
   assert.match(checks, /os:.*fromJSON\(needs.check.outputs.native_os\)/);
   const input = readFileSync(".github/workflows/computer-input.yml", "utf8");
   assert.match(input, /os: \[windows-latest, macos-latest\]/);
+});
+
+test("CI shares the commit Web build and runs both sandbox transports with one image set", () => {
+  const checks = readFileSync(".github/workflows/checks.yml", "utf8");
+  const input = readFileSync(".github/workflows/computer-input.yml", "utf8");
+  assert.equal(
+    (checks.match(/name: Build shared Web bundle/g) ?? []).length,
+    1,
+  );
+  assert.equal(
+    (checks.match(/name: web-build-\$\{\{ github.sha \}\}/g) ?? []).length,
+    3,
+  );
+  assert.match(input, /name: web-build-\$\{\{ github.sha \}\}/);
+  assert.match(checks, /VERIFY_TRANSPORT: both/);
+  assert.doesNotMatch(checks, /transport: \[docker, ssh\]/);
+  assert.match(checks, /cache-to: type=gha,scope=application,mode=max/);
+  assert.deepEqual(
+    plan(scope(["packages/agent/src/files.ts"]), {
+      transport: "both",
+    }).sandbox.slice(-2),
+    [
+      ["bash", ".github/sandbox.sh", "docker"],
+      ["bash", ".github/sandbox.sh", "ssh"],
+    ],
+  );
 });
 
 test("viewer verification runs input and control contracts with focused UI flows", () => {
@@ -290,7 +338,15 @@ test("Work verification contains workspace restoration and persistence checks", 
   assert.equal(commands.sandbox, undefined);
   assert.deepEqual(plan(scope(["docs/example.md"])), {
     check: [
-      ["node", "--test", ".github/ci.test.mjs", ".github/verify.test.mjs"],
+      [
+        "node",
+        "--test",
+        ".github/ci.test.mjs",
+        ".github/verify.test.mjs",
+        ".github/ci-dependencies.test.mjs",
+        ".github/ci-web.test.mjs",
+        ".github/ci-metrics.test.mjs",
+      ],
     ],
   });
 });
@@ -417,6 +473,12 @@ test("ordinary pushes verify committed content and block failed checks", () => {
     mkdirSync(join(cwd, "docs"));
     for (const file of [
       ".github/ci.mjs",
+      ".github/ci-dependencies.mjs",
+      ".github/ci-dependencies.test.mjs",
+      ".github/ci-web.mjs",
+      ".github/ci-web.test.mjs",
+      ".github/ci-metrics.mjs",
+      ".github/ci-metrics.test.mjs",
       ".githooks/pre-push",
       ".node-version",
     ])

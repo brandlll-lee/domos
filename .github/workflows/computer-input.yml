@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ${{ github.workflow }}-computer-input-${{ github.ref }}
@@ -17,6 +18,8 @@ concurrency:
 
 jobs:
   input:
+    env:
+      CI_WEB_BUILD: ${{ inputs.selection != '' && 'true' || 'false' }}
     timeout-minutes: ${{ inputs.selection != '' && fromJSON(inputs.selection).forecast.jobs['computer-input'].timeoutMinutes || 10 }}
     strategy:
       fail-fast: ${{ github.event_name != 'workflow_dispatch' && github.ref_type != 'tag' }}
@@ -34,6 +37,11 @@ jobs:
             pnpm-lock.yaml
             .node-version
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        if: inputs.selection != ''
+        with:
+          name: web-build-${{ github.sha }}
+          path: apps/web/dist/
       - run: pnpm --filter @domos/desktop exec node -e "require('electron')"
       - name: Verify computer input
         env:

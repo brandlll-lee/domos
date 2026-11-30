@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -18,6 +19,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     outputs:
       code: ${{ steps.scope.outputs.code }}
       web: ${{ steps.scope.outputs.web }}
@@ -47,14 +50,38 @@ jobs:
           cache-dependency-path: |
             pnpm-lock.yaml
             .node-version
-      - id: scope
+      - id: inputs
+        env:
+          VERIFY_DISCOVERY: "true"
         run: node .github/ci.mjs
-      - if: steps.scope.outputs.code == 'true'
+      - name: Install dependencies
+        if: steps.inputs.outputs.code == 'true'
         run: pnpm install --frozen-lockfile
+      - uses: actions/cache/restore@v6
+        with:
+          path: test-results/ci-timings.json
+          key: ci-timings-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ci-timings-
+      - id: scope
+        name: Select affected checks
+        env:
+          VERIFY_SELECTION: ${{ steps.inputs.outputs.selection }}
+          VERIFY_REFINE: "true"
+        run: node .github/ci.mjs
       - name: Verify selected contracts
         env:
           VERIFY_SELECTION: ${{ steps.scope.outputs.selection }}
         run: pnpm verify --job check
+      - name: Build shared Web bundle
+        if: steps.scope.outputs.web == 'true' || steps.scope.outputs.desktop == 'true' || steps.scope.outputs.input == 'true'
+        run: pnpm build
+      - uses: actions/upload-artifact@v6
+        if: steps.scope.outputs.web == 'true' || steps.scope.outputs.desktop == 'true' || steps.scope.outputs.input == 'true'
+        with:
+          name: web-build-${{ github.sha }}
+          path: apps/web/dist/
+          include-hidden-files: true
+          retention-days: 1
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -101,6 +128,7 @@ jobs:
     if: needs.check.outputs.web == 'true'
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CI_WEB_BUILD: "true"
     strategy:
       fail-fast: ${{ github.event_name != 'workflow_dispatch' && github.ref_type != 'tag' }}
       matrix:
@@ -118,6 +146,10 @@ jobs:
             pnpm-lock.yaml
             .node-version
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-build-${{ github.sha }}
+          path: apps/web/dist/
       - name: Select sandboxed system Chrome
         if: runner.os == 'Linux'
         run: echo "AGENT_BROWSER_EXECUTABLE_PATH=/opt/google/chrome/chrome" >> "$GITHUB_ENV"
@@ -144,6 +176,8 @@ jobs:
     if: needs.check.outputs.desktop == 'true'
     timeout-minutes: ${{ fromJSON(needs.check.outputs.forecast).jobs.desktop.timeoutMinutes }}
     runs-on: windows-latest
+    env:
+      CI_WEB_BUILD: "true"
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.0
@@ -155,6 +189,10 @@ jobs:
             pnpm-lock.yaml
             .node-version
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-build-${{ github.sha }}
+          path: apps/web/dist/
       - name: Verify desktop workflows
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -177,10 +215,6 @@ jobs:
     if: needs.check.outputs.sandbox == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: ${{ fromJSON(needs.check.outputs.forecast).jobs.sandbox.timeoutMinutes }}
-    strategy:
-      fail-fast: ${{ github.event_name != 'workflow_dispatch' && github.ref_type != 'tag' }}
-      matrix:
-        transport: [docker, ssh]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.0
@@ -192,14 +226,40 @@ jobs:
             pnpm-lock.yaml
             .node-version
       - run: pnpm install --frozen-lockfile
-      - name: Build work image and install egress rules
+      - uses: docker/setup-buildx-action@v4
+      - name: Build workspace image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/workspace.Dockerfile
+          tags: domos-workspace:1.2.0
+          load: true
+          cache-from: type=gha,scope=workspace
+          cache-to: type=gha,scope=workspace,mode=max
+      - name: Build egress image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/proxy.Dockerfile
+          tags: domos-egress:1
+          load: true
+          cache-from: type=gha,scope=egress
+          cache-to: type=gha,scope=egress,mode=max
+      - name: Build application image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/Dockerfile
+          tags: domos-app:test
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          load: true
+          cache-from: type=gha,scope=application
+          cache-to: type=gha,scope=application,mode=max
+      - name: Install egress rules
         run: |
-          docker build -f deploy/workspace.Dockerfile -t domos-workspace:1.2.0 .
-          docker build -f deploy/proxy.Dockerfile -t domos-egress:1 .
           sudo bash deploy/restrict-computer-egress.sh
           sudo /usr/local/sbin/domos-computer-egress --check
       - name: Prepare SSH transport
-        if: matrix.transport == 'ssh'
         run: |
           sudo apt-get update
           sudo apt-get install -y openssh-server
@@ -223,7 +283,8 @@ jobs:
       - name: Verify sandbox workflows
         env:
           VERIFY_SELECTION: ${{ needs.check.outputs.selection }}
-          VERIFY_TRANSPORT: ${{ matrix.transport }}
+          VERIFY_TRANSPORT: both
+          CI_APP_IMAGE: ${{ github.sha }}
         run: pnpm verify --job sandbox
       - name: Report application failure
         if: failure()
@@ -242,7 +303,18 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .node-version
+      - uses: actions/cache/restore@v6
+        with:
+          path: test-results/ci-timings.json
+          key: ci-timings-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ci-timings-
       - name: Report selected checks
         env:
           RESULTS: ${{ toJSON(needs) }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node .github/ci.mjs result
+      - uses: actions/cache/save@v6
+        if: always() && hashFiles('test-results/ci-timings.json') != ''
+        with:
+          path: test-results/ci-timings.json
+          key: ci-timings-${{ github.run_id }}-${{ github.run_attempt }}
