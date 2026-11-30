@@ -24,10 +24,16 @@ async function openConversations(page: Page) {
 }
 
 async function createConversation(page: Page) {
+  const previous = page.url();
   await page.locator(".bot-contact-heading").first().hover();
   await page
     .getByRole("button", { name: "为 Domos 新建会话", exact: true })
     .click();
+  await expect(page).not.toHaveURL(previous);
+  await expect(
+    page.locator('.conversation-row[aria-current="page"]'),
+  ).toHaveAttribute("href", new URL(page.url()).hash);
+  await expect(page.getByLabel("消息", { exact: true })).toBeEditable();
 }
 
 test("empty private conversations retain their creation time through navigation and restart", async ({
@@ -285,6 +291,11 @@ test("switching away keeps work alive and Stop targets the queued conversation",
   await input.fill("做网站");
   await page.getByRole("button", { name: "发送", exact: true }).click();
   await service.control("wait-model");
+  await page.route("**/rpc/conversations/create", async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await route.fulfill({ response });
+  });
   await createConversation(page);
   await expect(input).toHaveText("");
   await input.fill("准备面试");
