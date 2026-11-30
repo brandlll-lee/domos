@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -103,7 +103,7 @@ test("project previews read the selected daemon and reject links outside its dir
     await env.writeFile("remote.ts", "export const remote = true;", context),
   );
   const root = await files.projectList(1, {}, context);
-  expect(root.directory).toBe(env.cwd);
+  expect(root.directory).toBe(await realpath(env.cwd));
   const file = await files.projectRead(1, "remote.ts", root.scope, context);
   expect(file.text).toBe("export const remote = true;");
   getOrThrow(

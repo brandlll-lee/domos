@@ -48,6 +48,10 @@ test("Windows caption buttons control the window in a compact title bar", async 
 }) => {
   test.skip(process.platform !== "win32", "Windows caption controls");
   const directory = await mkdtemp(join(tmpdir(), "domos-caption-"));
+  await writeFile(
+    join(directory, "language.json"),
+    JSON.stringify({ preference: "zh-CN" }),
+  );
   const executablePath = createRequire(
     new URL("../package.json", import.meta.url),
   )("electron") as string;
@@ -131,6 +135,10 @@ test("native setup starts and resumes with Docker unavailable", async ({
 }, testInfo) => {
   test.setTimeout(120_000);
   const directory = await mkdtemp(join(tmpdir(), "domos-native-"));
+  await writeFile(
+    join(directory, "language.json"),
+    JSON.stringify({ preference: "zh-CN" }),
+  );
   const executablePath = createRequire(
     new URL("../package.json", import.meta.url),
   )("electron") as string;
@@ -518,6 +526,10 @@ test("desktop opens setup, pairs a remote Domos and restores the connection", as
     `--test-data-dir=${join(directory, "profile")}`,
   ];
   await mkdir(join(directory, "profile"));
+  await writeFile(
+    join(directory, "profile", "language.json"),
+    JSON.stringify({ preference: "zh-CN" }),
+  );
   const env = Object.fromEntries(
     Object.entries(process.env).filter(
       (entry): entry is [string, string] => entry[1] !== undefined,
