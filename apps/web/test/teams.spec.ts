@@ -231,6 +231,19 @@ test("teams preserve member authors and keep private chats separate", async ({
     .getByRole("textbox", { name: "消息", exact: true })
     .pressSequentially("请检查发布说明");
   await expect(page.locator('[data-inline-token^="bot:"]')).toHaveCount(3);
+  const teamLocation = page.url();
+  for (const mode of ["agent", "im"]) {
+    await page.getByRole("button", { name: "用户菜单", exact: true }).click();
+    await page
+      .getByRole("menuitem", {
+        name: mode === "agent" ? "切换到 Agent 工作台" : "切换到 IM 聊天",
+      })
+      .click();
+    await expect(page.locator(".workspace")).toHaveAttribute("data-mode", mode);
+    expect(page.url()).toBe(teamLocation);
+    await expect(page.locator('[data-inline-token^="bot:"]')).toHaveCount(3);
+    await expect(input).toContainText("请检查发布说明");
+  }
   await page.getByRole("button", { name: "发送", exact: true }).click();
   await expect(
     log.locator(".message .message-author").filter({ hasText: "Reviewer" }),
@@ -365,7 +378,7 @@ test("teams preserve member authors and keep private chats separate", async ({
   await details.getByRole("button", { name: "Reviewer", exact: true }).click();
   await expect(details).toHaveAttribute("aria-label", "Reviewer的详情");
   await expect(
-    details.getByRole("tab", { name: "Computer", exact: true }),
+    details.getByRole("tab", { name: "电脑", exact: true }),
   ).toBeVisible();
   const closeNotice = page.getByRole("button", {
     name: "关闭提醒",
@@ -375,7 +388,7 @@ test("teams preserve member authors and keep private chats separate", async ({
   await details
     .getByRole("button", { name: "返回", exact: true })
     .press("Enter");
-  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  await page.getByRole("tab", { name: "工作", exact: true }).click();
   await expect(
     page
       .locator(".work-row")
@@ -395,7 +408,7 @@ test("teams preserve member authors and keep private chats separate", async ({
   await expect(workDetail.getByLabel("执行摘要")).toContainText("Reviewer");
   await expect(details.locator(".panel-header:visible")).toHaveCount(1);
   await expect(
-    details.getByRole("tab", { name: "Work", exact: true }),
+    details.getByRole("tab", { name: "工作", exact: true }),
   ).not.toBeVisible();
   await expect(
     page.getByRole("dialog", { name: "工作记录", exact: true }),
@@ -446,7 +459,7 @@ test("teams preserve member authors and keep private chats separate", async ({
     await page.reload();
     await expect(log.locator(".working-presence")).toHaveCount(2);
     await page.getByRole("button", { name: "团队详情", exact: true }).click();
-    await page.getByRole("tab", { name: "Work", exact: true }).click();
+    await page.getByRole("tab", { name: "工作", exact: true }).click();
     await expect(
       page.locator("#conversation > section[aria-label='协作任务']"),
     ).toHaveCount(0);

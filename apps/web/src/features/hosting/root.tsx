@@ -1,4 +1,5 @@
 import { StartupPages } from "@domos/ui/startup";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { client, selectComputer } from "../../client.ts";
@@ -20,6 +21,7 @@ export function HostingRoot({
   pairingCode?: string;
   pairingError?: string;
 }) {
+  useLocale();
   const [state, setState] = useState<
     "loading" | "pair" | "ready" | "standalone" | "suspended"
   >("loading");
@@ -46,7 +48,7 @@ export function HostingRoot({
       window.domosDesktop?.pairing();
       return;
     }
-    if (!response.ok) throw new Error("无法读取设备状态。");
+    if (!response.ok) throw new Error(t("无法读取设备状态。"));
     const value: Session = await response.json();
     const node = await client.computer.node();
     selectComputer(node.id);
@@ -92,11 +94,11 @@ export function HostingRoot({
   return (
     <StartupPages
       page={state === "pair" ? "pair" : error ? "failure" : "preparing"}
-      computer={identity || "待确认"}
+      computer={identity || t("待确认")}
       address={location.origin}
       pairingCode={code}
       onPairingCode={setCode}
-      status="正在读取连接信息…"
+      status={t("正在读取连接信息…")}
       error={error}
       busy={busy}
       onAction={(action) => {
@@ -112,7 +114,7 @@ export function HostingRoot({
         if (action === "pair" && !busy) {
           setBusy(true);
           setError("");
-          void hostingRequest("exchange", { code, label: "我的设备" })
+          void hostingRequest("exchange", { code, label: t("我的设备") })
             .then(async () => {
               setCode("");
               await refresh();

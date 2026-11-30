@@ -9,6 +9,44 @@ import type { AppRouter } from "../../api/src/router.ts";
 import { openDetails } from "./fixtures/chat-ui.ts";
 import { test } from "./fixtures/service.ts";
 
+test("closed identity editors release their view and restore draft, page and scroll", async ({
+  service,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 640 });
+  await page.goto(service.url);
+  const details = page.locator("#bot-details");
+  await details.getByRole("button", { name: "编辑", exact: true }).click();
+  await details
+    .getByRole("textbox", { name: "名字", exact: true })
+    .fill("保留的名字草稿");
+  await details
+    .getByRole("textbox", { name: "长期指令", exact: true })
+    .fill("保留的长期指令草稿");
+  await details.getByRole("button", { name: "编辑外观", exact: true }).click();
+  await expect(details.locator(".profile-shapes .character")).toHaveCount(15);
+  const viewport = details.locator(".profile-viewport");
+  await viewport.evaluate((node) => {
+    node.scrollTop = node.scrollHeight;
+  });
+  const position = await viewport.evaluate((node) => node.scrollTop);
+  expect(position).toBeGreaterThan(0);
+  await details.getByRole("button", { name: "关闭", exact: true }).click();
+  await expect(page.locator(".profile-editor")).toHaveCount(0);
+  await page.getByRole("button", { name: "Bot详情", exact: true }).click();
+  await expect(details.locator(".profile-shapes .character")).toHaveCount(15);
+  await expect
+    .poll(() => viewport.evaluate((node) => node.scrollTop))
+    .toBeCloseTo(position, 0);
+  await details.getByRole("button", { name: "返回", exact: true }).click();
+  await expect(
+    details.getByRole("textbox", { name: "名字", exact: true }),
+  ).toHaveValue("保留的名字草稿");
+  await expect(
+    details.getByRole("textbox", { name: "长期指令", exact: true }),
+  ).toHaveValue("保留的长期指令草稿");
+});
+
 test("Work detail shows one execution header with its saved Harness and model", async ({
   service,
   page,
@@ -48,10 +86,16 @@ test("Work detail shows one execution header with its saved Harness and model", 
     },
   });
   await page.goto(service.url);
-  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  await page.getByRole("tab", { name: "工作", exact: true }).click();
   const source = page.getByRole("button", {
     name: /^查看工作记录：重新设计项目报价单/,
   });
+  await expect(source).not.toContainText("historical-model");
+  const identity = page.locator("#bot-details .detail-identity");
+  const frame = await identity.boundingBox();
+  const avatar = await identity.locator(".bot-hero-avatar").boundingBox();
+  if (!frame || !avatar) throw new Error("Bot identity missing");
+  expect(avatar.x + avatar.width / 2).toBeCloseTo(frame.x + frame.width / 2, 0);
   await source.click();
   const detail = page.getByRole("region", { name: "工作记录", exact: true });
   const summary = detail.getByLabel("执行摘要", { exact: true });
@@ -65,7 +109,7 @@ test("Work detail shows one execution header with its saved Harness and model", 
     1,
   );
   await expect(
-    page.getByRole("tab", { name: "Work", exact: true }),
+    page.getByRole("tab", { name: "工作", exact: true }),
   ).not.toBeVisible();
   await expect(
     detail.getByRole("heading", { name: "重新设计项目报价单", exact: true }),
@@ -110,8 +154,13 @@ test("Work detail shows one execution header with its saved Harness and model", 
     .click();
   await expect(source).toBeFocused();
   await expect(
-    page.getByRole("tab", { name: "Work", exact: true }),
+    page.getByRole("tab", { name: "工作", exact: true }),
   ).toBeVisible();
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.screenshot({
+    path: info.outputPath("work-list.png"),
+    animations: "disabled",
+  });
   await source.click();
   await detail.getByRole("button", { name: "关闭", exact: true }).click();
   await expect(detail).not.toBeVisible();
@@ -325,7 +374,7 @@ test("Work follows a native turn, opens its record and preserves it after stop a
   service.worker.send("gate");
   await once(service.worker, "message");
   await page.goto(service.url);
-  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  await page.getByRole("tab", { name: "工作", exact: true }).click();
   await page.getByLabel("消息", { exact: true }).fill("检查 Work 工作记录");
   await page.getByRole("button", { name: "发送", exact: true }).click();
   const card = page.locator(".work-row").first();
@@ -336,12 +385,12 @@ test("Work follows a native turn, opens its record and preserves it after stop a
     page.getByRole("region", { name: "今天", exact: true }),
   ).toContainText("检查 Work 工作记录");
   await expect(card.locator(".work-subject")).toHaveText("检查 Work 工作记录");
-  await expect(card.locator(".engine-mark")).toHaveCount(1);
+  await expect(card.locator(".execution-model")).toHaveCount(0);
   await expect(card.locator(".execution-node")).toHaveAttribute(
     "data-state",
     "running",
   );
-  await expect(card).toHaveAttribute("data-highlight", "true");
+  await expect(card).toHaveAttribute("data-active", "true");
   await card.locator(".work-open").hover();
   await page.screenshot({ path: info.outputPath("work-running.png") });
   await card.locator(".work-open").click();
@@ -376,7 +425,7 @@ test("Work follows a native turn, opens its record and preserves it after stop a
   await expect(dialog).not.toBeVisible();
   await expect(card.locator(".status-dot")).toHaveCount(0);
   await page.reload();
-  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  await page.getByRole("tab", { name: "工作", exact: true }).click();
   await expect(card).toContainText("已停止");
   for (const theme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme: theme });
@@ -475,7 +524,7 @@ test("Work follows a native turn, opens its record and preserves it after stop a
     .getByRole("button", { name: "返回工作列表", exact: true })
     .click();
   await page.reload();
-  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  await page.getByRole("tab", { name: "工作", exact: true }).click();
   await card.locator(".work-open").click();
   await expect(dialog.locator(".work-entry")).toHaveCount(recordCount);
   await dialog.locator("summary").filter({ hasText: service.toolName }).click();
@@ -542,7 +591,7 @@ test("Work restores list reading and loads tool evidence only when expanded", as
     if (request.url().endsWith("/rpc/message")) reads.push(request.url());
   });
   await page.goto(service.url);
-  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  await page.getByRole("tab", { name: "工作", exact: true }).click();
   const source = page.getByRole("button", {
     name: "查看工作记录：历史任务 15",
     exact: true,
@@ -645,7 +694,7 @@ test("Work renders native search, file and terminal details in both themes", asy
   });
   await once(service.worker, "message");
   await page.goto(service.url);
-  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  await page.getByRole("tab", { name: "工作", exact: true }).click();
   await page.locator(".work-open").first().click();
   const dialog = page.getByRole("region", { name: "工作记录", exact: true });
   const entries = dialog.locator(".work-entry");
@@ -782,7 +831,7 @@ test("Work locates a failed native tool and copies bounded diagnostics", async (
   });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(service.url);
-  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  await page.getByRole("tab", { name: "工作", exact: true }).click();
   await expect(page.locator(".work-row").first()).toContainText(
     "执行已结束 · 用量入账失败",
   );

@@ -205,7 +205,7 @@ test("working identity follows live activity and shares equipment across every s
     }, state);
   await deliver();
   await expect(status).toHaveText("正在读取「private-path」");
-  await expect(page.locator(".working-presence")).toHaveAccessibleName(
+  await expect(page.locator(".working-presence")).toHaveText(
     `${bot.name}：正在读取「private-path」`,
   );
   expect(
@@ -217,7 +217,7 @@ test("working identity follows live activity and shares equipment across every s
     .poll(() => page.evaluate(() => Reflect.get(window, "activityArrivals")))
     .toBe(1);
   await expect(character).not.toHaveAttribute("data-entering");
-  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  await page.getByRole("tab", { name: "工作", exact: true }).click();
   await expect(page.locator(".work-row").first()).toContainText(
     "正在读取「private-path」",
   );
@@ -288,7 +288,7 @@ test("working identity follows live activity and shares equipment across every s
       waiting,
     );
     await expect(status).toHaveText(label ?? "");
-    await expect(page.locator(".working-presence")).toHaveAccessibleName(
+    await expect(page.locator(".working-presence")).toHaveText(
       `${bot.name}：${label}`,
     );
     await expect(page.locator(".working-presence-text")).toHaveCSS(
@@ -324,7 +324,7 @@ test("working identity follows live activity and shares equipment across every s
   await expect(page.locator(".working-presence")).toHaveCount(0);
   await expect(character).not.toHaveAttribute("data-work");
   await expect(status).toHaveText("正在读取「private-path」");
-  await expect(page.locator(".working-presence")).toHaveAccessibleName(
+  await expect(page.locator(".working-presence")).toHaveText(
     `${bot.name}：正在读取「private-path」`,
   );
   expect(

@@ -4,6 +4,7 @@ import {
   MAX_FILE_BYTES,
   MAX_MESSAGE_FILE_BYTES,
 } from "@domos/agent/attachments";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useEffect, useRef, useState } from "react";
 import { client } from "../../client.ts";
 import { notifyError } from "../notices.tsx";
@@ -25,6 +26,7 @@ export function useUploads(
   attachments: Attachment[],
   attach: (file: Attachment) => void,
 ) {
+  useLocale();
   const [items, setItems] = useState<Upload[]>([]);
   const [error, setError] = useState<string | null>(null);
   const tasks = useRef(new Map<string, Upload>());
@@ -57,7 +59,7 @@ export function useUploads(
       await client.files.discard({ botId, id });
       notifyError("", noticeId);
     } catch (cause) {
-      notifyError(userError(cause, "附件清理失败，请重试。"), noticeId, () =>
+      notifyError(userError(cause, t("附件清理失败，请重试。")), noticeId, () =>
         discard(id),
       );
     }
@@ -66,7 +68,7 @@ export function useUploads(
     if (await removeDraft()) void discard(id);
     else
       notifyError(
-        "附件移除尚未保存，请重试。",
+        t("附件移除尚未保存，请重试。"),
         `attachment:${botId}:${id}`,
         () => remove(id, removeDraft),
       );
@@ -110,7 +112,10 @@ export function useUploads(
           return;
         }
         item.status = "failed";
-        item.error = userError(cause, `${item.file.name}：上传失败，请重试。`);
+        item.error = userError(
+          cause,
+          t("{0}：上传失败，请重试。", [item.file.name]),
+        );
       }
       refresh();
     });
@@ -128,7 +133,7 @@ export function useUploads(
         latest.current.attachments.length + pending.length + files.length >
         MAX_ATTACHMENTS
       ) {
-        setError(`最多添加 ${MAX_ATTACHMENTS} 个文件。`);
+        setError(t("最多添加 {0} 个文件。", [MAX_ATTACHMENTS]));
         return;
       }
       let total = latest.current.attachments.reduce(
@@ -139,12 +144,14 @@ export function useUploads(
       for (const file of Array.from(files)) {
         if (total + file.size > MAX_MESSAGE_FILE_BYTES) {
           setError(
-            `每条消息的附件合计不能超过 ${Math.round(MAX_MESSAGE_FILE_BYTES / (1024 * 1024))} MiB。`,
+            t("每条消息的附件合计不能超过 {0} MiB。", [
+              Math.round(MAX_MESSAGE_FILE_BYTES / (1024 * 1024)),
+            ]),
           );
           continue;
         }
         if (file.size > MAX_FILE_BYTES) {
-          setError(`${file.name}：文件大小超过 100 MiB。`);
+          setError(t("{0}：文件大小超过 100 MiB。", [file.name]));
           continue;
         }
         total += file.size;

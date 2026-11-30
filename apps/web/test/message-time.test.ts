@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   clockTime,
   contactTime,
+  conversationTime,
   timeBreak,
 } from "../src/features/chat/format.ts";
 
@@ -68,4 +69,10 @@ test("contact timestamps use the local day, recent weekday, and full older date"
   expect(contactTime(at(2026, 1, 4, 9, 0), now)).toBe("周日");
   expect(contactTime(at(2026, 1, 3, 9, 0), now)).toBe("2026年1月3日");
   expect(contactTime(at(2025, 12, 31, 23, 0), now)).toBe("2025年12月31日");
+});
+
+test("conversation timestamps show the clock today and a short date on other days", () => {
+  expect(conversationTime(at(2026, 1, 10, 11, 58), now)).toBe("11:58");
+  expect(conversationTime(at(2026, 1, 9, 23, 59), now)).toBe("1/9");
+  expect(conversationTime(at(2025, 12, 31, 23, 0), now)).toBe("12/31");
 });

@@ -3,6 +3,7 @@ import type { PrivateConversation } from "@domos/agent/conversations";
 import { type InputMaterials, MAX_MATERIALS } from "@domos/agent/materials";
 import { Button } from "@domos/ui/controls";
 import { Popover } from "@domos/ui/popover";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ChatCircleIcon } from "@phosphor-icons/react/dist/csr/ChatCircle";
 import { FolderSimpleIcon } from "@phosphor-icons/react/dist/csr/FolderSimple";
 import { HammerIcon } from "@phosphor-icons/react/dist/csr/Hammer";
@@ -19,11 +20,19 @@ import "./composer-menu.css";
 import { BotPicker } from "./bot-reference.tsx";
 
 const titles = {
-  menu: "添加内容",
-  skills: "技能",
+  get menu() {
+    return t("添加内容");
+  },
+  get skills() {
+    return t("技能");
+  },
   mcp: "MCP",
-  conversations: "引用会话",
-  bots: "选择 Bot",
+  get conversations() {
+    return t("引用会话");
+  },
+  get bots() {
+    return t("选择 Bot");
+  },
 };
 
 export function ComposerMenu({
@@ -51,6 +60,7 @@ export function ComposerMenu({
   members: Bot[];
   onBot: (bot: Bot) => void;
 }) {
+  useLocale();
   const popup = useRef<HTMLDivElement>(null);
   const returnTarget = useRef<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -134,8 +144,8 @@ export function ComposerMenu({
             type="button"
             variant="secondary"
             size="icon"
-            title="添加内容"
-            aria-label="添加内容"
+            title={t("添加内容")}
+            aria-label={t("添加内容")}
             disabled={disabled}
           />
         }
@@ -205,7 +215,7 @@ export function ComposerMenu({
                   }}
                 >
                   <PaperclipIcon weight="light" />
-                  添加附件…
+                  {t("添加附件…")}
                 </button>
                 <button
                   type="button"
@@ -219,7 +229,7 @@ export function ComposerMenu({
                   onClick={() => setPanel("conversations")}
                 >
                   <ChatCircleIcon weight="light" />
-                  引用会话…
+                  {t("引用会话…")}
                 </button>
                 <hr className="composer-menu-separator" />
                 <button
@@ -230,7 +240,7 @@ export function ComposerMenu({
                   onClick={() => setPanel("bots")}
                 >
                   <UsersIcon weight="light" />
-                  选择 Bot…
+                  {t("选择 Bot…")}
                 </button>
                 <button
                   type="button"
@@ -241,7 +251,7 @@ export function ComposerMenu({
                   onClick={() => setPanel("skills")}
                 >
                   <FolderSimpleIcon weight="light" />
-                  使用技能…
+                  {t("使用技能…")}
                 </button>
                 <button
                   type="button"
@@ -252,7 +262,7 @@ export function ComposerMenu({
                   onClick={() => setPanel("mcp")}
                 >
                   <HammerIcon weight="light" />
-                  引用 MCP…
+                  {t("引用 MCP…")}
                 </button>
               </div>
             ) : panel === "bots" ? (

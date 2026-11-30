@@ -4,6 +4,7 @@ import { TextField } from "@domos/ui/field";
 import { Loading } from "@domos/ui/loading";
 import { PanelCard, PanelRow } from "@domos/ui/panel";
 import { SettingRow } from "@domos/ui/setting-row";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { DesktopIcon } from "@phosphor-icons/react/dist/csr/Desktop";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
@@ -25,6 +26,7 @@ export function ComputerSettings({
   page?: string;
   onPageChange: (page?: string) => void;
 }) {
+  useLocale();
   const nameTrigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
   const [catalog, setCatalog] =
@@ -60,7 +62,7 @@ export function ComputerSettings({
       return true;
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "操作未确认。请刷新状态。",
+        cause instanceof Error ? cause.message : t("操作未确认。请刷新状态。"),
       );
       return false;
     } finally {
@@ -74,20 +76,24 @@ export function ComputerSettings({
   const containers =
     catalog?.items.filter((item) => item.kind !== "process") ?? [];
   return (
-    <section className="settings-sections" aria-label="电脑" aria-busy={busy}>
-      {!catalog && !error && <Loading label="正在读取电脑" />}
+    <section
+      className="settings-sections"
+      aria-label={t("电脑")}
+      aria-busy={busy}
+    >
+      {!catalog && !error && <Loading label={t("正在读取电脑")} />}
       {!page && node && (
         <PanelCard>
           <SettingRow
             title={node.name}
-            description={`已连接 · ${bots.length} 个 Bot`}
+            description={t("已连接 · {0} 个 Bot", [bots.length])}
           >
             {admin && (
               <Button
                 ref={nameTrigger}
                 variant="ghost"
                 size="icon-small"
-                aria-label="编辑电脑名称"
+                aria-label={t("编辑电脑名称")}
                 onClick={() => {
                   setName(node.name);
                   setEditing(true);
@@ -124,8 +130,8 @@ export function ComputerSettings({
           <PanelCard>
             <PanelRow
               icon={<DesktopIcon />}
-              title="工作环境"
-              value={`${containers.length} 个容器`}
+              title={t("工作环境")}
+              value={t("{0} 个容器", [containers.length])}
               onClick={() => onPageChange("environments")}
             />
           </PanelCard>
@@ -137,7 +143,7 @@ export function ComputerSettings({
             <Button
               variant="ghost"
               size="icon-small"
-              aria-label="刷新电脑状态"
+              aria-label={t("刷新电脑状态")}
               pending={busy}
               onClick={() => void run()}
             >
@@ -166,7 +172,7 @@ export function ComputerSettings({
               ))}
             </PanelCard>
           ) : (
-            catalog && <p className="detail-note">还没有容器环境。</p>
+            catalog && <p className="detail-note">{t("还没有容器环境。")}</p>
           )}
         </>
       )}
@@ -176,7 +182,7 @@ export function ComputerSettings({
         onOpenChange={(open) => {
           if (!busy) setEditing(open);
         }}
-        title="电脑名称"
+        title={t("电脑名称")}
         footer={
           <div className="dialog-actions">
             <Button
@@ -184,7 +190,7 @@ export function ComputerSettings({
               disabled={busy}
               onClick={() => setEditing(false)}
             >
-              取消
+              {t("取消")}
             </Button>
             <Button
               form="computer-name"
@@ -192,7 +198,7 @@ export function ComputerSettings({
               pending={busy}
               disabled={!name.trim()}
             >
-              保存
+              {t("保存")}
             </Button>
           </div>
         }
@@ -208,7 +214,7 @@ export function ComputerSettings({
           }}
         >
           <TextField
-            label="电脑名称"
+            label={t("电脑名称")}
             value={name}
             maxLength={80}
             required

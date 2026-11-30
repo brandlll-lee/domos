@@ -1,5 +1,6 @@
 import type { Bot, BotPresence } from "@domos/agent/bots";
 import type { Team } from "@domos/agent/teams";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { client } from "../../client.ts";
 import {
@@ -44,6 +45,7 @@ export const selectBot = (bot: Bot) => {
 };
 
 export function useBots() {
+  useLocale();
   const connection = useConnection();
   const activity = useRef(new Map<number, boolean>());
   const bindings = useRef<Record<string, string>>({});
@@ -75,7 +77,8 @@ export function useBots() {
           setTeams(next);
         }
       } catch {
-        if (!controller.signal.aborted) setError("团队加载失败。请刷新重试。");
+        if (!controller.signal.aborted)
+          setError(t("团队加载失败。请刷新重试。"));
       }
     })();
     return () => controller.abort();
@@ -156,7 +159,7 @@ export function useBots() {
         }
       } catch {
         if (!controller.signal.aborted)
-          setError("联系人加载失败。请刷新重试。");
+          setError(t("联系人加载失败。请刷新重试。"));
       } finally {
         if (!controller.signal.aborted) {
           setConnected(false);

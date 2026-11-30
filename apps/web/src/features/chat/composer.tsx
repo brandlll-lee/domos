@@ -5,6 +5,7 @@ import { FileAttachment } from "@domos/ui/attachment";
 import { MessageComposer } from "@domos/ui/composer";
 import { Button } from "@domos/ui/controls";
 import { Popover } from "@domos/ui/popover";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowUpIcon } from "@phosphor-icons/react/dist/csr/ArrowUp";
 import { FileMdIcon } from "@phosphor-icons/react/dist/csr/FileMd";
 import { FilePdfIcon } from "@phosphor-icons/react/dist/csr/FilePdf";
@@ -57,6 +58,7 @@ export function Composer({
   computerReady?: boolean;
   onComputerRequired?: () => void;
 }) {
+  useLocale();
   const [mention, setMention] = useState<{
     start: number;
     end: number;
@@ -196,7 +198,7 @@ export function Composer({
               initialFocus={false}
               finalFocus={false}
               className="popover-surface composer-menu-popup bot-mention-menu"
-              aria-label="选择 Bot"
+              aria-label={t("选择 Bot")}
               onKeyDown={(event) => {
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();
@@ -322,7 +324,7 @@ export function Composer({
                   <div className="composer-upload-caption">
                     <strong title={item.file.name}>{item.file.name}</strong>
                     <span role={item.status === "failed" ? "alert" : "status"}>
-                      {item.status === "failed" ? item.error : "正在上传…"}
+                      {item.status === "failed" ? item.error : t("正在上传…")}
                     </span>
                   </div>
                   {item.status === "failed" && (
@@ -331,13 +333,13 @@ export function Composer({
                       size="small"
                       onClick={() => uploads.retry(item.id)}
                     >
-                      重试
+                      {t("重试")}
                     </Button>
                   )}
                   <Button
                     variant="ghost"
                     size="icon-small"
-                    aria-label={`取消上传 ${item.file.name}`}
+                    aria-label={t("取消上传 {0}", [item.file.name])}
                     onClick={() => uploads.cancel(item.id)}
                   >
                     <XIcon />
@@ -349,7 +351,7 @@ export function Composer({
                   file.mimeType === "application/pdf"
                     ? "PDF"
                     : file.name.split(".").slice(1).pop()?.toUpperCase() ||
-                      "文件";
+                      t("文件");
                 const Icon =
                   type === "PDF"
                     ? FilePdfIcon

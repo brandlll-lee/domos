@@ -236,6 +236,18 @@
 }
 .workspace[data-sidebar-compact] .sidebar-footer {
   flex-direction: column;
+  gap: var(--space-1);
+}
+.workspace[data-sidebar-compact] .sidebar-footer button {
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: var(--radius-control);
+  background: transparent;
+}
+.workspace[data-sidebar-compact]
+  .sidebar-footer
+  button:is(:hover, [data-popup-open]) {
+  background: var(--color-hover);
 }
 .workspace[data-sidebar-compact] .apps-trigger {
   flex: none;

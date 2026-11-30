@@ -5,6 +5,7 @@ import { InlineNotice } from "@domos/ui/message";
 import { PanelGroup } from "@domos/ui/panel";
 import { ChoicePicker } from "@domos/ui/picker";
 import { SettingRow } from "@domos/ui/setting-row";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useEffect, useState } from "react";
 import { client } from "../../client.ts";
 import { Attachments } from "../chat/attachments.tsx";
@@ -21,24 +22,25 @@ export function ImageServiceSettings({
   admin: boolean;
   enabled: boolean;
 }) {
+  useLocale();
   const { store, data, error, pending } = useImageSettings(botId);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (enabled) void store.load();
   }, [store, enabled]);
   return (
-    <PanelGroup title="图像生成">
+    <PanelGroup title={t("图像生成")}>
       <SettingRow
-        title={data?.name ?? "图像生成"}
+        title={data?.name ?? t("图像生成")}
         description={
           !enabled
-            ? "等待工作电脑授权"
+            ? t("等待工作电脑授权")
             : (error ??
               (data
                 ? data.configured
-                  ? "已配置 · Flare / Sunburst"
-                  : "待配置"
-                : "正在读取服务"))
+                  ? t("已配置 · Flare / Sunburst")
+                  : t("待配置")
+                : t("正在读取服务")))
         }
       >
         <Button
@@ -47,20 +49,20 @@ export function ImageServiceSettings({
           disabled={!enabled}
           onClick={() => setOpen(!open)}
         >
-          {open ? "收起" : admin ? "设置图像生成" : "查看"}
+          {open ? t("收起") : admin ? t("设置图像生成") : t("查看")}
         </Button>
       </SettingRow>
       {open && (
         <>
-          {pending && !data && <Loading label="正在读取图像服务" inline />}
+          {pending && !data && <Loading label={t("正在读取图像服务")} inline />}
           {error && (
-            <SettingRow title="读取失败">
+            <SettingRow title={t("读取失败")}>
               <Button
                 variant="ghost"
                 size="small"
                 onClick={() => void store.load(true)}
               >
-                重试
+                {t("重试")}
               </Button>
             </SettingRow>
           )}
@@ -89,6 +91,7 @@ function ImageServiceForm({
   admin: boolean;
   onSaved: (data: Settings) => void;
 }) {
+  useLocale();
   const [form, setForm] = useState(data);
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState(false);
@@ -107,7 +110,7 @@ function ImageServiceForm({
     try {
       await action();
     } catch (error) {
-      setNotice(userError(error, "图像服务操作未完成。"));
+      setNotice(userError(error, t("图像服务操作未完成。")));
     } finally {
       setBusy(false);
     }
@@ -129,9 +132,9 @@ function ImageServiceForm({
       aria-busy={busy}
     >
       <fieldset className="image-service-fields" disabled={!admin || busy}>
-        <SettingRow title="服务名称">
+        <SettingRow title={t("服务名称")}>
           <TextField
-            label="服务名称"
+            label={t("服务名称")}
             labelClassName="sr-only"
             value={form.name}
             onValueChange={(name) => setForm({ ...form, name })}
@@ -141,7 +144,7 @@ function ImageServiceForm({
         </SettingRow>
         <SettingRow title="Base URL">
           <TextField
-            label="图像服务 Base URL"
+            label={t("图像服务 Base URL")}
             labelClassName="sr-only"
             value={form.baseUrl}
             onValueChange={(baseUrl) => setForm({ ...form, baseUrl })}
@@ -152,12 +155,12 @@ function ImageServiceForm({
           title="API Key"
           description={
             data.configured
-              ? "已配置；留空保留原密钥。"
-              : "加密保存，仅用于图像服务。"
+              ? t("已配置；留空保留原密钥。")
+              : t("加密保存，仅用于图像服务。")
           }
         >
           <TextField
-            label="图像服务 API Key"
+            label={t("图像服务 API Key")}
             labelClassName="sr-only"
             type="password"
             value={apiKey}
@@ -165,9 +168,9 @@ function ImageServiceForm({
             autoComplete="new-password"
           />
         </SettingRow>
-        <SettingRow title="默认模型">
+        <SettingRow title={t("默认模型")}>
           <ChoicePicker
-            label="默认图像模型"
+            label={t("默认图像模型")}
             value={form.model}
             items={[
               { value: "gpt-image-2.6-flare", label: "GPT Image 2.6 Flare" },
@@ -183,8 +186,8 @@ function ImageServiceForm({
         </SettingRow>
         {(
           [
-            ["quality", "画质"],
-            ["complexity", "规划强度"],
+            ["quality", t("画质")],
+            ["complexity", t("规划强度")],
           ] as const
         ).map(([field, label]) => (
           <SettingRow key={field} title={label}>
@@ -192,9 +195,9 @@ function ImageServiceForm({
               label={label}
               value={form[field]}
               items={[
-                { value: "low", label: "低" },
-                { value: "medium", label: "中" },
-                { value: "high", label: "高" },
+                { value: "low", label: t("低") },
+                { value: "medium", label: t("中") },
+                { value: "high", label: t("高") },
               ]}
               onValueChange={(value) =>
                 setForm({ ...form, [field]: value as Settings[typeof field] })
@@ -203,8 +206,8 @@ function ImageServiceForm({
           </SettingRow>
         ))}
         <SettingRow
-          title="连接检查"
-          description="检查认证和模型目录；不会生成图片或验证 GIF。"
+          title={t("连接检查")}
+          description={t("检查认证和模型目录；不会生成图片或验证 GIF。")}
         >
           <Button
             type="button"
@@ -216,21 +219,25 @@ function ImageServiceForm({
                 const result = await client.images.test({ botId });
                 setNotice(
                   result.models.length
-                    ? `连接可用：${result.models.join("、")}。GIF 尚需试生成验证。`
-                    : "认证成功，但服务未列出受支持的模型。",
+                    ? t("连接可用：{0}。GIF 尚需试生成验证。", [
+                        result.models.join("、"),
+                      ])
+                    : t("认证成功，但服务未列出受支持的模型。"),
                 );
               })
             }
           >
-            检查连接
+            {t("检查连接")}
           </Button>
           <Button type="submit" size="small" pending={busy} disabled={!changed}>
-            保存图像服务
+            {t("保存图像服务")}
           </Button>
         </SettingRow>
         <SettingRow
-          title="试生成"
-          description="调用已保存的模型，会消耗供应商额度。动画测试同时验证透明处理。"
+          title={t("试生成")}
+          description={t(
+            "调用已保存的模型，会消耗供应商额度。动画测试同时验证透明处理。",
+          )}
         >
           {[false, true].map((animated) => (
             <Button
@@ -250,22 +257,22 @@ function ImageServiceForm({
                     await client.images.preview({ botId, ...request }),
                   );
                   setTrial(undefined);
-                  setNotice("试生成完成。");
+                  setNotice(t("试生成完成。"));
                 });
               }}
             >
-              {animated ? "试生成动图" : "试生成图片"}
+              {animated ? t("试生成动图") : t("试生成图片")}
             </Button>
           ))}
         </SettingRow>
       </fieldset>
       {notice && (
-        <SettingRow title="结果">
+        <SettingRow title={t("结果")}>
           <InlineNotice>{notice}</InlineNotice>
         </SettingRow>
       )}
       {results && (
-        <SettingRow title="预览">
+        <SettingRow title={t("预览")}>
           <Attachments
             botId={botId}
             files={results.map((result) => result.file)}

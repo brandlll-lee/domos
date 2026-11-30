@@ -5,6 +5,7 @@ import { Loading } from "@domos/ui/loading";
 import { ActionMenu } from "@domos/ui/menu";
 import { InlineNotice } from "@domos/ui/message";
 import { PanelHeader } from "@domos/ui/panel";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/csr/DownloadSimple";
 import { FolderOpenIcon } from "@phosphor-icons/react/dist/csr/FolderOpen";
@@ -29,6 +30,7 @@ export function FilePanel({
   onClose: () => void;
   onTarget: (target: HTMLElement | null) => void;
 }) {
+  useLocale();
   const kind = filePreviewKind(file);
   const buffered = ["text", "markdown", "csv", "html"].includes(kind);
   const data = useFile(botId, file, buffered);
@@ -40,7 +42,7 @@ export function FilePanel({
     try {
       await fileAction(botId, file, value);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "操作未完成。");
+      setError(cause instanceof Error ? cause.message : t("操作未完成。"));
     } finally {
       setPending(false);
     }
@@ -48,7 +50,7 @@ export function FilePanel({
   const preview = useFilePreview();
   const inline = preview?.inline.has(file.id);
   return (
-    <aside className="file-panel" aria-label="文件预览">
+    <aside className="file-panel" aria-label={t("文件预览")}>
       <PanelHeader
         title={file.name}
         onBack={onBack}
@@ -58,7 +60,7 @@ export function FilePanel({
             <Button
               variant="ghost"
               size="icon-small"
-              aria-label="下载文件"
+              aria-label={t("下载文件")}
               disabled={pending}
               onClick={() => void action("save")}
             >
@@ -66,16 +68,16 @@ export function FilePanel({
             </Button>
             {window.domosDesktop && (
               <ActionMenu
-                label="文件操作"
+                label={t("文件操作")}
                 disabled={pending}
                 items={[
                   {
-                    label: "系统打开本地副本",
+                    label: t("系统打开本地副本"),
                     icon: <ArrowSquareOutIcon />,
                     onSelect: () => void action("open"),
                   },
                   {
-                    label: "显示本地副本位置",
+                    label: t("显示本地副本位置"),
                     icon: <FolderOpenIcon />,
                     onSelect: () => void action("reveal"),
                   },
@@ -116,13 +118,13 @@ export function FilePanel({
             <InlineNotice>
               {data.error}
               <Button variant="ghost" size="small" onClick={data.retry}>
-                重试
+                {t("重试")}
               </Button>
             </InlineNotice>
           </div>
         )}
         {!inline && buffered && !data.blob && !data.error && (
-          <Loading label="正在打开文件" />
+          <Loading label={t("正在打开文件")} />
         )}
       </div>
     </aside>

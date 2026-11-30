@@ -623,7 +623,7 @@ test("workspace empty states stay centered at every panel width", async ({
     });
     await page.goto(service.url);
     await page.getByRole("button", { name: "Bot详情", exact: true }).click();
-    await page.getByRole("tab", { name: "Computer", exact: true }).click();
+    await page.getByRole("tab", { name: "电脑", exact: true }).click();
     if (state === "loading")
       await expect(
         page.getByRole("heading", { name: "正在连接电脑…" }),
@@ -866,7 +866,7 @@ test("empty chats retain their creation time and compact controls across layouts
   await page.reload();
   await expect(time).toHaveAttribute("datetime", createdAt ?? "");
   await page.getByRole("button", { name: "Bot详情", exact: true }).click();
-  await page.getByRole("tab", { name: "Computer", exact: true }).click();
+  await page.getByRole("tab", { name: "电脑", exact: true }).click();
   await page.getByRole("button", { name: "电脑设置", exact: true }).click();
   const details = page.getByRole("complementary", { name: "Domos的详情" });
   await expect(
@@ -967,16 +967,20 @@ test("Bot rows keep their density and conversation titles while search retains p
     items.map((item) => ({
       height: item.getBoundingClientRect().height,
       lines: item.querySelectorAll(".chat-preview > *").length,
+      expanded:
+        item.parentElement
+          ?.querySelector(".conversation-toggle")
+          ?.getAttribute("aria-expanded") === "true",
       nameWeight: getComputedStyle(item.querySelector("strong") as HTMLElement)
         .fontWeight,
     })),
   );
   expect(
     geometry.every(
-      (item) => item.height === geometry[0]?.height && item.lines === 2,
+      (item) => item.height === 40 && item.lines === (item.expanded ? 1 : 2),
     ),
   ).toBe(true);
-  expect(geometry[0]?.height).toBe(54);
+  expect(geometry[0]?.height).toBe(40);
   expect(geometry[0]?.nameWeight).toBe("500");
   const searchButton = page.getByRole("button", {
     name: "搜索联系人和聊天记录",

@@ -4,6 +4,7 @@ import { Loading } from "@domos/ui/loading";
 import { ActionMenu } from "@domos/ui/menu";
 import { InlineNotice } from "@domos/ui/message";
 import { StatusDot, type StatusTone } from "@domos/ui/status-dot";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { CubeIcon } from "@phosphor-icons/react/dist/csr/Cube";
 import { DesktopTowerIcon } from "@phosphor-icons/react/dist/csr/DesktopTower";
 import { NetworkIcon } from "@phosphor-icons/react/dist/csr/Network";
@@ -14,11 +15,36 @@ import type { DesktopState } from "../hosting/desktop.ts";
 import "./computer-connections.css";
 
 const serviceStatus = {
-  starting: { label: "正在启动", tone: "warning" },
-  ready: { label: "服务就绪", tone: "positive" },
-  recovering: { label: "正在恢复", tone: "warning" },
-  stopped: { label: "已停止", tone: "neutral" },
-  failed: { label: "启动失败", tone: "negative" },
+  starting: {
+    get label() {
+      return t("正在启动");
+    },
+    tone: "warning",
+  },
+  ready: {
+    get label() {
+      return t("服务就绪");
+    },
+    tone: "positive",
+  },
+  recovering: {
+    get label() {
+      return t("正在恢复");
+    },
+    tone: "warning",
+  },
+  stopped: {
+    get label() {
+      return t("已停止");
+    },
+    tone: "neutral",
+  },
+  failed: {
+    get label() {
+      return t("启动失败");
+    },
+    tone: "negative",
+  },
 } as const;
 
 export function ComputerConnections({
@@ -48,22 +74,23 @@ export function ComputerConnections({
   onRetry: () => void;
   children?: ReactNode;
 }) {
+  useLocale();
   const target = state?.instances.find((item) => item.id === pending?.id);
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="电脑连接"
+      title={t("电脑连接")}
       layout="task"
       className="computer-connections"
       footer={
         <div className="computer-connections-footer">
           <Button onClick={onAdd} disabled={!!pending}>
             <PlusIcon aria-hidden="true" />
-            连接其他电脑
+            {t("连接其他电脑")}
           </Button>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            完成
+            {t("完成")}
           </Button>
         </div>
       }
@@ -74,11 +101,11 @@ export function ComputerConnections({
             <>
               <p>{error}</p>
               <Button variant="secondary" onClick={onRetry}>
-                重新读取
+                {t("重新读取")}
               </Button>
             </>
           ) : (
-            <Loading label="正在读取电脑连接" />
+            <Loading label={t("正在读取电脑连接")} />
           )}
         </div>
       ) : (
@@ -87,20 +114,25 @@ export function ComputerConnections({
             <div className="computer-connections-progress" role="status">
               <InlineNotice>
                 {pending.action === "select"
-                  ? `正在连接 ${target?.name}`
-                  : `正在移除 ${target?.name} 的连接`}
+                  ? t("正在连接 {0}", [target?.name])
+                  : t("正在移除 {0} 的连接", [target?.name])}
               </InlineNotice>
               {pending.action === "select" && (
                 <Button variant="ghost" size="small" onClick={onCancel}>
-                  取消
+                  {t("取消")}
                 </Button>
               )}
             </div>
           )}
           {!state.instances.length && (
-            <p className="computer-connections-empty">还没有保存的电脑连接。</p>
+            <p className="computer-connections-empty">
+              {t("还没有保存的电脑连接。")}
+            </p>
           )}
-          <ul className="computer-connection-list" aria-label="已保存的电脑">
+          <ul
+            className="computer-connection-list"
+            aria-label={t("已保存的电脑")}
+          >
             {state.instances.map((item) => {
               const current = item.id === state.selected;
               const runtime = current
@@ -120,23 +152,23 @@ export function ComputerConnections({
                     : DesktopTowerIcon;
               const kindLabel =
                 kind === "remote"
-                  ? "远程电脑"
+                  ? t("远程电脑")
                   : kind === "docker"
-                    ? "Docker 环境"
-                    : "本机";
+                    ? t("Docker 环境")
+                    : t("本机");
               let status: { label: string; tone: StatusTone } = {
-                label: "状态未读取",
+                label: t("状态未读取"),
                 tone: "neutral",
               };
               if (pending?.id === item.id && pending.action === "select") {
-                status = { label: "正在连接", tone: "warning" };
+                status = { label: t("正在连接"), tone: "warning" };
               } else if (current) {
                 if (state.service && state.service !== "ready")
                   status = serviceStatus[state.service];
                 else if (connected === false)
-                  status = { label: "连接中断", tone: "warning" };
+                  status = { label: t("连接中断"), tone: "warning" };
                 else if (connected === true)
-                  status = { label: "已连接", tone: "positive" };
+                  status = { label: t("已连接"), tone: "positive" };
                 else if (state.service) status = serviceStatus[state.service];
               }
               return (
@@ -169,9 +201,9 @@ export function ComputerConnections({
                         size="small"
                         disabled
                         aria-current="true"
-                        aria-label={`当前电脑：${item.name}`}
+                        aria-label={t("当前电脑：{0}", [item.name])}
                       >
-                        当前
+                        {t("当前")}
                       </Button>
                     ) : (
                       <Button
@@ -182,18 +214,20 @@ export function ComputerConnections({
                         }
                         disabled={!!pending}
                         onClick={() => onSelect(item.id)}
-                        aria-label={`切换到 ${item.name}`}
+                        aria-label={t("切换到 {0}", [item.name])}
                       >
-                        切换
+                        {t("切换")}
                       </Button>
                     )}
                     {item.mode === "existing" && (
                       <ActionMenu
-                        label={`${item.name} 的更多操作`}
+                        label={t("{0} 的更多操作", [item.name])}
                         disabled={!!pending}
                         items={[
                           {
-                            label: current ? "请先切换到其他电脑" : "移除连接",
+                            label: current
+                              ? t("请先切换到其他电脑")
+                              : t("移除连接"),
                             icon: <TrashIcon />,
                             onSelect: () => onRemove(item.id),
                             disabled: current,

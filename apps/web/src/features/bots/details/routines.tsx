@@ -2,12 +2,14 @@ import { BOT_NAME_LENGTH, WORK_TEXT_LENGTH } from "@domos/agent/work/limits";
 import { Button, Switch } from "@domos/ui/controls";
 import { ConfirmDialog } from "@domos/ui/dialog";
 import { Checkbox, TextField } from "@domos/ui/field";
+import { locale } from "@domos/ui/locale";
 import { ActionMenu } from "@domos/ui/menu";
 import { PanelHeader } from "@domos/ui/panel";
 import { ChoicePicker } from "@domos/ui/picker";
 import { ScrollArea } from "@domos/ui/scroll-area";
 import { SettingRow } from "@domos/ui/setting-row";
 import { Tabs } from "@domos/ui/tabs";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { type ComponentProps, useLayoutEffect, useRef, useState } from "react";
 import { client } from "../../../client.ts";
 import type { useChat } from "../../chat/use-chat.ts";
@@ -23,13 +25,27 @@ import "./routines.css";
 
 type Routine = WorkData["routines"]["items"][number];
 const runLabels = {
-  queued: "排队中",
-  running: "执行中",
-  waiting_answer: "等待回答",
-  waiting_approval: "等待审批",
-  done: "已完成",
-  failed: "失败",
-  stopped: "已停止",
+  get queued() {
+    return t("排队中");
+  },
+  get running() {
+    return t("执行中");
+  },
+  get waiting_answer() {
+    return t("等待回答");
+  },
+  get waiting_approval() {
+    return t("等待审批");
+  },
+  get done() {
+    return t("已完成");
+  },
+  get failed() {
+    return t("失败");
+  },
+  get stopped() {
+    return t("已停止");
+  },
 };
 
 export function RoutinesPanel({
@@ -57,6 +73,7 @@ export function RoutinesPanel({
   onClose: () => void;
   onBack: () => void;
 }) {
+  useLocale();
   const [tab, setTab] = useState("tasks");
   const [selectedId, setSelectedId] = useState<string>();
   const [selectedRun, setSelectedRun] = useState<string>();
@@ -94,11 +111,11 @@ export function RoutinesPanel({
           title={
             editor
               ? editor.routine
-                ? "编辑任务"
-                : "新建任务"
+                ? t("编辑任务")
+                : t("新建任务")
               : routine
-                ? "任务详情"
-                : "定时任务"
+                ? t("任务详情")
+                : t("定时任务")
           }
           onClose={onClose}
           onBack={() => {
@@ -113,13 +130,13 @@ export function RoutinesPanel({
           <Tabs.Root value={tab} onValueChange={setTab}>
             <Tabs.List
               className="navigation-tabs profile-source-tabs"
-              aria-label="定时页面"
+              aria-label={t("定时页面")}
             >
               <Tabs.Tab className="navigation-tab" value="tasks">
-                任务
+                {t("任务")}
               </Tabs.Tab>
               <Tabs.Tab className="navigation-tab" value="runs">
-                运行记录
+                {t("运行记录")}
               </Tabs.Tab>
             </Tabs.List>
           </Tabs.Root>
@@ -128,7 +145,7 @@ export function RoutinesPanel({
             onClick={() => edit(null)}
             disabled={action.busy}
           >
-            新建任务
+            {t("新建任务")}
           </Button>
         </div>
       )}
@@ -138,7 +155,7 @@ export function RoutinesPanel({
         className="detail-scroll"
         viewportClassName="detail-content"
       >
-        <section className="detail-page" aria-label="定时任务">
+        <section className="detail-page" aria-label={t("定时任务")}>
           {notice && (
             <p className="detail-note" role="status">
               {notice}
@@ -153,28 +170,29 @@ export function RoutinesPanel({
               action={action}
               onSaved={() => {
                 onEditorChange(null);
-                setNotice("已保存，任务处于暂停状态。");
+                setNotice(t("已保存，任务处于暂停状态。"));
               }}
             />
           ) : routine ? (
             <div className="routine-detail">
               <h3>{routine.title}</h3>
               <p className="routine-instructions">{routine.instructions}</p>
-              <SettingRow title="执行安排">
+              <SettingRow title={t("执行安排")}>
                 <span>
                   {scheduleSummary(routine.schedule)} ·{" "}
                   {routine.schedule.timeZone}
                 </span>
               </SettingRow>
-              <SettingRow title="通知">
+              <SettingRow title={t("通知")}>
                 <span>
                   {routine.delivery === "conditional"
                     ? routine.condition
-                    : "每次发送结果"}
+                    : t("每次发送结果")}
                 </span>
               </SettingRow>
               <p className="detail-note">
-                {routine.enabled ? "已启用" : "已暂停"} · 试跑会立即执行任务。
+                {routine.enabled ? t("已启用") : t("已暂停")}{" "}
+                {t("· 试跑会立即执行任务。")}
               </p>
               <div className="form-actions">
                 <Button
@@ -182,17 +200,17 @@ export function RoutinesPanel({
                   disabled={action.busy}
                   onClick={() => edit(routine)}
                 >
-                  编辑
+                  {t("编辑")}
                 </Button>
                 <Button disabled={action.busy} onClick={() => trial(routine)}>
-                  试跑一次
+                  {t("试跑一次")}
                 </Button>
                 <ActionMenu
-                  label={`${routine.title}的操作`}
+                  label={t("{0}的操作", [routine.title])}
                   disabled={action.busy}
                   items={[
                     {
-                      label: "删除",
+                      label: t("删除"),
                       tone: "danger",
                       onSelect: () => setDeleting(routine),
                     },
@@ -213,16 +231,19 @@ export function RoutinesPanel({
                       <strong>{routine.title}</strong>
                       <span>
                         {scheduleSummary(routine.schedule)} ·{" "}
-                        {routine.enabled ? "已启用" : "已暂停"}
+                        {routine.enabled ? t("已启用") : t("已暂停")}
                       </span>
                       {routine.nextAt && (
                         <small>
-                          下次：{new Date(routine.nextAt).toLocaleString()}
+                          {t("下次：")}
+                          {new Date(routine.nextAt).toLocaleString(
+                            locale.language(),
+                          )}
                         </small>
                       )}
                     </button>
                     <Switch
-                      label={`启用 ${routine.title}`}
+                      label={t("启用 {0}", [routine.title])}
                       checked={routine.enabled}
                       disabled={action.busy}
                       onCheckedChange={(enabled) =>
@@ -245,13 +266,13 @@ export function RoutinesPanel({
                       }
                     />
                     <ActionMenu
-                      label={`${routine.title}的操作`}
+                      label={t("{0}的操作", [routine.title])}
                       disabled={action.busy}
                       items={[
-                        { label: "试跑", onSelect: () => trial(routine) },
-                        { label: "编辑", onSelect: () => edit(routine) },
+                        { label: t("试跑"), onSelect: () => trial(routine) },
+                        { label: t("编辑"), onSelect: () => edit(routine) },
                         {
-                          label: "删除",
+                          label: t("删除"),
                           tone: "danger",
                           onSelect: () => setDeleting(routine),
                         },
@@ -261,7 +282,7 @@ export function RoutinesPanel({
                 ))}
               </ul>
             ) : (
-              <p className="detail-empty">暂无定时任务</p>
+              <p className="detail-empty">{t("暂无定时任务")}</p>
             )
           ) : runs.length ? (
             <ul className="run-list">
@@ -271,7 +292,7 @@ export function RoutinesPanel({
                     variant="ghost"
                     className="routine-run"
                     disabled={!run.turnId}
-                    aria-label={`查看工作记录：${run.title}`}
+                    aria-label={t("查看工作记录：{0}", [run.title])}
                     onClick={(event) => {
                       source.current = event.currentTarget;
                       reading.current = viewport.current?.scrollTop ?? 0;
@@ -281,16 +302,20 @@ export function RoutinesPanel({
                     <span className="routine-run-copy">
                       <strong>{run.title}</strong>
                       <span className="item-note">
-                        {new Date(run.firedAt).toLocaleString()}
+                        {new Date(run.firedAt).toLocaleString(
+                          locale.language(),
+                        )}
                         {run.activeMs !== undefined &&
-                          ` · 执行 ${(run.activeMs / 1000).toFixed(1)} 秒`}
+                          t(" · 执行 {0} 秒", [
+                            (run.activeMs / 1000).toFixed(1),
+                          ])}
                       </span>
                     </span>
                     <span className="routine-run-status">
                       {run.status === "done" && run.delivery === "conditional"
                         ? run.delivered
-                          ? "已交付"
-                          : "静默完成"
+                          ? t("已交付")
+                          : t("静默完成")
                         : runLabels[run.status]}
                     </span>
                   </Button>
@@ -303,7 +328,7 @@ export function RoutinesPanel({
               ))}
             </ul>
           ) : (
-            <p className="detail-empty">还没有运行记录。</p>
+            <p className="detail-empty">{t("还没有运行记录。")}</p>
           )}
         </section>
       </ScrollArea>
@@ -314,10 +339,10 @@ export function RoutinesPanel({
             disabled={action.busy}
             onClick={() => onEditorChange(null)}
           >
-            取消
+            {t("取消")}
           </Button>
           <Button type="submit" form={`routine-${botId}`} pending={action.busy}>
-            保存并暂停
+            {t("保存并暂停")}
           </Button>
         </footer>
       )}
@@ -326,8 +351,8 @@ export function RoutinesPanel({
         onOpenChange={(open) => {
           if (!open) setDeleting(null);
         }}
-        title="删除这个定时任务？"
-        description="已开始的工作仍会完成。"
+        title={t("删除这个定时任务？")}
+        description={t("已开始的工作仍会完成。")}
         onConfirm={() => {
           const routine = deleting;
           setDeleting(null);
@@ -360,35 +385,45 @@ export function RoutinesPanel({
             selected && (
               <dl className="approval-fields">
                 <div>
-                  <dt>执行方式</dt>
-                  <dd>{selected.mode === "test" ? "试跑" : "定时"}</dd>
+                  <dt>{t("执行方式")}</dt>
+                  <dd>{selected.mode === "test" ? t("试跑") : t("定时")}</dd>
                 </div>
                 <div>
-                  <dt>计划时间</dt>
-                  <dd>{new Date(selected.scheduledAt).toLocaleString()}</dd>
-                </div>
-                <div>
-                  <dt>触发时间</dt>
-                  <dd>{new Date(selected.firedAt).toLocaleString()}</dd>
-                </div>
-                <div>
-                  <dt>耗时</dt>
+                  <dt>{t("计划时间")}</dt>
                   <dd>
-                    执行 {((selected.activeMs ?? 0) / 1000).toFixed(1)} 秒 ·
-                    等人 {((selected.waitingMs ?? 0) / 1000).toFixed(1)} 秒
+                    {new Date(selected.scheduledAt).toLocaleString(
+                      locale.language(),
+                    )}
                   </dd>
                 </div>
                 <div>
-                  <dt>执行期限</dt>
+                  <dt>{t("触发时间")}</dt>
+                  <dd>
+                    {new Date(selected.firedAt).toLocaleString(
+                      locale.language(),
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("耗时")}</dt>
+                  <dd>
+                    {t("执行")}
+                    {((selected.activeMs ?? 0) / 1000).toFixed(1)}{" "}
+                    {t("秒 · 等人")}
+                    {((selected.waitingMs ?? 0) / 1000).toFixed(1)} {t("秒")}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("执行期限")}</dt>
                   <dd>
                     {Math.round((selected.executionMs ?? 900_000) / 60_000)}{" "}
-                    分钟
+                    {t("分钟")}
                   </dd>
                 </div>
                 {selected.coalesced && (
                   <div>
-                    <dt>错过的周期</dt>
-                    <dd>已合并为本次执行</dd>
+                    <dt>{t("错过的周期")}</dt>
+                    <dd>{t("已合并为本次执行")}</dd>
                   </div>
                 )}
               </dl>
@@ -412,6 +447,7 @@ function RoutineEditor({
   action: WorkAction;
   onSaved: () => void;
 }) {
+  useLocale();
   const [id] = useState(() => routine?.id ?? crypto.randomUUID());
   const [title, setTitle] = useState(routine?.title ?? "");
   const [instructions, setInstructions] = useState(routine?.instructions ?? "");
@@ -458,14 +494,14 @@ function RoutineEditor({
     >
       <fieldset className="bot-fields" disabled={action.busy}>
         <TextField
-          label="任务名称"
+          label={t("任务名称")}
           value={title}
           onValueChange={setTitle}
           required
           maxLength={BOT_NAME_LENGTH}
         />
         <TextField
-          label="工作要求"
+          label={t("工作要求")}
           value={instructions}
           onValueChange={setInstructions}
           multiline
@@ -473,26 +509,26 @@ function RoutineEditor({
           maxLength={WORK_TEXT_LENGTH}
         />
         <ScheduleEditor value={schedule} onChange={setSchedule} />
-        <section className="settings-group" aria-label="交付设置">
+        <section className="settings-group" aria-label={t("交付设置")}>
           <div className="settings-card">
-            <SettingRow title="交付方式">
+            <SettingRow title={t("交付方式")}>
               <ChoicePicker
-                label="交付方式"
+                label={t("交付方式")}
                 value={delivery}
                 onValueChange={(value) => setDelivery(value as typeof delivery)}
                 items={[
-                  { value: "always", label: "每次交付" },
-                  { value: "conditional", label: "满足条件才通知" },
+                  { value: "always", label: t("每次交付") },
+                  { value: "conditional", label: t("满足条件才通知") },
                 ]}
               />
             </SettingRow>
             <SettingRow
-              title="执行期限"
-              description="分钟，不含等待回答或审批的时间"
+              title={t("执行期限")}
+              description={t("分钟，不含等待回答或审批的时间")}
             >
               <input
                 className="field-control"
-                aria-label="执行期限"
+                aria-label={t("执行期限")}
                 value={minutes}
                 onChange={(event) => setMinutes(event.target.value)}
                 required
@@ -501,7 +537,7 @@ function RoutineEditor({
           </div>
           {delivery === "conditional" && (
             <TextField
-              label="通知条件"
+              label={t("通知条件")}
               value={condition}
               onValueChange={setCondition}
               required

@@ -1,9 +1,23 @@
 import type { ChatMessage } from "@domos/agent/messages";
-import { Disclosure } from "@domos/ui/disclosure";
+import { Collapsible, Disclosure } from "@domos/ui/disclosure";
+import { locale } from "@domos/ui/locale";
+import { t, useLocale } from "@domos/ui/use-locale";
+import { BrainIcon } from "@phosphor-icons/react/dist/csr/Brain";
+import { ChatCircleIcon } from "@phosphor-icons/react/dist/csr/ChatCircle";
+import { CodeIcon } from "@phosphor-icons/react/dist/csr/Code";
+import { DesktopIcon } from "@phosphor-icons/react/dist/csr/Desktop";
+import { FileTextIcon } from "@phosphor-icons/react/dist/csr/FileText";
+import { GlobeIcon } from "@phosphor-icons/react/dist/csr/Globe";
+import { InfoIcon } from "@phosphor-icons/react/dist/csr/Info";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
+import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
+import { TerminalWindowIcon } from "@phosphor-icons/react/dist/csr/TerminalWindow";
+import { TreeStructureIcon } from "@phosphor-icons/react/dist/csr/TreeStructure";
 import { useState } from "react";
 import { Attachments } from "./attachments.tsx";
 import { MessageContent } from "./message-content.tsx";
 import { MessageDetail } from "./message-detail.tsx";
+import { workPresentation } from "./work-presentation.ts";
 import {
   timelineState,
   type WorkItem,
@@ -11,6 +25,21 @@ import {
   workTime,
 } from "./work-state.ts";
 import { WorkStep } from "./work-timeline.tsx";
+
+const workIcons = {
+  thinking: BrainIcon,
+  event: InfoIcon,
+  read: FileTextIcon,
+  search: MagnifyingGlassIcon,
+  browser: GlobeIcon,
+  computer: DesktopIcon,
+  chat: ChatCircleIcon,
+  edit: PencilSimpleIcon,
+  terminal: TerminalWindowIcon,
+  memory: BrainIcon,
+  agent: TreeStructureIcon,
+  tool: CodeIcon,
+};
 
 function object(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -55,6 +84,7 @@ function ToolRecord({
   message?: ChatMessage;
   botId: number;
 }) {
+  useLocale();
   const native = message?.native ?? {};
   const input = item.input ?? {};
   const result = object(native.result);
@@ -100,7 +130,10 @@ function ToolRecord({
             </div>
           )}
           {typeof native.exitCode === "number" && (
-            <div className="work-exit">退出码 {native.exitCode}</div>
+            <div className="work-exit">
+              {t("退出码 ")}
+              {native.exitCode}
+            </div>
           )}
         </div>
       )}
@@ -167,7 +200,7 @@ function ToolRecord({
         !content.length &&
         !output.length &&
         Object.keys(native).length > 0 && (
-          <Disclosure label="原始记录">
+          <Disclosure label={t("原始记录")}>
             <pre>{JSON.stringify(native, null, 2)}</pre>
           </Disclosure>
         )}
@@ -182,12 +215,18 @@ export function WorkEntry({
   item,
   botId,
   connected,
+  compact = false,
+  animate = false,
 }: {
   item: WorkItem;
   botId: number;
   connected: boolean;
+  compact?: boolean;
+  animate?: boolean;
 }) {
+  useLocale();
   const [expanded, setExpanded] = useState(false);
+  const [enter] = useState(animate);
   const event = item.message.activity;
   const native = item.result?.native;
   const duration = native?.durationMs;
@@ -195,6 +234,90 @@ export function WorkEntry({
     typeof duration === "number" && Number.isFinite(duration) && duration >= 0
       ? workTime(0, duration)
       : workTime(item.startedAt, item.endedAt);
+  const content =
+    item.kind === "text" ? (
+      <MessageContent
+        content={typeof item.detail === "string" ? [] : item.detail}
+      />
+    ) : item.kind === "thinking" ? (
+      <MessageContent
+        content={[
+          {
+            type: "text",
+            text: typeof item.detail === "string" ? item.detail : "",
+            key: item.id,
+          },
+        ]}
+      />
+    ) : item.kind === "toolCall" ? (
+      item.result ? (
+        <MessageDetail botId={botId} message={item.result}>
+          {(message) => (
+            <ToolRecord item={item} message={message} botId={botId} />
+          )}
+        </MessageDetail>
+      ) : (
+        <ToolRecord item={item} botId={botId} />
+      )
+    ) : event?.type === "plan" ? (
+      <ul className="work-plan">
+        {event.plan.map((step) => (
+          <li key={step.step} data-state={step.status}>
+            {step.step}
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p>
+        {typeof item.detail === "string" && item.detail
+          ? item.detail
+          : item.label}
+      </p>
+    );
+  if (compact) {
+    const { kind, label } = workPresentation(item);
+    const Icon = workIcons[kind];
+    const status =
+      !connected && item.status === "running"
+        ? t("状态待更新")
+        : ["recorded", "done"].includes(item.status)
+          ? undefined
+          : workStatus(item.status);
+    return (
+      <li
+        className="agent-work-entry"
+        data-state={timelineState(item.status)}
+        data-parent={item.message.parentId}
+        data-work-id={item.id}
+        data-enter={enter || undefined}
+      >
+        <Collapsible
+          open={expanded}
+          onOpenChange={setExpanded}
+          label={
+            <>
+              <Icon
+                className="agent-work-icon"
+                data-kind={kind}
+                aria-hidden="true"
+              />
+              <span className="agent-work-title" title={item.label}>
+                {label}
+              </span>
+              {status && <span className="agent-work-status">{status}</span>}
+              {time !== "—" && (
+                <span className="agent-work-duration">{time}</span>
+              )}
+            </>
+          }
+        >
+          <div className="execution-evidence work-operation-body">
+            {content}
+          </div>
+        </Collapsible>
+      </li>
+    );
+  }
   return (
     <WorkStep
       connected={connected}
@@ -208,58 +331,15 @@ export function WorkEntry({
         label: workStatus(item.status),
         time:
           item.startedAt === undefined
-            ? "时间未提供"
-            : new Date(item.startedAt).toLocaleTimeString("zh-CN", {
+            ? t("时间未提供")
+            : new Date(item.startedAt).toLocaleTimeString(locale.language(), {
                 hour: "2-digit",
                 minute: "2-digit",
                 second: "2-digit",
                 hour12: false,
               }),
-        duration: time === "—" ? "耗时未知" : time,
-        content: (
-          <>
-            {expanded &&
-              (item.kind === "text" ? (
-                <MessageContent
-                  content={typeof item.detail === "string" ? [] : item.detail}
-                />
-              ) : item.kind === "thinking" ? (
-                <MessageContent
-                  content={[
-                    {
-                      type: "text",
-                      text: typeof item.detail === "string" ? item.detail : "",
-                      key: item.id,
-                    },
-                  ]}
-                />
-              ) : item.kind === "toolCall" ? (
-                item.result ? (
-                  <MessageDetail botId={botId} message={item.result}>
-                    {(message) => (
-                      <ToolRecord item={item} message={message} botId={botId} />
-                    )}
-                  </MessageDetail>
-                ) : (
-                  <ToolRecord item={item} botId={botId} />
-                )
-              ) : event?.type === "plan" ? (
-                <ul className="work-plan">
-                  {event.plan.map((step) => (
-                    <li key={step.step} data-state={step.status}>
-                      {step.step}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>
-                  {typeof item.detail === "string" && item.detail
-                    ? item.detail
-                    : item.label}
-                </p>
-              ))}
-          </>
-        ),
+        duration: time === "—" ? t("耗时未知") : time,
+        content,
       }}
     />
   );

@@ -1,5 +1,6 @@
 import { Button } from "@domos/ui/controls";
 import { Disclosure } from "@domos/ui/disclosure";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useEffect, useState } from "react";
 import { client } from "../../client.ts";
 
@@ -14,6 +15,7 @@ export function ConnectionLogin({
   busy: boolean;
   run: (action: () => Promise<unknown>) => Promise<void>;
 }) {
+  useLocale();
   const [loginOpen, setLoginOpen] = useState(
     item.status === "authorization_required" || item.authorizationPending,
   );
@@ -28,7 +30,7 @@ export function ConnectionLogin({
     <Disclosure
       open={loginOpen}
       onToggle={(event) => setLoginOpen(event.currentTarget.open)}
-      label="登录与凭据"
+      label={t("登录与凭据")}
     >
       <div className="apps-actions">
         <Button
@@ -53,7 +55,7 @@ export function ConnectionLogin({
             })
           }
         >
-          浏览器登录
+          {t("浏览器登录")}
         </Button>
         {item.authorizationPending && (
           <Button
@@ -69,7 +71,7 @@ export function ConnectionLogin({
               })
             }
           >
-            取消登录
+            {t("取消登录")}
           </Button>
         )}
         <Button
@@ -77,18 +79,18 @@ export function ConnectionLogin({
           disabled={busy}
           onClick={() => void run(() => client.mcp.logout({ id: item.id }))}
         >
-          退出登录
+          {t("退出登录")}
         </Button>
       </div>
       {item.authorizationPending && authorizationUrl && (
         <a href={authorizationUrl} target="_blank" rel="noreferrer">
-          继续浏览器授权
+          {t("继续浏览器授权")}
         </a>
       )}
-      <Disclosure label="自定义 OAuth 客户端">
+      <Disclosure label={t("自定义 OAuth 客户端")}>
         <div className="form-fields">
           <label className="field">
-            <span className="field-label">客户端编号</span>
+            <span className="field-label">{t("客户端编号")}</span>
             <input
               className="field-control"
               value={oauthClient}
@@ -96,7 +98,7 @@ export function ConnectionLogin({
             />
           </label>
           <label className="field">
-            <span className="field-label">客户端密钥</span>
+            <span className="field-label">{t("客户端密钥")}</span>
             <input
               type="password"
               className="field-control"

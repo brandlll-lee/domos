@@ -1,8 +1,10 @@
 import type { ChatSearchResult } from "@domos/agent/chat-directory";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { client } from "../../client.ts";
 
 export function useHistorySearch() {
+  useLocale();
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<ChatSearchResult[]>([]);
   const [before, setBefore] = useState<number>();
@@ -41,7 +43,7 @@ export function useHistorySearch() {
         })
         .catch(() => {
           if (!controller.signal.aborted)
-            setError("聊天记录搜索失败，请重试。");
+            setError(t("聊天记录搜索失败，请重试。"));
         })
         .finally(() => {
           if (!controller.signal.aborted) setLoading(false);
@@ -94,7 +96,8 @@ export function useHistorySearch() {
           setBefore(page.before);
         }
       } catch {
-        if (!controller.signal.aborted) setError("聊天记录搜索失败，请重试。");
+        if (!controller.signal.aborted)
+          setError(t("聊天记录搜索失败，请重试。"));
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }

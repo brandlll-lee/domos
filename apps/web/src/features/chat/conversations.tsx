@@ -4,20 +4,22 @@ import { BotAvatar, EngineMark } from "@domos/ui/avatar";
 import { Button } from "@domos/ui/controls";
 import { TextField } from "@domos/ui/field";
 import { LoadingDots } from "@domos/ui/loading";
+import { locale } from "@domos/ui/locale";
 import { ActionMenu } from "@domos/ui/menu";
 import { StatusDot } from "@domos/ui/status-dot";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
 import { DotsThreeIcon } from "@phosphor-icons/react/dist/csr/DotsThree";
 import { HandPalmIcon } from "@phosphor-icons/react/dist/csr/HandPalm";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { client } from "../../client.ts";
 import { useWorkAction } from "../bots/details/use-bot-work.ts";
 import { flushModelSettings } from "../models/model-state.ts";
 import { useErrorNotice } from "../notices.tsx";
 import { useAttention } from "./attention.tsx";
 import { ChatCommandDialog, CommandRow } from "./command-dialog.tsx";
-import { contactTime } from "./format.ts";
+import { conversationTime } from "./format.ts";
 import { useCommandSelection } from "./use-command-selection.ts";
 
 export const conversationRoute = (botId: number, id: number) =>
@@ -40,10 +42,30 @@ export async function createConversation(
 }
 
 const conversationStatus = {
-  working: { label: "工作中", Icon: undefined },
-  queued: { label: "排队中", Icon: ClockIcon },
-  waiting: { label: "等待处理", Icon: HandPalmIcon },
-  failed: { label: "失败", Icon: XIcon },
+  working: {
+    get label() {
+      return t("工作中");
+    },
+    Icon: undefined,
+  },
+  queued: {
+    get label() {
+      return t("排队中");
+    },
+    Icon: ClockIcon,
+  },
+  waiting: {
+    get label() {
+      return t("等待处理");
+    },
+    Icon: HandPalmIcon,
+  },
+  failed: {
+    get label() {
+      return t("失败");
+    },
+    Icon: XIcon,
+  },
 };
 
 export function ConversationState({
@@ -59,8 +81,11 @@ export function ConversationState({
   unread: number;
   now: number;
 }) {
+  useLocale();
   const mark = status === "idle" ? undefined : conversationStatus[status];
-  const label = [mark?.label, unread > 0 && "未读"].filter(Boolean).join("，");
+  const label = [mark?.label, unread > 0 && t("未读")]
+    .filter(Boolean)
+    .join("，");
   return (
     <>
       {(label || provider) && (
@@ -81,11 +106,53 @@ export function ConversationState({
         </span>
       )}
       {updatedAt && (
-        <time dateTime={new Date(updatedAt).toISOString()}>
-          {contactTime(updatedAt, now)}
+        <time
+          dateTime={new Date(updatedAt).toISOString()}
+          title={new Date(updatedAt).toLocaleString(locale.language(), {
+            hour12: false,
+          })}
+        >
+          {conversationTime(updatedAt, now)}
         </time>
       )}
     </>
+  );
+}
+
+export function ConversationActions({
+  botId,
+  item,
+  onRename,
+  ...props
+}: Pick<ComponentProps<typeof ActionMenu>, "trigger" | "onOpenChange"> & {
+  botId: number;
+  item: PrivateConversation;
+  onRename: () => void;
+}) {
+  useLocale();
+  const action = useWorkAction();
+  useErrorNotice(action.error);
+  return (
+    <ActionMenu
+      {...props}
+      label={t("会话操作")}
+      disabled={action.busy}
+      items={[
+        { label: t("重命名"), onSelect: onRename },
+        {
+          label: item.archived ? t("恢复会话") : t("归档"),
+          disabled: action.busy,
+          onSelect: () =>
+            void action.run(["archive", item.id], () =>
+              client.conversations.update({
+                botId,
+                id: item.id,
+                archived: !item.archived,
+              }),
+            ),
+        },
+      ]}
+    />
   );
 }
 
@@ -94,16 +161,19 @@ export function ConversationsDialog({
   current,
   open,
   onOpenChange,
+  initialConversation,
 }: {
   bot: BotPresence;
   current: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialConversation?: PrivateConversation;
 }) {
+  useLocale();
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("active");
-  const [editing, setEditing] = useState<PrivateConversation>();
-  const [title, setTitle] = useState("");
+  const [editing, setEditing] = useState(initialConversation);
+  const [title, setTitle] = useState(initialConversation?.title ?? "");
   const action = useWorkAction();
   useErrorNotice(action.error);
   const attention = useAttention();
@@ -122,11 +192,13 @@ export function ConversationsDialog({
     <ChatCommandDialog
       title={
         editing ? (
-          "会话名称"
+          t("会话名称")
         ) : (
           <span className="conversation-dialog-identity">
             <BotAvatar botId={bot.id} seed={bot.avatar} />
-            <span>{bot.name} 的会话</span>
+            <span>
+              {bot.name} {t(" 的会话")}
+            </span>
           </span>
         )
       }
@@ -147,7 +219,7 @@ export function ConversationsDialog({
               })
             }
           >
-            新建会话
+            {t("新建会话")}
           </Button>
         )
       }
@@ -156,8 +228,8 @@ export function ConversationsDialog({
           ? undefined
           : {
               inputRef: command.input,
-              "aria-label": "搜索会话",
-              placeholder: "搜索会话",
+              "aria-label": t("搜索会话"),
+              placeholder: t("搜索会话"),
               value: query,
               onValueChange: setQuery,
               ...command.inputProps,
@@ -166,17 +238,17 @@ export function ConversationsDialog({
       tabs={{
         value: tab,
         onValueChange: setTab,
-        label: "会话范围",
+        label: t("会话范围"),
         items: [
-          { value: "active", label: "活跃" },
-          { value: "archived", label: "已归档" },
+          { value: "active", label: t("活跃") },
+          { value: "archived", label: t("已归档") },
         ],
       }}
       footer={
         editing ? (
           <>
             <Button variant="ghost" onClick={() => setEditing(undefined)}>
-              取消
+              {t("取消")}
             </Button>
             <Button
               disabled={!title.trim()}
@@ -192,7 +264,7 @@ export function ConversationsDialog({
                 })
               }
             >
-              保存
+              {t("保存")}
             </Button>
           </>
         ) : undefined
@@ -200,7 +272,7 @@ export function ConversationsDialog({
     >
       {editing ? (
         <TextField
-          label="名称"
+          label={t("名称")}
           value={title}
           onValueChange={setTitle}
           maxLength={80}
@@ -210,7 +282,7 @@ export function ConversationsDialog({
         <table
           className="command-results"
           {...command.listProps}
-          aria-label="会话"
+          aria-label={t("会话")}
         >
           <tbody>
             {items.map((item) => (
@@ -225,8 +297,9 @@ export function ConversationsDialog({
                   onOpenChange(false);
                 }}
                 actions={
-                  <ActionMenu
-                    label="会话操作"
+                  <ConversationActions
+                    botId={bot.id}
+                    item={item}
                     onOpenChange={(open) =>
                       command.menuOpenChange(String(item.id), open)
                     }
@@ -234,31 +307,15 @@ export function ConversationsDialog({
                       <Button
                         variant="ghost"
                         size="icon-small"
-                        aria-label={`${item.title}的操作`}
+                        aria-label={t("{0}的操作", [item.title])}
                       >
                         <DotsThreeIcon />
                       </Button>
                     }
-                    items={[
-                      {
-                        label: "重命名",
-                        onSelect: () => {
-                          setTitle(item.title);
-                          setEditing(item);
-                        },
-                      },
-                      {
-                        label: item.archived ? "恢复会话" : "归档",
-                        onSelect: () =>
-                          void action.run(["archive", item.id], () =>
-                            client.conversations.update({
-                              botId: bot.id,
-                              id: item.id,
-                              archived: !item.archived,
-                            }),
-                          ),
-                      },
-                    ]}
+                    onRename={() => {
+                      setTitle(item.title);
+                      setEditing(item);
+                    }}
                   />
                 }
               >
@@ -277,7 +334,7 @@ export function ConversationsDialog({
             {!items.length && (
               <tr>
                 <td colSpan={2} className="sidebar-empty">
-                  没有匹配的会话
+                  {t("没有匹配的会话")}
                 </td>
               </tr>
             )}

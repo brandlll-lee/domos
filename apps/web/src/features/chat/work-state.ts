@@ -1,5 +1,7 @@
 import type { ChatMessage } from "@domos/agent/messages";
 import type { ChatView } from "@domos/agent/view";
+import { dateTimeFormat } from "@domos/ui/locale";
+import { t } from "@domos/ui/use-locale";
 import { executionActivity } from "./activity-state.ts";
 import type { TimelineRun, TimelineState } from "./work-timeline.tsx";
 
@@ -81,7 +83,8 @@ export function workTurns(view: ChatView) {
               input: tool?.arguments,
               kind: part.type,
               label:
-                tool?.name ?? (part.type === "thinking" ? "原生思考" : "回复"),
+                tool?.name ??
+                (part.type === "thinking" ? t("原生思考") : t("回复")),
               startedAt: message.receivedAt ?? message.timestamp,
               endedAt: tool
                 ? (result?.endedAt ?? result?.timestamp)
@@ -101,12 +104,12 @@ export function workTurns(view: ChatView) {
           ];
         });
         if (event || message.error) {
-          let label = message.error ? "执行错误" : "引擎通知";
-          if (event?.type === "plan") label = "原生计划";
+          let label = message.error ? t("执行错误") : t("引擎通知");
+          if (event?.type === "plan") label = t("原生计划");
           if (event?.type === "compaction")
-            label = `上下文压缩 · ${event.status}`;
+            label = t("上下文压缩 · {0}", [event.status]);
           if (event?.type === "approval") label = event.approval.title;
-          if (event?.type === "approval_closed") label = "审批已结束";
+          if (event?.type === "approval_closed") label = t("审批已结束");
           if (event?.type === "runtime")
             label =
               Object.values(event.state.notices ?? {}).join(" · ") ||
@@ -135,8 +138,9 @@ export function workTurns(view: ChatView) {
       let title = workStatus(status);
       let working = false;
       if (!active && run?.evidence?.usage === "failed")
-        title += " · 用量入账失败";
-      if (issue === "uncertain" && issue !== status) title += " · 结果待核对";
+        title += t(" · 用量入账失败");
+      if (issue === "uncertain" && issue !== status)
+        title += t(" · 结果待核对");
       if (active) {
         const progress = executionActivity(
           view,
@@ -187,7 +191,7 @@ export function workTurns(view: ChatView) {
           messages.find(
             (message) => message.role === "user" && message.attachments?.length,
           )?.attachments?.[0]?.name ??
-          "工作记录",
+          t("工作记录"),
         startedAt: run?.startedAt ?? messages[0]?.timestamp,
         endedAt: run?.endedAt,
       };
@@ -206,7 +210,7 @@ export function workGroups<T extends { startedAt?: number }>(
   const today = new Date(now);
   const yesterday = new Date(now);
   yesterday.setDate(yesterday.getDate() - 1);
-  const dates = new Intl.DateTimeFormat("zh-CN", {
+  const dates = dateTimeFormat({
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -215,11 +219,11 @@ export function workGroups<T extends { startedAt?: number }>(
     const date =
       turn.startedAt === undefined ? undefined : new Date(turn.startedAt);
     const label = !date
-      ? "时间未提供"
+      ? t("时间未提供")
       : date.toDateString() === today.toDateString()
-        ? "今天"
+        ? t("今天")
         : date.toDateString() === yesterday.toDateString()
-          ? "昨天"
+          ? t("昨天")
           : dates.format(date);
     const rows = groups.get(label) ?? [];
     rows.push(turn);
@@ -228,25 +232,119 @@ export function workGroups<T extends { startedAt?: number }>(
   return [...groups].map(([label, turns]) => ({ label, turns }));
 }
 const labels: Record<string, string> = {
-  running: "进行中",
-  stopping: "正在停止",
-  ended: "执行已结束",
-  stopped: "已停止",
-  failed: "执行失败",
-  uncertain: "结果待核对",
-  recorded: "历史记录",
-  queued: "等待执行",
-  done: "已返回",
+  get running() {
+    return t("进行中");
+  },
+  get stopping() {
+    return t("正在停止");
+  },
+  get ended() {
+    return t("执行已结束");
+  },
+  get stopped() {
+    return t("已停止");
+  },
+  get failed() {
+    return t("执行失败");
+  },
+  get uncertain() {
+    return t("结果待核对");
+  },
+  get recorded() {
+    return t("历史记录");
+  },
+  get queued() {
+    return t("等待执行");
+  },
+  get done() {
+    return t("已返回");
+  },
 };
 export function workStatus(status: string) {
   return labels[status] ?? status;
+}
+
+export function workSubagents(turn: ReturnType<typeof workTurns>[number]) {
+  const agents = new Map<
+    string,
+    {
+      id: string;
+      title: string;
+      status: string;
+      detail?: string;
+      duration?: number;
+    }
+  >();
+  const record = (value: unknown): Record<string, unknown> =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  for (const item of turn.items) {
+    const native = item.result?.native ?? item.message.native;
+    if (!native) continue;
+    const states = Object.entries(record(native.agentsStates));
+    if (
+      native.sessionUpdate === "subagent_update" &&
+      typeof native.sessionId === "string"
+    )
+      states.push([
+        native.sessionId,
+        {
+          title: native.title,
+          status: record(native.state).state,
+          message: native.description,
+        },
+      ]);
+    if (Array.isArray(native.receiverThreadIds))
+      for (const id of native.receiverThreadIds)
+        if (
+          typeof id === "string" &&
+          !states.some(([key]) => key === id) &&
+          !agents.has(id)
+        )
+          states.push([id, {}]);
+    for (const [id, value] of states) {
+      const state = record(value);
+      const previous = agents.get(id);
+      agents.set(id, {
+        id,
+        title:
+          typeof state.title === "string"
+            ? state.title
+            : (previous?.title ?? t("子任务 {0}", [agents.size + 1])),
+        status:
+          typeof state.status === "string"
+            ? state.status
+            : (previous?.status ?? "unknown"),
+        detail:
+          typeof state.message === "string" ? state.message : previous?.detail,
+        duration:
+          typeof state.durationMs === "number" &&
+          Number.isFinite(state.durationMs) &&
+          state.durationMs >= 0
+            ? state.durationMs
+            : previous?.duration,
+      });
+    }
+  }
+  return [...agents.values()].map((agent) => ({
+    ...agent,
+    status:
+      !turn.active && ["running", "pendingInit", "busy"].includes(agent.status)
+        ? "uncertain"
+        : agent.status,
+    steps: turn.items.filter((item) => item.message.parentId === agent.id),
+  }));
 }
 export function workTime(start?: number, end?: number) {
   if (start === undefined || end === undefined) return "—";
   const seconds = Math.max(0, (end - start) / 1000);
   return seconds < 60
-    ? `${Number(seconds.toFixed(1))}秒`
-    : `${Math.floor(seconds / 60)}分${String(Math.floor(seconds % 60)).padStart(2, "0")}秒`;
+    ? t("{0}秒", [Number(seconds.toFixed(1))])
+    : t("{0}分{1}秒", [
+        Math.floor(seconds / 60),
+        String(Math.floor(seconds % 60)).padStart(2, "0"),
+      ]);
 }
 
 export function timelineState(status: string): TimelineState {
@@ -280,7 +378,7 @@ export function workTimeline(
     duration: workTime(
       turn.startedAt,
       turn.endedAt ?? (turn.active ? now : undefined),
-    ).replace("—", "耗时未知"),
+    ).replace("—", t("耗时未知")),
     harness: turn.run?.provider,
     model: turn.run?.model ?? undefined,
     toolFailures: turn.toolFailures,

@@ -5,8 +5,10 @@ import { FileAttachment } from "@domos/ui/attachment";
 import { Button } from "@domos/ui/controls";
 import { SearchField } from "@domos/ui/field";
 import { Loading } from "@domos/ui/loading";
+import { locale } from "@domos/ui/locale";
 import { ActionMenu } from "@domos/ui/menu";
 import { Tabs } from "@domos/ui/tabs";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
 import { useRef, useState } from "react";
 import { useReadState } from "../read-state.ts";
@@ -18,10 +20,30 @@ import { useFileSummary } from "./use-file-summary.ts";
 import "./style.css";
 
 const categories = [
-  { value: "all", label: "全部" },
-  { value: "files", label: "文件" },
-  { value: "media", label: "图片与视频" },
-  { value: "audio", label: "音频" },
+  {
+    value: "all",
+    get label() {
+      return t("全部");
+    },
+  },
+  {
+    value: "files",
+    get label() {
+      return t("文件");
+    },
+  },
+  {
+    value: "media",
+    get label() {
+      return t("图片与视频");
+    },
+  },
+  {
+    value: "audio",
+    get label() {
+      return t("音频");
+    },
+  },
 ] as const;
 
 export function FilesList({
@@ -31,6 +53,7 @@ export function FilesList({
   botId: number;
   onShowMessage: (item: ConversationFile) => Promise<void>;
 }) {
+  useLocale();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<FileCategory>("all");
   const store = fileList(botId, query, category);
@@ -51,12 +74,12 @@ export function FilesList({
       onValueChange={(value) => setCategory(value as FileCategory)}
     >
       <SearchField
-        aria-label="搜索文件"
-        placeholder="搜索当前分类"
+        aria-label={t("搜索文件")}
+        placeholder={t("搜索当前分类")}
         value={query}
         onValueChange={setQuery}
       />
-      <Tabs.List className="workspace-tabs" aria-label="文件分类">
+      <Tabs.List className="workspace-tabs" aria-label={t("文件分类")}>
         {categories.map((item) => (
           <Tabs.Tab
             className="navigation-tab"
@@ -70,19 +93,19 @@ export function FilesList({
       <Tabs.Panel value={category} className="file-list-content">
         {Boolean(read.error) && (
           <p role="alert">
-            文件列表读取失败。
+            {t("文件列表读取失败。")}
             <Button
               variant="ghost"
               size="small"
               onClick={() => void store.read.load(true).catch(() => {})}
             >
-              重试
+              {t("重试")}
             </Button>
           </p>
         )}
         {!loading && !read.error && !items.length && (
           <p className="file-empty">
-            {query ? "当前分类没有匹配结果" : "此分类暂无附件"}
+            {query ? t("当前分类没有匹配结果") : t("此分类暂无附件")}
           </p>
         )}
         {items.map((item) => (
@@ -93,10 +116,12 @@ export function FilesList({
             onShowMessage={onShowMessage}
           />
         ))}
-        {loading && <Loading label="正在读取文件" inline={items.length > 0} />}
+        {loading && (
+          <Loading label={t("正在读取文件")} inline={items.length > 0} />
+        )}
         {read.data?.next != null && !loading && (
           <Button variant="ghost" size="small" onClick={store.more}>
-            加载更多
+            {t("加载更多")}
           </Button>
         )}
       </Tabs.Panel>
@@ -113,6 +138,7 @@ function FileRow({
   item: ConversationFile;
   onShowMessage: (item: ConversationFile) => Promise<void>;
 }) {
+  useLocale();
   const { file, timestamp } = item;
   const preview = useFilePreview();
   const { element, summary } = useFileSummary(botId, file);
@@ -129,7 +155,7 @@ function FileRow({
       else await fileAction(botId, file, action);
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "文件操作未完成，请重试。",
+        cause instanceof Error ? cause.message : t("文件操作未完成，请重试。"),
       );
     } finally {
       setPending(false);
@@ -153,7 +179,7 @@ function FileRow({
                 <PlayIcon
                   className="file-list-play"
                   weight="fill"
-                  aria-label="视频"
+                  aria-label={t("视频")}
                 />
               )}
             </span>
@@ -167,32 +193,35 @@ function FileRow({
             {timestamp !== undefined && (
               <time
                 dateTime={new Date(timestamp).toISOString()}
-                title={new Date(timestamp).toLocaleString()}
+                title={new Date(timestamp).toLocaleString(locale.language())}
               >
-                {new Date(timestamp).toLocaleDateString(undefined, {
+                {new Date(timestamp).toLocaleDateString(locale.language(), {
                   month: "numeric",
                   day: "numeric",
                 })}
               </time>
             )}
             <ActionMenu
-              label={`更多文件操作 ${file.name}`}
+              label={t("更多文件操作 {0}", [file.name])}
               disabled={pending}
               items={[
-                { label: "另存为…", onSelect: () => void act("save") },
+                { label: t("另存为…"), onSelect: () => void act("save") },
                 ...(window.domosDesktop
                   ? [
                       {
-                        label: "系统打开本地副本",
+                        label: t("系统打开本地副本"),
                         onSelect: () => void act("open"),
                       },
                       {
-                        label: "显示本地副本位置",
+                        label: t("显示本地副本位置"),
                         onSelect: () => void act("reveal"),
                       },
                     ]
                   : []),
-                { label: "在聊天中查看", onSelect: () => void act("message") },
+                {
+                  label: t("在聊天中查看"),
+                  onSelect: () => void act("message"),
+                },
               ]}
             />
           </div>

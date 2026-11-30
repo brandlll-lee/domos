@@ -1,6 +1,8 @@
 import { EngineMark } from "@domos/ui/avatar";
 import { SearchField } from "@domos/ui/field";
+import { locale } from "@domos/ui/locale";
 import { Pagination } from "@domos/ui/pagination";
+import { t, useLocale } from "@domos/ui/use-locale";
 import {
   compactNumber,
   type Dimension,
@@ -13,7 +15,7 @@ import {
 } from "./data.ts";
 
 const count = (value: number | null) =>
-  value === null ? "未提供" : value.toLocaleString();
+  value === null ? t("未提供") : value.toLocaleString(locale.language());
 const harnessLabel = (id: string) =>
   harnesses.find((item) => item.value === id)?.label ?? id;
 
@@ -28,21 +30,22 @@ export function Breakdown({
   total: number | null;
   onSelect: (key: string) => void;
 }) {
+  useLocale();
   return (
     <div className="usage-table-scroll">
-      <table className="usage-table" aria-label="用量构成">
+      <table className="usage-table" aria-label={t("用量构成")}>
         <thead>
           <tr>
             <th scope="col">
               {dimension === "bot"
                 ? "Bot"
                 : dimension === "day"
-                  ? "日期"
+                  ? t("日期")
                   : dimension === "model"
-                    ? "模型"
-                    : "名称"}
+                    ? t("模型")
+                    : t("名称")}
             </th>
-            <th scope="col">费用</th>
+            <th scope="col">{t("费用")}</th>
             <th scope="col">Token</th>
           </tr>
         </thead>
@@ -68,7 +71,9 @@ export function Breakdown({
               <td
                 title={
                   total && group.cost !== null
-                    ? `占已知费用 ${((group.cost / total) * 100).toFixed(1)}%`
+                    ? t("占已知费用 {0}%", [
+                        ((group.cost / total) * 100).toFixed(1),
+                      ])
                     : undefined
                 }
               >
@@ -104,48 +109,54 @@ export function Records({
   onPage: (page: number) => void;
   loading: boolean;
 }) {
+  useLocale();
   return (
     <>
       <div className="usage-search">
         <SearchField
-          aria-label="搜索用量记录"
-          placeholder="搜索 Bot、模型或来源"
+          aria-label={t("搜索用量记录")}
+          placeholder={t("搜索 Bot、模型或来源")}
           spellCheck={false}
           maxLength={200}
           value={query}
           onValueChange={onQuery}
         />
-        <span aria-live="polite">{total} 条</span>
+        <span aria-live="polite">
+          {total} {t(" 条")}
+        </span>
       </div>
       {rows.length ? (
         <div className="usage-table-scroll">
-          <table className="usage-table usage-records" aria-label="用量明细">
+          <table
+            className="usage-table usage-records"
+            aria-label={t("用量明细")}
+          >
             <thead>
               <tr>
-                <th scope="col">时间 · UTC</th>
+                <th scope="col">{t("时间 · UTC")}</th>
                 <th scope="col">Bot</th>
                 <th scope="col">Harness</th>
-                <th scope="col">模型</th>
+                <th scope="col">{t("模型")}</th>
                 <th scope="col" className="usage-cell-value">
-                  未缓存输入
+                  {t("未缓存输入")}
                 </th>
                 <th scope="col" className="usage-cell-value">
-                  输出
+                  {t("输出")}
                 </th>
                 <th scope="col" className="usage-cell-value">
-                  缓存读 / 写
+                  {t("缓存读 / 写")}
                 </th>
                 <th scope="col" className="usage-cell-value">
-                  成本
+                  {t("成本")}
                 </th>
-                <th scope="col">记录依据</th>
+                <th scope="col">{t("记录依据")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr
                   key={`${row.taskId}:${row.id}`}
-                  title={`${row.taskId} · ${row.sessionId ?? "会话未提供"} · ${row.source}`}
+                  title={`${row.taskId} · ${row.sessionId ?? t("会话未提供")} · ${row.source}`}
                 >
                   <td className="usage-time">{recordTime(row.timestamp)}</td>
                   <th scope="row">
@@ -158,13 +169,13 @@ export function Records({
                       <EngineMark provider={row.harness} />
                       <span>
                         {harnessLabel(row.harness)}
-                        <small>{row.provider ?? "未提供"}</small>
+                        <small>{row.provider ?? t("未提供")}</small>
                       </span>
                     </span>
                   </td>
-                  <td title={row.model ?? "未提供"}>
+                  <td title={row.model ?? t("未提供")}>
                     <span className="usage-truncate usage-mono">
-                      {row.model ?? "未提供"}
+                      {row.model ?? t("未提供")}
                     </span>
                   </td>
                   <td className="usage-cell-value">{count(row.input)}</td>
@@ -180,35 +191,35 @@ export function Records({
                         .join(" · ")}
                     >
                       {row.costScope === "session"
-                        ? "会话累计"
+                        ? t("会话累计")
                         : row.costUsd === null
-                          ? (row.pricingReason ?? "缺少原生金额或价格依据")
+                          ? (row.pricingReason ?? t("缺少原生金额或价格依据"))
                           : row.costBasis === "estimated"
-                            ? "价格估算"
-                            : "引擎报告"}
+                            ? t("价格估算")
+                            : t("引擎报告")}
                     </small>
                   </td>
                   <td>
                     <details className="usage-evidence">
                       <summary>
-                        {purposes[row.purpose ?? ""] ?? "任务"} · 来源
+                        {purposes[row.purpose ?? ""] ?? t("任务")} {t("· 来源")}
                       </summary>
                       <dl>
-                        <dt>任务</dt>
+                        <dt>{t("任务")}</dt>
                         <dd>{row.taskId}</dd>
-                        <dt>会话</dt>
-                        <dd>{row.sessionId ?? "未返回"}</dd>
-                        <dt>采集来源</dt>
+                        <dt>{t("会话")}</dt>
+                        <dd>{row.sessionId ?? t("未返回")}</dd>
+                        <dt>{t("采集来源")}</dt>
                         <dd>{row.source}</dd>
-                        <dt>计价依据</dt>
+                        <dt>{t("计价依据")}</dt>
                         <dd>
-                          {row.costSource ?? row.pricingReason ?? "未提供"}
+                          {row.costSource ?? row.pricingReason ?? t("未提供")}
                         </dd>
-                        <dt>价格版本</dt>
-                        <dd>{row.costVersion ?? "未提供"}</dd>
+                        <dt>{t("价格版本")}</dt>
+                        <dd>{row.costVersion ?? t("未提供")}</dd>
                         {row.nativeTokens ? (
                           <>
-                            <dt>原生计数</dt>
+                            <dt>{t("原生计数")}</dt>
                             <dd>{JSON.stringify(row.nativeTokens)}</dd>
                           </>
                         ) : null}
@@ -222,11 +233,11 @@ export function Records({
         </div>
       ) : (
         <p className="usage-muted" role="status">
-          没有匹配的记录。
+          {t("没有匹配的记录。")}
         </p>
       )}
       <Pagination
-        label="用量翻页"
+        label={t("用量翻页")}
         page={page}
         pageSize={50}
         total={total}

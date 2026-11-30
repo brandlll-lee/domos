@@ -3,8 +3,10 @@ import type { InputMaterials, MaterialSelection } from "@domos/agent/materials";
 import type { ChatMessage } from "@domos/agent/messages";
 import type { TranscriptItem } from "@domos/agent/transcript";
 import type { ChatView } from "@domos/agent/view";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ORPCError } from "@orpc/client";
 import {
+  type PointerEvent,
   useCallback,
   useEffect,
   useMemo,
@@ -55,11 +57,35 @@ export function prefetchChat(botId: number) {
     });
 }
 
+export function useChatPrefetch() {
+  useLocale();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const cancel = () => clearTimeout(timer.current);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (id: number) => {
+    const start = () => {
+      cancel();
+      prefetchChat(id);
+    };
+    return {
+      onPointerEnter: (event: PointerEvent) => {
+        cancel();
+        if (event.pointerType === "mouse")
+          timer.current = setTimeout(start, 150);
+      },
+      onPointerLeave: cancel,
+      onPointerDown: start,
+      onFocus: start,
+    };
+  };
+}
+
 export function useChat(
   botId: number,
   onModelRequired?: () => void,
   teamId?: string,
 ) {
+  const uiLanguage = useLocale();
   const [store] = useState(() => chatState(botId, teamId));
   const [restore] = useState(() => {
     const position = readingPosition(teamId ? `team:${teamId}` : String(botId));
@@ -129,7 +155,8 @@ export function useChat(
         signal.throwIfAborted();
         store.update({ history: page });
       } catch {
-        if (!controller.signal.aborted) setError("阅读位置恢复失败，请重试。");
+        if (!controller.signal.aborted)
+          setError(t("阅读位置恢复失败，请重试。"));
       } finally {
         if (!controller.signal.aborted) setRestoring(false);
       }
@@ -308,8 +335,8 @@ export function useChat(
         if (!controller.signal.aborted)
           setReadError(
             signal.aborted
-              ? "历史消息读取超时，请重试。"
-              : "历史消息读取失败，请重试。",
+              ? t("历史消息读取超时，请重试。")
+              : t("历史消息读取失败，请重试。"),
           );
       } finally {
         if (earlierRequest.current === controller) {
@@ -370,7 +397,7 @@ export function useChat(
       } catch (cause) {
         throw new ORPCError("BAD_REQUEST", {
           message:
-            cause instanceof Error ? cause.message : "模型配置保存失败。",
+            cause instanceof Error ? cause.message : t("模型配置保存失败。"),
         });
       }
       if (teamId)
@@ -417,12 +444,17 @@ export function useChat(
     }
   }
 
-  const activity = useMemo(() => {
-    const current = chatActivity(view);
-    return stopping
-      ? current.map((item) => ({ ...item, label: "正在停止", working: false }))
-      : current;
-  }, [view, stopping]);
+  const activity = // biome-ignore lint/correctness/useExhaustiveDependencies: Work labels read the shared language store.
+    useMemo(() => {
+      const current = chatActivity(view);
+      return stopping
+        ? current.map((item) => ({
+            ...item,
+            label: t("正在停止"),
+            working: false,
+          }))
+        : current;
+    }, [view, stopping, uiLanguage]);
   return {
     activity:
       connected && (!connection.service || connection.service === "ready")
@@ -439,7 +471,7 @@ export function useChat(
         store.update({ target: { ...item } });
         return true;
       }
-      if (!item.cursor) throw new Error("原消息位置不可用，请刷新后重试。");
+      if (!item.cursor) throw new Error(t("原消息位置不可用，请刷新后重试。"));
       const controller = new AbortController();
       revealRequest.current = controller;
       const signal = AbortSignal.any([
@@ -454,7 +486,7 @@ export function useChat(
             )
           : await client.get({ botId, around: item.cursor }, { signal });
         signal.throwIfAborted();
-        if (!page.messages.some(matches)) throw new Error("原消息不存在。");
+        if (!page.messages.some(matches)) throw new Error(t("原消息不存在。"));
         earlierRequest.current?.abort();
         earlierRequest.current = null;
         setLoadingEarlier(false);
@@ -467,10 +499,10 @@ export function useChat(
         if (controller.signal.aborted) return false;
         throw new Error(
           signal.aborted
-            ? "原消息读取超时，请重试。"
+            ? t("原消息读取超时，请重试。")
             : cause instanceof Error
               ? cause.message
-              : "原消息读取失败，请重试。",
+              : t("原消息读取失败，请重试。"),
         );
       } finally {
         if (revealRequest.current === controller) revealRequest.current = null;
@@ -480,6 +512,7 @@ export function useChat(
       setConnectionAttempt((value) => value + 1);
     },
     view,
+    displayed,
     restoring,
     items,
     target,

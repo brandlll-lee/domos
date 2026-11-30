@@ -2,6 +2,7 @@ import type {
   ViewerAction,
   ViewFrame,
 } from "@domos/agent/computer/viewer-types";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useCallback, useEffect, useRef } from "react";
 import { viewportPoint } from "./viewer-input.ts";
 
@@ -24,6 +25,7 @@ export function ComputerViewport({
   send: (action: ViewerAction) => Promise<boolean>;
   onLoad: (image: HTMLImageElement) => void;
 }) {
+  useLocale();
   const image = useRef<HTMLImageElement>(null);
   const receiver = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
@@ -120,7 +122,7 @@ export function ComputerViewport({
       <img
         ref={image}
         src={src}
-        alt="工作电脑画面"
+        alt={t("工作电脑画面")}
         draggable={false}
         onLoad={(event) => {
           const node = event.currentTarget;
@@ -204,8 +206,8 @@ export function ComputerViewport({
       <textarea
         ref={receiver}
         className="computer-view-input"
-        aria-label="网页键盘输入"
-        aria-description="点击网页后输入。Shift+Escape 返回工具栏。"
+        aria-label={t("网页键盘输入")}
+        aria-description={t("点击网页后输入。Shift+Escape 返回工具栏。")}
         disabled={!driving}
         autoComplete="off"
         autoCapitalize="off"

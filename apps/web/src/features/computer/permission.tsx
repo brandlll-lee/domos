@@ -1,6 +1,7 @@
 import { Button } from "@domos/ui/controls";
 import { DialogFooter } from "@domos/ui/dialog";
 import { SetupComputer } from "@domos/ui/setup";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { client } from "../../client.ts";
 
@@ -31,13 +32,14 @@ export function ComputerPermission({
   onBusyChange?: (busy: boolean) => void;
   footer?: ReactNode;
 }) {
+  useLocale();
   const request = useRef(crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [computer, setComputer] = useState("");
   useEffect(() => {
     void client.computer.get({ botId }).then(
-      (binding) => setComputer(binding.computer?.name ?? "Bot 所属电脑"),
+      (binding) => setComputer(binding.computer?.name ?? t("Bot 所属电脑")),
       (cause) => setError(cause.message),
     );
   }, [botId]);
@@ -45,11 +47,14 @@ export function ComputerPermission({
     <div className="setup-permission">
       <SetupComputer />
       <p className="setup-permission-title">
-        允许 Domos 运行本机程序并访问文件
+        {t("允许 Domos 运行本机程序并访问文件")}
       </p>
       <p className="detail-note">
-        授权对象：{computer || "正在读取…"}。此授权适用于共用该环境的机器人。
-        程序与文件访问使用该电脑上 Domos 的系统权限，范围不限于工作目录。
+        {t("授权对象：")}
+        {computer || t("正在读取…")}
+        {t(
+          "。此授权适用于共用该环境的机器人。 程序与文件访问使用该电脑上 Domos 的系统权限，范围不限于工作目录。",
+        )}
       </p>
       {error && (
         <p className="alert" role="alert">
@@ -74,7 +79,7 @@ export function ComputerPermission({
                 setError(
                   cause instanceof Error
                     ? cause.message
-                    : "授权未确认。请重试。",
+                    : t("授权未确认。请重试。"),
                 );
               } finally {
                 setBusy(false);
@@ -82,7 +87,7 @@ export function ComputerPermission({
               }
             }}
           >
-            允许访问并继续
+            {t("允许访问并继续")}
           </Button>
           {footer}
         </div>

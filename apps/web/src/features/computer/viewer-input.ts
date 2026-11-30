@@ -1,4 +1,5 @@
 import type { ViewerAction } from "@domos/agent/computer/viewer-types";
+import { t } from "@domos/ui/use-locale";
 export type ViewerInput = ViewerAction | { type: "complete"; allow?: boolean };
 
 export function viewportPoint(
@@ -120,7 +121,7 @@ export function viewerQueue(
       entries.pop();
     }
     if (entries.length >= 32 && !recovery(action)) {
-      halt(new Error("输入速度超过连接处理能力。请检查页面后重新连接。"));
+      halt(new Error(t("输入速度超过连接处理能力。请检查页面后重新连接。")));
       return Promise.resolve(false);
     }
     return new Promise((done) => {

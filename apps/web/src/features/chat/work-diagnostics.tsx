@@ -1,18 +1,20 @@
 import type { EngineRun } from "@domos/agent/harness/types";
 import { Button } from "@domos/ui/controls";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useState } from "react";
 
 export function WorkDiagnostics({ run }: { run?: EngineRun }) {
+  useLocale();
   const [notice, setNotice] = useState("");
   const evidence = run?.evidence;
   const usage = evidence
     ? {
-        pending: "入账结果待确认",
-        missing: "未收到用量",
-        recorded: "已入账",
-        failed: "入账失败，执行结果保留",
+        pending: t("入账结果待确认"),
+        missing: t("未收到用量"),
+        recorded: t("已入账"),
+        failed: t("入账失败，执行结果保留"),
       }[evidence.usage]
-    : "未知";
+    : t("未知");
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(
@@ -40,40 +42,44 @@ export function WorkDiagnostics({ run }: { run?: EngineRun }) {
           2,
         ),
       );
-      setNotice("已复制，不含聊天正文和工具参数");
+      setNotice(t("已复制，不含聊天正文和工具参数"));
     } catch {
-      setNotice("复制失败，请允许剪贴板访问");
+      setNotice(t("复制失败，请允许剪贴板访问"));
     }
   };
   return (
     <>
       <dl>
-        <dt>任务</dt>
-        <dd>{evidence?.taskId ?? "历史记录未保存"}</dd>
-        <dt>引擎</dt>
+        <dt>{t("任务")}</dt>
+        <dd>{evidence?.taskId ?? t("历史记录未保存")}</dd>
+        <dt>{t("引擎")}</dt>
         <dd>
-          {run?.provider ?? "未知"} · {evidence?.version ?? "版本未知"}
+          {run?.provider ?? t("未知")} · {evidence?.version ?? t("版本未知")}
         </dd>
-        <dt>原生会话</dt>
-        <dd>{evidence?.nativeSessionId ?? "未知"}</dd>
-        <dt>用量</dt>
+        <dt>{t("原生会话")}</dt>
+        <dd>{evidence?.nativeSessionId ?? t("未知")}</dd>
+        <dt>{t("用量")}</dt>
         <dd>{usage}</dd>
-        <dt>工具结果缺口</dt>
+        <dt>{t("工具结果缺口")}</dt>
         <dd>
           {evidence?.missingResults === undefined
-            ? "未知"
+            ? t("未知")
             : `${evidence.missingResults} / ${evidence.toolCalls}`}
         </dd>
         {evidence?.errorCode !== undefined && (
           <>
-            <dt>错误码</dt>
+            <dt>{t("错误码")}</dt>
             <dd>{evidence.errorCode}</dd>
           </>
         )}
       </dl>
-      <p>范围：已接收的原生事件。时间线使用接收时间，原生时间缺失时不推算。</p>
+      <p>
+        {t(
+          "范围：已接收的原生事件。时间线使用接收时间，原生时间缺失时不推算。",
+        )}
+      </p>
       <Button variant="secondary" onClick={() => void copy()}>
-        复制诊断信息
+        {t("复制诊断信息")}
       </Button>
       {notice && <p role="status">{notice}</p>}
     </>

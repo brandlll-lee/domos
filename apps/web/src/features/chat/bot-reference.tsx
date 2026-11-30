@@ -2,6 +2,7 @@ import type { Bot } from "@domos/agent/bots";
 import { BotAvatar } from "@domos/ui/avatar";
 import { characterIdentity } from "@domos/ui/characters";
 import { UnreadBadge } from "@domos/ui/unread-badge";
+import { t, useLocale } from "@domos/ui/use-locale";
 import type { CSSProperties } from "react";
 import { createContext } from "react";
 import type { WorkActivity } from "./activity-state.ts";
@@ -17,6 +18,7 @@ export function BotPicker({
   query?: string;
   onSelect: (bot: Bot) => void;
 }) {
+  useLocale();
   const matches = bots.filter((bot) =>
     bot.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
   );
@@ -34,7 +36,7 @@ export function BotPicker({
           </button>
         ))
       ) : (
-        <p className="composer-picker-state">没有可选 Bot。</p>
+        <p className="composer-picker-state">{t("没有可选 Bot。")}</p>
       )}
     </div>
   );
@@ -44,6 +46,7 @@ export function BotReference({
 }: {
   bot: { botId: number; name: string; avatar: string };
 }) {
+  useLocale();
   return (
     <span
       className="bot-reference"
@@ -68,6 +71,7 @@ export function TeamAvatar({
   activity?: WorkActivity[];
   stopping?: boolean;
 }) {
+  useLocale();
   return (
     <span
       className="team-avatar"

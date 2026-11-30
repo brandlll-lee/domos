@@ -2,6 +2,7 @@ import { Button } from "@domos/ui/controls";
 import { Dialog } from "@domos/ui/dialog";
 import { Loading } from "@domos/ui/loading";
 import { InlineNotice } from "@domos/ui/message";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useEffect, useRef, useState } from "react";
 import { client } from "../../client.ts";
 import { type DirectoryListing, DirectoryPicker } from "./directory-picker.tsx";
@@ -13,6 +14,7 @@ export function ProjectDirectory({
   botId: number;
   onSaved: () => Promise<void>;
 }) {
+  useLocale();
   const [open, setOpen] = useState(false);
   const [listing, setListing] = useState<DirectoryListing>();
   const [binding, setBinding] =
@@ -45,7 +47,9 @@ export function ProjectDirectory({
         },
         (cause) => {
           if (active)
-            setError(cause instanceof Error ? cause.message : "无法读取目录。");
+            setError(
+              cause instanceof Error ? cause.message : t("无法读取目录。"),
+            );
         },
       )
       .finally(() => {
@@ -62,7 +66,7 @@ export function ProjectDirectory({
     try {
       setListing(await client.computer.directories({ botId, path }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "无法读取目录。");
+      setError(cause instanceof Error ? cause.message : t("无法读取目录。"));
     } finally {
       setLoading(false);
     }
@@ -89,7 +93,7 @@ export function ProjectDirectory({
       setOpen(false);
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "目录更改未确认。请重试。",
+        cause instanceof Error ? cause.message : t("目录更改未确认。请重试。"),
       );
     } finally {
       setSaving(false);
@@ -98,13 +102,13 @@ export function ProjectDirectory({
   return (
     <>
       <Button variant="secondary" size="small" onClick={() => setOpen(true)}>
-        更改目录
+        {t("更改目录")}
       </Button>
       {open &&
         (listing && binding ? (
           <DirectoryPicker
             botName={name}
-            computerName={binding.computer?.name ?? "工作电脑"}
+            computerName={binding.computer?.name ?? t("工作电脑")}
             personalDirectory={personal}
             currentDirectory={binding.directory}
             listing={listing}
@@ -118,9 +122,14 @@ export function ProjectDirectory({
             }}
           />
         ) : (
-          <Dialog open title="工作文件夹" layout="task" onOpenChange={setOpen}>
+          <Dialog
+            open
+            title={t("工作文件夹")}
+            layout="task"
+            onOpenChange={setOpen}
+          >
             {loading ? (
-              <Loading label="正在读取文件夹" />
+              <Loading label={t("正在读取文件夹")} />
             ) : (
               <InlineNotice>{error}</InlineNotice>
             )}

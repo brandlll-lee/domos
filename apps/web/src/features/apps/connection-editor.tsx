@@ -2,6 +2,7 @@ import { SegmentedControl } from "@domos/ui/choice";
 import { Button } from "@domos/ui/controls";
 import { Disclosure } from "@domos/ui/disclosure";
 import { ChoicePicker } from "@domos/ui/picker";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useState } from "react";
 import type { client } from "../../client.ts";
 import { appsCopy } from "./copy.ts";
@@ -39,6 +40,7 @@ export function ConnectionEditor({
   change: (value: Partial<Draft>) => void;
   onSave: () => void;
 }) {
+  useLocale();
   return (
     <form
       id="connection-editor"
@@ -51,7 +53,7 @@ export function ConnectionEditor({
       {step === "import" ? (
         <>
           <label className="field">
-            <span className="field-label">MCP 地址或配置</span>
+            <span className="field-label">{t("MCP 地址或配置")}</span>
             <textarea
               className="field-control"
               rows={1}
@@ -64,7 +66,7 @@ export function ConnectionEditor({
           </label>
           <div className="connection-import-actions">
             <span className="field-description">
-              也支持 JSON 配置和 MCP 添加命令
+              {t("也支持 JSON 配置和 MCP 添加命令")}
             </span>
             <Button
               type="button"
@@ -72,7 +74,7 @@ export function ConnectionEditor({
               variant="ghost"
               onClick={onManual}
             >
-              手动配置
+              {t("手动配置")}
             </Button>
           </div>
         </>
@@ -82,17 +84,17 @@ export function ConnectionEditor({
             <p>
               {appInfo.preparation}{" "}
               <a href={appInfo.documentation} target="_blank" rel="noreferrer">
-                官方说明
+                {t("官方说明")}
               </a>
             </p>
           )}
           <label className="field">
-            <span className="field-label">名称</span>
+            <span className="field-label">{t("名称")}</span>
             <input
               className="field-control"
               required
               disabled={busy}
-              placeholder="我的工具"
+              placeholder={t("我的工具")}
               value={form.name}
               onChange={(event) => change({ name: event.target.value })}
             />
@@ -100,12 +102,12 @@ export function ConnectionEditor({
           {computers.length > 1 && (
             <div className="field">
               <label className="field-label" htmlFor="connection-computer">
-                运行／访问电脑
+                {t("运行／访问电脑")}
               </label>
               <ChoicePicker
                 id="connection-computer"
-                label="运行／访问电脑"
-                placeholder="选择电脑"
+                label={t("运行／访问电脑")}
+                placeholder={t("选择电脑")}
                 required
                 disabled={busy}
                 value={form.computerId}
@@ -118,21 +120,21 @@ export function ConnectionEditor({
             </div>
           )}
           <div className="connection-transport">
-            <span className="field-label">连接方式</span>
+            <span className="field-label">{t("连接方式")}</span>
             <SegmentedControl
-              label="传输方式"
+              label={t("传输方式")}
               value={form.transport}
               disabled={busy}
               options={[
-                { value: "http", label: "服务地址" },
-                { value: "stdio", label: "本地命令" },
+                { value: "http", label: t("服务地址") },
+                { value: "stdio", label: t("本地命令") },
               ]}
               onValueChange={(transport) => change({ transport })}
             />
           </div>
           <label className="field">
             <span className="field-label">
-              {form.transport === "http" ? "MCP 地址" : "启动程序"}
+              {form.transport === "http" ? t("MCP 地址") : t("启动程序")}
             </span>
             <input
               className="field-control"
@@ -150,11 +152,11 @@ export function ConnectionEditor({
           {form.editing && (
             <p className="field-description">{appsCopy.secretHint}</p>
           )}
-          <Disclosure label="高级设置">
+          <Disclosure label={t("高级设置")}>
             <div className="form-fields">
               {form.transport === "stdio" && (
                 <label className="field">
-                  <span className="field-label">参数（JSON 数组）</span>
+                  <span className="field-label">{t("参数（JSON 数组）")}</span>
                   <textarea
                     className="field-control"
                     disabled={busy}
@@ -189,6 +191,7 @@ function ConnectionSecrets({
   disabled: boolean;
   onChange: (settings: string) => void;
 }) {
+  useLocale();
   const [rows, setRows] = useState<
     { id: string; key: string; value: string }[]
   >(() =>
@@ -196,7 +199,7 @@ function ConnectionSecrets({
       ([key, value]) => ({ id: crypto.randomUUID(), key, value }),
     ),
   );
-  const label = transport === "http" ? "请求头" : "环境变量";
+  const label = transport === "http" ? t("请求头") : t("环境变量");
   const update = (next: { id: string; key: string; value: string }[]) => {
     setRows(next);
     onChange(
@@ -216,15 +219,15 @@ function ConnectionSecrets({
         <div className="connection-secret-row" key={id}>
           <input
             className="field-control"
-            aria-label={`${label}名称 ${index + 1}`}
-            placeholder="名称"
+            aria-label={t("{0}名称 {1}", [label, index + 1])}
+            placeholder={t("名称")}
             autoComplete="off"
             value={key}
             required={!!value}
             ref={(node) => {
               node?.setCustomValidity(
                 key && rows.filter((row) => row.key === key).length > 1
-                  ? "名称不能重复。"
+                  ? t("名称不能重复。")
                   : "",
               );
             }}
@@ -238,8 +241,8 @@ function ConnectionSecrets({
           />
           <input
             className="field-control"
-            aria-label={`${label}值 ${index + 1}`}
-            placeholder="值"
+            aria-label={t("{0}值 {1}", [label, index + 1])}
+            placeholder={t("值")}
             type="password"
             autoComplete="new-password"
             value={value}
@@ -255,7 +258,7 @@ function ConnectionSecrets({
             type="button"
             size="icon-small"
             variant="ghost"
-            aria-label={`删除${label} ${index + 1}`}
+            aria-label={t("删除{0} {1}", [label, index + 1])}
             onClick={() => update(rows.filter((_, i) => i !== index))}
           >
             ×
@@ -270,7 +273,8 @@ function ConnectionSecrets({
           update([...rows, { id: crypto.randomUUID(), key: "", value: "" }])
         }
       >
-        ＋ 添加{label}
+        {t("＋ 添加")}
+        {label}
       </Button>
     </fieldset>
   );

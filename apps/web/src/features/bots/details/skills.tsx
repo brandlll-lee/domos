@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@domos/ui/dialog";
 import { Disclosure } from "@domos/ui/disclosure";
 import { TextField } from "@domos/ui/field";
 import { ActionMenu } from "@domos/ui/menu";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useRef, useState } from "react";
 import { client } from "../../../client.ts";
 import { useModelSettings } from "../../models/model-state.ts";
@@ -17,8 +18,15 @@ import {
   type WorkData,
 } from "./use-bot-work.ts";
 
-const template =
-  "---\nname: my-skill\ndescription: 说明何时使用这个技能\n---\n\n## 步骤\n\n## 验证与交付\n";
+const template = () => `---
+name: my-skill
+description: ${t("说明何时使用这个技能")}
+---
+
+## ${t("步骤")}
+
+## ${t("验证与交付")}
+`;
 
 type Skill = WorkData["skills"][number];
 
@@ -37,6 +45,7 @@ export function SkillsPanel({
   editor: Extract<PanelEditor, { view: "skills" }> | null;
   onEditorChange: (editor: PanelEditor | null) => void;
 }) {
+  useLocale();
   const { profile } = useModelSettings(botId);
   const connection = profile?.connection;
   const native =
@@ -73,11 +82,11 @@ export function SkillsPanel({
       URL.revokeObjectURL(url);
     });
   return (
-    <section className="detail-page" aria-label="技能">
+    <section className="detail-page" aria-label={t("技能")}>
       {!editor && (
         <header className="detail-page-head">
           <span className="detail-note">
-            {managed.length + (native?.length ?? 0)} 个技能
+            {managed.length + (native?.length ?? 0)} {t("个技能")}
           </span>
           <div className="detail-inline">
             <Button
@@ -86,14 +95,14 @@ export function SkillsPanel({
               disabled={action.busy}
               onClick={() => file.current?.click()}
             >
-              导入
+              {t("导入")}
             </Button>
             <Button
               size="small"
               disabled={action.busy}
-              onClick={() => start(null, template)}
+              onClick={() => start(null, template())}
             >
-              新建技能
+              {t("新建技能")}
             </Button>
           </div>
         </header>
@@ -105,7 +114,7 @@ export function SkillsPanel({
         type="file"
         disabled={action.busy}
         accept=".zip,.md,application/zip,text/markdown"
-        aria-label="导入技能包"
+        aria-label={t("导入技能包")}
         onChange={(event) => {
           const selected = event.target.files?.[0];
           event.target.value = "";
@@ -119,7 +128,7 @@ export function SkillsPanel({
               ],
               async () => {
                 if (selected.size > SKILL_PACKAGE_BYTES)
-                  throw new Error("技能包超过 8 MiB。");
+                  throw new Error(t("技能包超过 8 MiB。"));
                 const archive = selected.name.toLowerCase().endsWith(".zip")
                   ? await new Promise<string>((resolve, reject) => {
                       const reader = new FileReader();
@@ -138,7 +147,7 @@ export function SkillsPanel({
                   (skill) => skill.name === preview.name,
                 );
                 if (native?.some((skill) => skill.name === preview.name))
-                  throw new Error("此技能由原生 Harness 管理。");
+                  throw new Error(t("此技能由原生 Harness 管理。"));
                 start(existing ?? null, preview.content, archive);
               },
             );
@@ -159,15 +168,17 @@ export function SkillsPanel({
 
       {!editor &&
         (native === undefined ? (
-          <p className="detail-note">引擎尚未提供原生技能目录。</p>
+          <p className="detail-note">{t("引擎尚未提供原生技能目录。")}</p>
         ) : (
           native.length > 0 && (
-            <ul className="item-list" aria-label="原生技能">
+            <ul className="item-list" aria-label={t("原生技能")}>
               {native.map((skill) => (
                 <li key={skill.path ?? skill.name} className="item-card">
                   <h3>{skill.name}</h3>
                   <p className="item-description">{skill.description}</p>
-                  <p className="item-note">{skill.source} · 原生只读</p>
+                  <p className="item-note">
+                    {skill.source} {t(" · 原生只读")}
+                  </p>
                   {skill.path && <p className="item-note">{skill.path}</p>}
                 </li>
               ))}
@@ -189,7 +200,7 @@ export function SkillsPanel({
                     >
                       <h3>{skill.name}</h3>
                       <p className="item-description">
-                        {skill.description || "暂无说明"}
+                        {skill.description || t("暂无说明")}
                       </p>
                     </button>
                   </div>
@@ -198,7 +209,7 @@ export function SkillsPanel({
                       className="item-tag"
                       data-tone={enabled ? "ready" : undefined}
                     >
-                      {enabled ? "此 Bot 已启用" : "此 Bot 未启用"}
+                      {enabled ? t("此 Bot 已启用") : t("此 Bot 未启用")}
                     </span>
                     <span>
                       {skill.source} · v{skill.versions?.at(-1)?.version ?? 1}
@@ -206,7 +217,7 @@ export function SkillsPanel({
                   </div>
                   <div className="item-actions">
                     <Switch
-                      label={`为此 Bot 启用 ${skill.name}`}
+                      label={t("为此 Bot 启用 {0}", [skill.name])}
                       checked={enabled}
                       disabled={action.busy}
                       onCheckedChange={(next) =>
@@ -225,19 +236,19 @@ export function SkillsPanel({
                       }
                     />
                     <ActionMenu
-                      label={`${skill.name}的操作`}
+                      label={t("{0}的操作", [skill.name])}
                       disabled={action.busy}
                       items={[
                         {
-                          label: "编辑",
+                          label: t("编辑"),
                           onSelect: () => start(skill, skill.content),
                         },
                         {
-                          label: "导出",
+                          label: t("导出"),
                           onSelect: () => exportSkill(skill),
                         },
                         {
-                          label: "删除",
+                          label: t("删除"),
                           tone: "danger",
                           onSelect: () => setDeleting(skill),
                         },
@@ -249,7 +260,7 @@ export function SkillsPanel({
             })}
           </ul>
         ) : !native?.length ? (
-          <p className="detail-empty">暂无技能</p>
+          <p className="detail-empty">{t("暂无技能")}</p>
         ) : null)}
 
       <ConfirmDialog
@@ -257,8 +268,8 @@ export function SkillsPanel({
         onOpenChange={(open) => {
           if (!open) setDeleting(null);
         }}
-        title="删除这个技能？"
-        description="此技能会从共享库移除，已启用它的 Bot 将不再使用。"
+        title={t("删除这个技能？")}
+        description={t("此技能会从共享库移除，已启用它的 Bot 将不再使用。")}
         onConfirm={() => {
           const skill = deleting;
           setDeleting(null);
@@ -297,6 +308,7 @@ function SkillEditor({
   action: WorkAction;
   onDone: () => void;
 }) {
+  useLocale();
   const [id] = useState(() => skill?.id ?? crypto.randomUUID());
   const [content, setContent] = useState(initialContent);
   const [archive, setArchive] = useState(initialArchive);
@@ -338,7 +350,7 @@ function SkillEditor({
     >
       <fieldset className="bot-fields" disabled={action.busy}>
         <TextField
-          label={skill ? "编辑 SKILL.md" : "新建 SKILL.md"}
+          label={skill ? t("编辑 SKILL.md") : t("新建 SKILL.md")}
           value={content}
           onValueChange={changeContent}
           multiline
@@ -347,7 +359,7 @@ function SkillEditor({
           maxLength={SKILL_FILE_BYTES}
         />
         {skill?.versions && skill.versions.length > 1 && (
-          <Disclosure label="版本历史">
+          <Disclosure label={t("版本历史")}>
             {[...skill.versions].reverse().map((version) => (
               <Button
                 key={version.version}
@@ -376,15 +388,17 @@ function SkillEditor({
                   )
                 }
               >
-                预览 v{version.version} · {version.hash.slice(0, 8)}
+                {t("预览 v")}
+                {version.version} · {version.hash.slice(0, 8)}
               </Button>
             ))}
           </Disclosure>
         )}
         {preview && (
-          <section aria-label="技能差异">
+          <section aria-label={t("技能差异")}>
             <p className="detail-note">
-              {preview.hash.slice(0, 12)} · {preview.changes.length} 个文件变更
+              {preview.hash.slice(0, 12)} · {preview.changes.length}{" "}
+              {t("个文件变更")}
             </p>
             {preview.changes.map((change) => (
               <Disclosure
@@ -392,9 +406,11 @@ function SkillEditor({
                 label={
                   <>
                     {
-                      { added: "新增", removed: "删除", changed: "修改" }[
-                        change.status
-                      ]
+                      {
+                        added: t("新增"),
+                        removed: t("删除"),
+                        changed: t("修改"),
+                      }[change.status]
                     }{" "}
                     · {change.path}
                   </>
@@ -402,13 +418,13 @@ function SkillEditor({
               >
                 {change.before !== null && (
                   <div>
-                    <p className="detail-note">当前版本</p>
+                    <p className="detail-note">{t("当前版本")}</p>
                     <pre>{change.before}</pre>
                   </div>
                 )}
                 {change.after !== null && (
                   <div>
-                    <p className="detail-note">待保存版本</p>
+                    <p className="detail-note">{t("待保存版本")}</p>
                     <pre>{change.after}</pre>
                   </div>
                 )}
@@ -418,16 +434,16 @@ function SkillEditor({
         )}
         <div className="form-actions">
           <Button type="button" variant="ghost" size="small" onClick={onDone}>
-            取消
+            {t("取消")}
           </Button>
           <Button
             type="submit"
             size="small"
-            aria-label="保存技能"
+            aria-label={t("保存技能")}
             pending={action.busy}
             disabled={!content.trim()}
           >
-            {preview ? "确认保存" : "预览更改"}
+            {preview ? t("确认保存") : t("预览更改")}
           </Button>
         </div>
       </fieldset>

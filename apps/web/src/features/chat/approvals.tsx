@@ -4,6 +4,7 @@ import { Button } from "@domos/ui/controls";
 import { Dialog } from "@domos/ui/dialog";
 import { Disclosure } from "@domos/ui/disclosure";
 import { InlineNotice } from "@domos/ui/message";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ShieldCheckIcon } from "@phosphor-icons/react/dist/csr/ShieldCheck";
 import { useState } from "react";
 import { client } from "../../client.ts";
@@ -18,6 +19,7 @@ export function Approval({
   botId: number;
   message: ChatMessage;
 }) {
+  useLocale();
   const record = message.approval;
   if (record?.request.credential)
     return (
@@ -43,6 +45,7 @@ function NativeApproval({
   botId: number;
   message: ChatMessage;
 }) {
+  useLocale();
   const record = message.approval;
   const request = record?.request;
   const [open, setOpen] = useState(false);
@@ -62,10 +65,10 @@ function NativeApproval({
     .join(" · ");
   const status =
     record.state === "expired"
-      ? "已失效"
+      ? t("已失效")
       : record.state === "denied"
-        ? "已拒绝"
-        : "已批准";
+        ? t("已拒绝")
+        : t("已批准");
   const body = (
     <div className="interaction-card" data-state={record.state}>
       {pending && (
@@ -88,13 +91,13 @@ function NativeApproval({
         (pending || request.fields?.length ? (
           <p className="approval-detail">{request.detail}</p>
         ) : (
-          <Disclosure className="approval-technical" label="技术详情">
+          <Disclosure className="approval-technical" label={t("技术详情")}>
             <p>{request.detail}</p>
           </Disclosure>
         ))}
       {request.url && (
         <a href={request.url} target="_blank" rel="noopener noreferrer">
-          打开确认页面
+          {t("打开确认页面")}
         </a>
       )}
       {pending ? (
@@ -105,7 +108,7 @@ function NativeApproval({
             disabled={action.busy}
             onClick={() => void respond({ allow: false })}
           >
-            拒绝
+            {t("拒绝")}
           </Button>
           {request.options?.map((option) => (
             <Button
@@ -124,7 +127,7 @@ function NativeApproval({
               pending={action.busy}
               onClick={() => void respond({ allow: true })}
             >
-              {request.confirmLabel ?? "批准"}
+              {request.confirmLabel ?? t("批准")}
             </Button>
           )}
         </div>

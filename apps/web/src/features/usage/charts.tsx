@@ -1,4 +1,5 @@
 import { EngineMark } from "@domos/ui/avatar";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { area, curveMonotoneX, line } from "d3-shape";
 import {
   type ReactNode,
@@ -24,6 +25,7 @@ export function DailyChart({
   days: ReturnType<typeof dailyUsage>;
   metric: Metric;
 }) {
+  useLocale();
   const fillId = useId();
   const curves = useRef<SVGGElement>(null);
   const previous = useRef("");
@@ -210,6 +212,7 @@ function ChartInteraction({
   scale: number;
   children: ReactNode;
 }) {
+  useLocale();
   const [hovered, setHovered] = useState<number | null>(null);
   const plot = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
@@ -343,14 +346,16 @@ function ChartInteraction({
         className="usage-chart-hit"
         role="slider"
         tabIndex={0}
-        aria-label={`每日${metric === "cost" ? "费用" : "用量"}趋势`}
+        aria-label={t("每日{0}趋势", [
+          metric === "cost" ? t("费用") : t("用量"),
+        ])}
         aria-valuemin={0}
         aria-valuemax={Math.max(0, days.length - 1)}
         aria-valuenow={hovered ?? 0}
         aria-valuetext={
           active
             ? `${active.day} ${formatValue(active.value, metric)}`
-            : "使用方向键查看每日数据"
+            : t("使用方向键查看每日数据")
         }
         onPointerEnter={() => {
           rect.current = null;
@@ -398,7 +403,7 @@ function ChartInteraction({
       />
       {!days.some((day) =>
         day.engines.some((engine) => engine.value !== null),
-      ) && <p className="usage-chart-empty">此范围暂无可用数据</p>}
+      ) && <p className="usage-chart-empty">{t("此范围暂无可用数据")}</p>}
       {active && (
         <div
           className="tooltip-surface usage-tip"
@@ -424,16 +429,16 @@ function ChartInteraction({
               </span>
               <b>
                 {engine.value === null
-                  ? "未返回数据"
+                  ? t("未返回数据")
                   : formatValue(engine.value, metric)}
               </b>
             </div>
           ))}
           <div className="usage-tip-total">
-            <span>{active.partial ? "已知合计" : "合计"}</span>
+            <span>{active.partial ? t("已知合计") : t("合计")}</span>
             <b>
               {active.value === null
-                ? "未返回数据"
+                ? t("未返回数据")
                 : formatValue(active.value, metric)}
             </b>
           </div>

@@ -1,3 +1,4 @@
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useCallback, useEffect, useState } from "react";
 import { client } from "../../client.ts";
 import type { useBots } from "../bots/use-bots.ts";
@@ -8,6 +9,7 @@ export function useComputer(
   botId: number,
   directory: Pick<ReturnType<typeof useBots>, "computers" | "updateComputers">,
 ) {
+  useLocale();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [setup, setSetup] =
@@ -27,7 +29,7 @@ export function useComputer(
   }, [directory.updateComputers]);
   useEffect(() => {
     void refresh().catch((cause) =>
-      setError(userError(cause, "无法读取工作电脑。请重试。")),
+      setError(userError(cause, t("无法读取工作电脑。请重试。"))),
     );
   }, [refresh]);
   async function run(action: () => Promise<unknown>) {
@@ -38,7 +40,7 @@ export function useComputer(
       await action();
       await refresh();
     } catch (cause) {
-      setError(userError(cause, "电脑准备未完成。请重试。"));
+      setError(userError(cause, t("电脑准备未完成。请重试。")));
       await refresh().catch(() => {});
     } finally {
       setBusy(false);

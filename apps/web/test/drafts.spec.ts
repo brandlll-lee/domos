@@ -3,6 +3,106 @@ import { png } from "../../../packages/agent/test/fixtures/png.ts";
 import { attachFiles, composerFiles, createBot } from "./fixtures/chat-ui.ts";
 import { test } from "./fixtures/service.ts";
 
+test("IM and Agent layouts share the live conversation, draft and attachments", async ({
+  service,
+  page,
+}, info) => {
+  await service.control({
+    records: [
+      {
+        id: "layout-request",
+        turnId: "layout",
+        role: "user",
+        content: [
+          {
+            type: "text",
+            key: "request",
+            text: "检查桌面发布前的功能与测试。",
+          },
+        ],
+        stopped: false,
+      },
+      {
+        id: "layout-reply",
+        turnId: "layout",
+        role: "assistant",
+        content: [
+          {
+            type: "text",
+            key: "reply",
+            text: "已检查启动、会话和附件。\n\n| 检查项 | 结果 |\n| --- | --- |\n| 会话 | 保留草稿和历史 |\n| 界面 | 支持 IM 与 Agent |",
+          },
+        ],
+        stopped: false,
+      },
+    ],
+  });
+  await page.goto(service.url);
+  const input = page.getByLabel("消息", { exact: true });
+  await input.fill("检查切换界面后的草稿");
+  await attachFiles(page, [
+    { name: "layout.png", mimeType: "image/png", buffer: png(1, 1) },
+  ]);
+  const original = await input.elementHandle();
+  const conversation = new URL(page.url()).hash;
+  const identity = page.locator(".chat-header .chat-identity");
+  const identityFrame = await identity.boundingBox();
+  let sends = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/rpc/send")) sends++;
+  });
+  for (const mode of ["agent", "im", "agent"]) {
+    await page.getByRole("button", { name: "用户菜单", exact: true }).click();
+    await page
+      .getByRole("menuitem", {
+        name: mode === "agent" ? "切换到 Agent 工作台" : "切换到 IM 聊天",
+      })
+      .click();
+    await expect(page.locator(".workspace")).toHaveAttribute("data-mode", mode);
+    await expect.poll(() => identity.boundingBox()).toEqual(identityFrame);
+    await expect(input).toHaveText("检查切换界面后的草稿");
+    expect((await composerFiles(page)).map((file) => file.name)).toContain(
+      "layout.png",
+    );
+    expect(await original?.evaluate((element) => element.isConnected)).toBe(
+      true,
+    );
+    expect(new URL(page.url()).hash).toBe(conversation);
+    await expect(page.locator(".message")).toHaveCount(2);
+    await page.screenshot({
+      path: info.outputPath(`layout-${mode}.png`),
+      animations: "disabled",
+    });
+  }
+  await page.reload();
+  await expect(page.locator(".workspace")).toHaveAttribute(
+    "data-mode",
+    "agent",
+  );
+  await expect(input).toHaveText("检查切换界面后的草稿");
+  await page
+    .locator("#bot-details")
+    .getByRole("button", { name: "关闭", exact: true })
+    .click();
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    for (const width of [1440, 768, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(input).toBeInViewport();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: info.outputPath(`agent-${theme}-${width}.png`),
+        animations: "disabled",
+      });
+    }
+  }
+  expect(sends).toBe(0);
+});
+
 test("drafts survive reload and reopening in the same browser", async ({
   service,
   page,

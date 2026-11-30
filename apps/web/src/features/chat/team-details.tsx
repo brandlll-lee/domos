@@ -5,6 +5,7 @@ import { Button } from "@domos/ui/controls";
 import { PanelGroup, PanelHeader, PanelRow } from "@domos/ui/panel";
 import { ScrollArea } from "@domos/ui/scroll-area";
 import { Tabs } from "@domos/ui/tabs";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { FileTextIcon } from "@phosphor-icons/react/dist/csr/FileText";
 import { UsersIcon } from "@phosphor-icons/react/dist/csr/Users";
 import { WrenchIcon } from "@phosphor-icons/react/dist/csr/Wrench";
@@ -41,6 +42,7 @@ export function TeamDetails({
   bots: BotPresence[];
   onSaved: (team: Team) => void;
 }) {
+  useLocale();
   const [page, setPage] = useState<"root" | "members">("root");
   const [workDetail, setWorkDetail] = useState(false);
   const [editing, setEditing] = useState<boolean | "closing">(false);
@@ -49,11 +51,11 @@ export function TeamDetails({
     <aside
       id="bot-details"
       className="bot-details"
-      aria-label={`${team.name}的详情`}
+      aria-label={t("{0}的详情", [team.name])}
     >
       {!workDetail && (
         <PanelHeader
-          title={page === "members" ? "成员" : team.name}
+          title={page === "members" ? t("成员") : team.name}
           onBack={page !== "root" ? () => setPage("root") : undefined}
           onClose={onClose}
         />
@@ -69,12 +71,12 @@ export function TeamDetails({
             value={tab}
             onValueChange={(value) => onTabChange(value as "team" | "work")}
           >
-            <Tabs.List className="workspace-tabs" aria-label="团队详情">
+            <Tabs.List className="workspace-tabs" aria-label={t("团队详情")}>
               <Tabs.Tab className="navigation-tab" value="team">
-                团队
+                {t("团队")}
               </Tabs.Tab>
               <Tabs.Tab className="navigation-tab" value="work">
-                Work
+                {t("工作")}
               </Tabs.Tab>
             </Tabs.List>
           </Tabs.Root>
@@ -98,43 +100,43 @@ export function TeamDetails({
           viewportClassName="detail-content"
         >
           {page === "root" ? (
-            <PanelGroup title="团队设置">
+            <PanelGroup title={t("团队设置")}>
               <PanelRow
                 icon={<FileTextIcon />}
-                title="团队名称"
+                title={t("团队名称")}
                 value={team.name}
                 onClick={() => setEditing(true)}
               />
               <PanelRow
                 icon={<UsersIcon />}
-                title="默认负责人"
+                title={t("默认负责人")}
                 value={owner?.name}
                 onClick={() => setEditing(true)}
               />
               <PanelRow
                 icon={<FileTextIcon />}
-                title="团队用途"
-                value={team.purpose || "未填写"}
+                title={t("团队用途")}
+                value={team.purpose || t("未填写")}
                 onClick={() => setEditing(true)}
               />
               <PanelRow
                 icon={<UsersIcon />}
-                title="成员"
+                title={t("成员")}
                 value={String(members.length)}
                 onClick={() => setPage("members")}
               />
               <PanelRow
                 icon={<WrenchIcon />}
-                title="工作记录"
+                title={t("工作记录")}
                 onClick={() => onTabChange("work")}
               />
             </PanelGroup>
           ) : (
             <>
               <Button variant="ghost" onClick={() => setEditing(true)}>
-                编辑成员
+                {t("编辑成员")}
               </Button>
-              <PanelGroup title="成员">
+              <PanelGroup title={t("成员")}>
                 {members.map((member) => (
                   <PanelRow
                     key={member.id}
@@ -146,7 +148,9 @@ export function TeamDetails({
                       />
                     }
                     title={member.name}
-                    value={member.id === team.owner ? "默认负责人" : undefined}
+                    value={
+                      member.id === team.owner ? t("默认负责人") : undefined
+                    }
                     onClick={() => onMember(member)}
                   />
                 ))}

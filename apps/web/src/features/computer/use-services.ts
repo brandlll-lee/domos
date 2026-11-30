@@ -1,12 +1,21 @@
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useCallback, useEffect, useState } from "react";
 import { client } from "../../client.ts";
 import { useErrorNotice } from "../notices.tsx";
 import { userError } from "../user-error.ts";
 
 export type ComputerService = "browser" | "desktop";
-export const serviceLabels = { browser: "浏览器", desktop: "桌面" };
+export const serviceLabels = {
+  get browser() {
+    return t("浏览器");
+  },
+  get desktop() {
+    return t("桌面");
+  },
+};
 
 export function useComputerServices(botId: number, active = true) {
+  useLocale();
   const [state, setState] =
     useState<Awaited<ReturnType<typeof client.computer.services>>>();
   const [busy, setBusy] = useState<ComputerService>();
@@ -19,7 +28,7 @@ export function useComputerServices(botId: number, active = true) {
         .then(setState)
         .catch((cause) => {
           if (!signal?.aborted)
-            setError(userError(cause, "无法读取电脑状态。请重试。"));
+            setError(userError(cause, t("无法读取电脑状态。请重试。")));
         });
     },
     [botId],
@@ -47,10 +56,10 @@ export function useComputerServices(botId: number, active = true) {
       });
       setState(next);
       if (install && !next[service].available)
-        setError(next[service].error ?? "浏览器未能连接。请重试。");
+        setError(next[service].error ?? t("浏览器未能连接。请重试。"));
       return next[service].available;
     } catch (cause) {
-      setError(userError(cause, "电脑服务未能连接。请重试。"));
+      setError(userError(cause, t("电脑服务未能连接。请重试。")));
     } finally {
       setBusy(undefined);
     }
@@ -73,12 +82,14 @@ export function useComputerServices(botId: number, active = true) {
         });
         setState(next);
         if (!next.browser.available) {
-          setError(next.browser.error ?? "浏览器未能启动。可以切换回原模式。");
+          setError(
+            next.browser.error ?? t("浏览器未能启动。可以切换回原模式。"),
+          );
           return false;
         }
         return true;
       } catch (cause) {
-        setError(userError(cause, "浏览器模式切换失败。请检查工作电脑。"));
+        setError(userError(cause, t("浏览器模式切换失败。请检查工作电脑。")));
         return false;
       } finally {
         setBusy(undefined);

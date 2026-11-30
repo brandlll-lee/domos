@@ -6,8 +6,9 @@ import { TextField } from "@domos/ui/field";
 import { InlineNotice } from "@domos/ui/message";
 import { PanelHeader } from "@domos/ui/panel";
 import { ScrollArea } from "@domos/ui/scroll-area";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
-import { useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { client } from "../../../client.ts";
 import {
   AvatarEditor,
@@ -30,11 +31,26 @@ import {
 
 const fields = [...identityFields, ...equipmentFields];
 const fieldLabels: Record<IdentityField, string> = {
-  name: "名字",
-  instructions: "长期指令",
-  appearance: "头像",
-  headset: "耳机位置",
-  computer: "电脑位置",
+  get name() {
+    return t("名字");
+  },
+  get instructions() {
+    return t("长期指令");
+  },
+  get appearance() {
+    return t("头像");
+  },
+  get headset() {
+    return t("耳机位置");
+  },
+  get computer() {
+    return t("电脑位置");
+  },
+};
+
+export type IdentityEditorView = {
+  page: "profile" | "appearance" | "equipment";
+  scrollTop: number;
 };
 
 export function IdentityEditor({
@@ -42,12 +58,15 @@ export function IdentityEditor({
   action,
   onClose,
   onBack,
+  view,
 }: {
   profile: Profile;
   action: WorkAction;
   onClose: () => void;
   onBack: () => void;
+  view: RefObject<IdentityEditorView>;
 }) {
+  useLocale();
   const draft = useIdentityDraft(profile);
   const { values, conflicts } = draft;
   const {
@@ -60,9 +79,30 @@ export function IdentityEditor({
     avatarAssetId,
     avatarAssetId === profile.avatarAssetId ? profile.avatarMedia : undefined,
   );
-  const [page, setPage] = useState<"profile" | "appearance" | "equipment">(
-    "profile",
-  );
+  const [page, setPage] = useState(view.current.page);
+  const viewport = useRef<HTMLDivElement>(null);
+  const navigate = (next: IdentityEditorView["page"]) => {
+    view.current.page = next;
+    setPage(next);
+  };
+  useLayoutEffect(() => {
+    const node = viewport.current;
+    if (!node) return;
+    const save = () => {
+      view.current.scrollTop = node.scrollTop;
+    };
+    const observer = new ResizeObserver(() => {
+      if (!node.clientWidth || !node.clientHeight) return;
+      node.scrollTop = view.current.scrollTop;
+      node.addEventListener("scroll", save);
+      observer.disconnect();
+    });
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      node.removeEventListener("scroll", save);
+    };
+  }, [view]);
   const [colors, setColors] = useCustomColors();
   const dirty = draft.dirty.length > 0;
   const input = {
@@ -76,25 +116,30 @@ export function IdentityEditor({
     computer: source ? values.computer : undefined,
   };
   return (
-    <section className="profile-editor" aria-label="编辑资料">
+    <section className="profile-editor" aria-label={t("编辑资料")}>
       <PanelHeader
         title={
           page === "profile"
-            ? "编辑资料"
+            ? t("编辑资料")
             : page === "appearance"
-              ? "外观"
-              : "装备位置"
+              ? t("外观")
+              : t("装备位置")
         }
-        onClose={onClose}
+        onClose={() => {
+          if (viewport.current)
+            view.current.scrollTop = viewport.current.scrollTop;
+          onClose();
+        }}
         onBack={() =>
           page === "profile"
             ? onBack()
-            : setPage(page === "equipment" ? "appearance" : "profile")
+            : navigate(page === "equipment" ? "appearance" : "profile")
         }
       />
       <ScrollArea
         className="profile-scroll"
         viewportClassName="profile-viewport"
+        viewportRef={viewport}
       >
         <form
           id={`profile-${profile.id}`}
@@ -118,19 +163,19 @@ export function IdentityEditor({
                   name={name}
                   avatar={avatar}
                   media={source}
-                  onEdit={() => setPage("appearance")}
+                  onEdit={() => navigate("appearance")}
                 />
                 <div className="profile-info-fields">
                   <TextField
-                    label="名字"
+                    label={t("名字")}
                     value={name}
                     onValueChange={(value) => draft.change("name", value)}
                     required
                     maxLength={BOT_NAME_LENGTH}
                   />
                   <TextField
-                    label="长期指令"
-                    description="告诉伙伴，你希望它怎样帮助你。"
+                    label={t("长期指令")}
+                    description={t("告诉伙伴，你希望它怎样帮助你。")}
                     value={instructions}
                     onValueChange={(value) =>
                       draft.change("instructions", value)
@@ -150,7 +195,7 @@ export function IdentityEditor({
                   draft.changeAppearance({ avatarAssetId: id })
                 }
                 onChange={(avatar) => draft.changeAppearance({ avatar })}
-                onEquipment={() => setPage("equipment")}
+                onEquipment={() => navigate("equipment")}
                 colors={colors}
                 onColorsChange={setColors}
               />
@@ -170,7 +215,8 @@ export function IdentityEditor({
             {conflicts.map((field) => (
               <InlineNotice key={field}>
                 <span>
-                  {fieldLabels[field]}已在别处更新。请选择要保留的内容。
+                  {fieldLabels[field]}
+                  {t("已在别处更新。请选择要保留的内容。")}
                 </span>
                 <Button
                   type="button"
@@ -180,7 +226,7 @@ export function IdentityEditor({
                     action.clear();
                   }}
                 >
-                  使用最新值
+                  {t("使用最新值")}
                 </Button>
                 <Button
                   type="button"
@@ -193,7 +239,7 @@ export function IdentityEditor({
                     action.clear();
                   }}
                 >
-                  保留我的修改
+                  {t("保留我的修改")}
                 </Button>
               </InlineNotice>
             ))}
@@ -214,7 +260,7 @@ export function IdentityEditor({
                     )
                   }
                 >
-                  重试收录角色
+                  {t("重试收录角色")}
                 </Button>
               </InlineNotice>
             )}
@@ -226,7 +272,7 @@ export function IdentityEditor({
           className="profile-save-state"
           role={action.busy ? "status" : undefined}
         >
-          {action.busy ? "正在保存…" : dirty ? "有未保存的修改" : ""}
+          {action.busy ? t("正在保存…") : dirty ? t("有未保存的修改") : ""}
         </span>
         <Button
           type="button"
@@ -237,16 +283,16 @@ export function IdentityEditor({
             action.clear();
           }}
         >
-          还原
+          {t("还原")}
         </Button>
         <Button
           type="submit"
           form={`profile-${profile.id}`}
-          aria-label="保存身份"
+          aria-label={t("保存身份")}
           pending={action.busy}
           disabled={!dirty || !name.trim() || conflicts.length > 0}
         >
-          保存
+          {t("保存")}
         </Button>
       </footer>
     </section>
@@ -263,13 +309,14 @@ export function BotIdentity({
   onEdit: () => void;
   pending: boolean;
 }) {
+  useLocale();
   return (
-    <section className="bot-hero" aria-label="Bot资料">
+    <section className="bot-hero" aria-label={t("Bot资料")}>
       <Button
         variant="ghost"
         size="icon"
         className="bot-hero-avatar"
-        aria-label="编辑"
+        aria-label={t("编辑")}
         onClick={onEdit}
         pending={pending}
       >
@@ -278,7 +325,7 @@ export function BotIdentity({
           interactive
           seed={bot.avatar}
           size="panel"
-          statusLabel="正在工作"
+          statusLabel={t("正在工作")}
         />
         <span className="bot-hero-pencil" aria-hidden="true">
           <PencilSimpleIcon size={12} />

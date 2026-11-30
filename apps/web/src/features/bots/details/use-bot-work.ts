@@ -1,4 +1,5 @@
 import type { BotPresence } from "@domos/agent/bots";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ORPCError } from "@orpc/client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { client } from "../../../client.ts";
@@ -16,6 +17,7 @@ export type { Profile } from "./identity-state.ts";
 export type WorkAction = ReturnType<typeof useWorkAction>;
 
 export function useWorkAction() {
+  useLocale();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const request = useRef<{ key: string; id: string } | null>(null);
@@ -37,7 +39,7 @@ export function useWorkAction() {
       request.current = null;
       onSuccess?.(value);
     } catch (cause) {
-      setError(userError(cause, "请求未确认。请重试，系统会核对原请求。"));
+      setError(userError(cause, t("请求未确认。请重试，系统会核对原请求。")));
     } finally {
       active.current = false;
       setBusy(false);
@@ -121,7 +123,7 @@ function createWork(botId: number) {
                 retry: Number.POSITIVE_INFINITY,
                 onRetry: () => {
                   if (!signal.aborted)
-                    data.fail(new Error("详情连接中断，正在重连。"));
+                    data.fail(new Error(t("详情连接中断，正在重连。")));
                 },
               },
             },
@@ -167,9 +169,10 @@ export function invalidateBotWork(botId: number) {
   store?.data.clear();
 }
 export function useIdentityDraft(profile: Profile) {
+  useLocale();
   const identity = workFor(profile.id).identity;
   const state = useSyncExternalStore(identity.subscribe, identity.snapshot);
-  if (!state.values) throw new Error("资料尚未加载。");
+  if (!state.values) throw new Error(t("资料尚未加载。"));
   return {
     ...state,
     values: state.values,
@@ -229,6 +232,7 @@ export function useBotWork(
   live: boolean,
   profileActive: boolean,
 ) {
+  useLocale();
   const store = workFor(botId);
   const data = useReadState(store.data, active);
   const profile = useReadState(store.profile, profileActive);
@@ -248,9 +252,11 @@ export function useBotWork(
     profile: identity.profile ?? null,
     prepareProfile: () => store.profile.load(!!store.profile.snapshot().error),
     retrySave: store.retrySave(),
-    error: data.error ? userError(data.error, "详情连接中断。请重试。") : null,
+    error: data.error
+      ? userError(data.error, t("详情连接中断。请重试。"))
+      : null,
     profileError: profile.error
-      ? userError(profile.error, "资料加载失败。请重试。")
+      ? userError(profile.error, t("资料加载失败。请重试。"))
       : null,
     retry: () => {
       void (profileActive ? store.profile : store.data)

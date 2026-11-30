@@ -3,9 +3,11 @@ import { EngineMark } from "@domos/ui/avatar";
 import { SegmentedControl } from "@domos/ui/choice";
 import { Button } from "@domos/ui/controls";
 import { Dialog } from "@domos/ui/dialog";
+import { locale } from "@domos/ui/locale";
 import { NumberTicker } from "@domos/ui/number-ticker";
 import { ChoicePicker } from "@domos/ui/picker";
 import { ScrollArea } from "@domos/ui/scroll-area";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { useEffect, useMemo, useState } from "react";
 import { client } from "../../client.ts";
@@ -32,12 +34,42 @@ import { Breakdown, Records } from "./tables.tsx";
 import "./style.css";
 
 const periods = [
-  { value: "month", label: "本月" },
-  { value: "lastMonth", label: "上月" },
-  { value: "days7", label: "近 7 天" },
-  { value: "days30", label: "近 30 天" },
-  { value: "days90", label: "近 90 天" },
-  { value: "days365", label: "近一年" },
+  {
+    value: "month",
+    get label() {
+      return t("本月");
+    },
+  },
+  {
+    value: "lastMonth",
+    get label() {
+      return t("上月");
+    },
+  },
+  {
+    value: "days7",
+    get label() {
+      return t("近 7 天");
+    },
+  },
+  {
+    value: "days30",
+    get label() {
+      return t("近 30 天");
+    },
+  },
+  {
+    value: "days90",
+    get label() {
+      return t("近 90 天");
+    },
+  },
+  {
+    value: "days365",
+    get label() {
+      return t("近一年");
+    },
+  },
 ];
 function Filter({
   label,
@@ -50,6 +82,7 @@ function Filter({
   items: { value: string; label: string }[];
   onChange: (value: string) => void;
 }) {
+  useLocale();
   return (
     <span className="usage-chip" data-active={Boolean(value) || undefined}>
       <ChoicePicker
@@ -64,6 +97,7 @@ function Filter({
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  useLocale();
   return (
     <div className="usage-kpi">
       <dt>{label}</dt>
@@ -73,6 +107,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 export function UsageSurface() {
+  useLocale();
   const [period, setPeriod] = useState<UsagePeriod>("month");
   const [harness, setHarness] = useState("");
   const [provider, setProvider] = useState("");
@@ -129,7 +164,7 @@ export function UsageSurface() {
     void client.bots
       .list()
       .then(setBots)
-      .catch((cause) => setError(userError(cause, "Bot 读取失败。")));
+      .catch((cause) => setError(userError(cause, t("Bot 读取失败。"))));
   }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -158,7 +193,7 @@ export function UsageSurface() {
       })
       .catch((cause) => {
         if (!controller.signal.aborted)
-          setError(userError(cause, "用量读取失败。请重试。"));
+          setError(userError(cause, t("用量读取失败。请重试。")));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -208,7 +243,7 @@ export function UsageSurface() {
       })
       .catch((cause) => {
         if (!controller.signal.aborted)
-          setError(userError(cause, "明细读取失败。请重试。"));
+          setError(userError(cause, t("明细读取失败。请重试。")));
       })
       .finally(() => {
         if (!controller.signal.aborted) setReading(false);
@@ -220,7 +255,7 @@ export function UsageSurface() {
     ...group,
     label:
       group.key === "other"
-        ? "其他"
+        ? t("其他")
         : summary?.dimension === "bot"
           ? (names.get(Number(group.key)) ?? `Bot ${group.key}`)
           : summary?.dimension === "harness"
@@ -294,13 +329,13 @@ export function UsageSurface() {
     .join(" · ");
   return (
     <ScrollArea className="usage-surface">
-      <main className="usage-page" aria-label="用量" aria-busy={loading}>
+      <main className="usage-page" aria-label={t("用量")} aria-busy={loading}>
         <header className="usage-head">
-          <h1>用量</h1>
+          <h1>{t("用量")}</h1>
           <div className="usage-head-actions">
             {view !== "quota" && (
               <ChoicePicker
-                label="日期范围"
+                label={t("日期范围")}
                 size="small"
                 value={period}
                 onValueChange={(value) => {
@@ -311,13 +346,13 @@ export function UsageSurface() {
               />
             )}
             <SegmentedControl
-              label="统计指标"
+              label={t("统计指标")}
               value={view}
               onValueChange={(value) => {
                 setView(value);
                 if (value !== "quota") setMetric(value);
               }}
-              options={[...metrics, { value: "quota", label: "订阅额度" }]}
+              options={[...metrics, { value: "quota", label: t("订阅额度") }]}
             />
             {view !== "quota" && (
               <>
@@ -326,13 +361,14 @@ export function UsageSurface() {
                   variant="ghost"
                   onClick={() => showPanel("filters")}
                 >
-                  筛选{activeFilters ? ` · ${activeFilters}` : ""}
+                  {t("筛选")}
+                  {activeFilters ? ` · ${activeFilters}` : ""}
                 </Button>
                 <Button
                   size="icon-small"
                   variant="ghost"
-                  aria-label="刷新用量"
-                  title="刷新用量"
+                  aria-label={t("刷新用量")}
+                  title={t("刷新用量")}
                   pending={loading}
                   onClick={refresh}
                 >
@@ -348,7 +384,7 @@ export function UsageSurface() {
             <div className="usage-active-filters">
               <span>{scope}</span>
               <Button size="small" variant="ghost" onClick={clearFilters}>
-                清除筛选
+                {t("清除筛选")}
               </Button>
             </div>
           )}
@@ -356,22 +392,23 @@ export function UsageSurface() {
             <div className="usage-error" role="alert">
               <p>{error}</p>
               <Button size="small" variant="secondary" onClick={refresh}>
-                重试
+                {t("重试")}
               </Button>
             </div>
           )}
           {partial && (
             <div className="usage-completeness">
               <span>
-                部分用量尚不完整 · {summary.missingUsage} 个任务未返回用量 ·{" "}
-                {totals?.unpriced} 条暂无法估价
+                {t("部分用量尚不完整 ·")}
+                {summary.missingUsage} {t(" 个任务未返回用量 ·")}{" "}
+                {totals?.unpriced} {t("条暂无法估价")}
               </span>
               <Button
                 size="small"
                 variant="ghost"
                 onClick={() => showPanel("data")}
               >
-                查看详情
+                {t("查看详情")}
               </Button>
             </div>
           )}
@@ -379,7 +416,7 @@ export function UsageSurface() {
             <div
               className="usage-loading"
               role="status"
-              aria-label="正在读取用量"
+              aria-label={t("正在读取用量")}
             >
               <div className="usage-skeleton usage-skeleton-hero" />
               <div className="usage-skeleton usage-skeleton-chart" />
@@ -387,7 +424,7 @@ export function UsageSurface() {
           ) : (
             totals && (
               <>
-                <section className="usage-hero" aria-label="用量总览">
+                <section className="usage-hero" aria-label={t("用量总览")}>
                   <div className="usage-hero-main">
                     <strong className="usage-hero-value">
                       <NumberTicker
@@ -403,11 +440,11 @@ export function UsageSurface() {
                     </strong>
                     <p className="usage-hero-meta">
                       {displayedMetric === "tokens"
-                        ? "已知完整 Token"
-                        : "已知费用 · USD"}{" "}
-                      · {totals.tasks} 个任务
+                        ? t("已知完整 Token")
+                        : t("已知费用 · USD")}{" "}
+                      · {totals.tasks} {t("个任务")}
                     </p>
-                    <ul className="usage-engines" aria-label="引擎用量">
+                    <ul className="usage-engines" aria-label={t("引擎用量")}>
                       {(expanded
                         ? summary.engines
                         : summary.engines.slice(0, 3)
@@ -435,10 +472,14 @@ export function UsageSurface() {
                           </div>
                           <small>
                             {engine.cost !== null && totals.cost
-                              ? `${((engine.cost / totals.cost) * 100).toFixed(1)}% 已知费用 · `
+                              ? t("{0}% 已知费用 · ", [
+                                  ((engine.cost / totals.cost) * 100).toFixed(
+                                    1,
+                                  ),
+                                ])
                               : ""}
                             {engine.tokens === null
-                              ? "Token 未完整返回"
+                              ? t("Token 未完整返回")
                               : `${compactNumber(engine.tokens)} Token`}
                           </small>
                         </li>
@@ -451,22 +492,23 @@ export function UsageSurface() {
                         onClick={() => setExpanded(!expanded)}
                       >
                         {expanded
-                          ? "收起引擎"
-                          : `查看全部 ${summary.engines.length} 个引擎`}
+                          ? t("收起引擎")
+                          : t("查看全部 {0} 个引擎", [summary.engines.length])}
                       </Button>
                     )}
                   </div>
-                  <section className="usage-trend" aria-label="每日趋势">
+                  <section className="usage-trend" aria-label={t("每日趋势")}>
                     <header className="usage-section-head">
                       <h2>
-                        每日{displayedMetric === "cost" ? "费用" : "用量"}
+                        {t("每日")}
+                        {displayedMetric === "cost" ? t("费用") : t("用量")}
                       </h2>
                       <Button
                         size="small"
                         variant="ghost"
                         onClick={() => setDimension("day")}
                       >
-                        查看每日数据
+                        {t("查看每日数据")}
                       </Button>
                     </header>
                     <DailyChart days={days} metric={displayedMetric} />
@@ -474,17 +516,17 @@ export function UsageSurface() {
                 </section>
                 {totals.records === 0 && (
                   <p className="usage-muted" role="status">
-                    此范围还没有用量记录。
+                    {t("此范围还没有用量记录。")}
                   </p>
                 )}
                 <dl className="usage-stats">
                   {(
                     [
-                      ["总 Token", totals.tokens],
-                      ["缓存读取", totals.cacheRead],
-                      ["未缓存输入", totals.input],
-                      ["缓存写入", totals.cacheWrite],
-                      ["输出", totals.output],
+                      [t("总 Token"), totals.tokens],
+                      [t("缓存读取"), totals.cacheRead],
+                      [t("未缓存输入"), totals.input],
+                      [t("缓存写入"), totals.cacheWrite],
+                      [t("输出"), totals.output],
                     ] as const
                   ).map(([label, value]) => (
                     <Stat
@@ -494,11 +536,11 @@ export function UsageSurface() {
                     />
                   ))}
                 </dl>
-                <section className="usage-section" aria-label="用量构成">
+                <section className="usage-section" aria-label={t("用量构成")}>
                   <header className="usage-section-head">
-                    <h2>用量构成</h2>
+                    <h2>{t("用量构成")}</h2>
                     <SegmentedControl
-                      label="分组维度"
+                      label={t("分组维度")}
                       value={dimension}
                       onValueChange={setDimension}
                       options={dimensions.filter((item) =>
@@ -514,21 +556,21 @@ export function UsageSurface() {
                   />
                   <div className="usage-section-actions">
                     <Button size="small" variant="ghost" onClick={openRecords}>
-                      查看记录
+                      {t("查看记录")}
                     </Button>
                     <Button
                       size="small"
                       variant="ghost"
                       onClick={() => showPanel("analysis")}
                     >
-                      更多分析
+                      {t("更多分析")}
                     </Button>
                     <Button
                       size="small"
                       variant="ghost"
                       onClick={() => showPanel("data")}
                     >
-                      数据说明
+                      {t("数据说明")}
                     </Button>
                   </div>
                 </section>
@@ -550,22 +592,22 @@ export function UsageSurface() {
         }}
         title={
           panel === "filters"
-            ? "筛选用量"
+            ? t("筛选用量")
             : panel === "records"
-              ? "用量记录"
+              ? t("用量记录")
               : panel === "analysis"
-                ? "更多分析"
-                : "数据说明"
+                ? t("更多分析")
+                : t("数据说明")
         }
         className="usage-dialog"
       >
         {panel === "filters" && (
-          <fieldset className="usage-filters" aria-label="筛选用量">
+          <fieldset className="usage-filters" aria-label={t("筛选用量")}>
             <Filter
               label="Harness"
               value={harness}
               onChange={change(setHarness)}
-              items={[{ value: "", label: "全部引擎" }, ...harnesses]}
+              items={[{ value: "", label: t("全部引擎") }, ...harnesses]}
             />
             <Filter
               label="Provider"
@@ -573,7 +615,7 @@ export function UsageSurface() {
               onChange={change(setProvider)}
               items={options(
                 (summary?.options ?? []).map((row) => row.provider),
-                "全部 Provider",
+                t("全部 Provider"),
               )}
             />
             <Filter
@@ -581,7 +623,7 @@ export function UsageSurface() {
               value={botId}
               onChange={change(setBotId)}
               items={[
-                { value: "", label: "全部 Bot" },
+                { value: "", label: t("全部 Bot") },
                 ...bots.map((bot) => ({
                   value: String(bot.id),
                   label: bot.name,
@@ -589,48 +631,54 @@ export function UsageSurface() {
               ]}
             />
             <Filter
-              label="用量模型"
+              label={t("用量模型")}
               value={model}
               onChange={change(setModel)}
               items={options(
                 (summary?.options ?? []).map((row) => row.model),
-                "全部模型",
+                t("全部模型"),
               )}
             />
             <Button size="small" variant="ghost" onClick={clearFilters}>
-              清除筛选
+              {t("清除筛选")}
             </Button>
           </fieldset>
         )}
         {panel === "data" && summary && (
           <section className="usage-data">
             <p>
-              费用为引擎报告金额或标准 API
-              等值估算，不代表订阅扣款。原生零值不代表免费。未知值不计为零。
+              {t(
+                "费用为引擎报告金额或标准 API 等值估算，不代表订阅扣款。原生零值不代表免费。未知值不计为零。",
+              )}
             </p>
             <p>
-              {summary.missingUsage} 个任务未返回用量 ·{" "}
-              {summary.totals.incomplete} 条 Token 字段不完整 ·{" "}
-              {summary.totals.unpriced} 条暂无法估价 ·{" "}
-              {summary.totals.historical} 条历史口径待核对。
+              {summary.missingUsage} {t(" 个任务未返回用量 ·")}{" "}
+              {summary.totals.incomplete} {t(" 条 Token 字段不完整 ·")}{" "}
+              {summary.totals.unpriced} {t(" 条暂无法估价 ·")}{" "}
+              {summary.totals.historical} {t("条历史口径待核对。")}
             </p>
             <p>
-              {summary.totals.estimated} 条价格估算 · {summary.totals.snapshots}{" "}
-              条会话累计快照。会话累计快照不计入任务总额。逐条计价依据见用量记录。
+              {summary.totals.estimated} {t(" 条价格估算 · ")}
+              {summary.totals.snapshots}{" "}
+              {t(
+                "条会话累计快照。会话累计快照不计入任务总额。逐条计价依据见用量记录。",
+              )}
             </p>
             <p>
-              统计范围：{range.from} 至 {range.to} · UTC · {scope || "全部 Bot"}
+              {t("统计范围：")}
+              {range.from} {t(" 至 ")}
+              {range.to} · UTC · {scope || t("全部 Bot")}
             </p>
             <p>
-              采集起点：
+              {t("采集起点：")}
               {summary.startedAt === null
-                ? "未知"
-                : new Date(summary.startedAt).toLocaleString()}
+                ? t("未知")
+                : new Date(summary.startedAt).toLocaleString(locale.language())}
               <br />
-              最新记录：
+              {t("最新记录：")}
               {summary.updatedAt === null
-                ? "未知"
-                : new Date(summary.updatedAt).toLocaleString()}
+                ? t("未知")
+                : new Date(summary.updatedAt).toLocaleString(locale.language())}
             </p>
             <ul>
               {harnesses.map((item) => {
@@ -639,8 +687,8 @@ export function UsageSurface() {
                 );
                 return (
                   <li key={item.value}>
-                    {item.label}：{row?.tasks ?? 0} 个任务，
-                    {row?.missingUsage ?? 0} 个未返回用量
+                    {item.label}：{row?.tasks ?? 0} {t("个任务，")}
+                    {row?.missingUsage ?? 0} {t("个未返回用量")}
                   </li>
                 );
               })}
@@ -650,7 +698,7 @@ export function UsageSurface() {
         {panel === "analysis" && totals && (
           <>
             <ChoicePicker
-              label="分析维度"
+              label={t("分析维度")}
               value={analysisDimension}
               onValueChange={(value) =>
                 setAnalysisDimension(value as Dimension)
@@ -661,8 +709,9 @@ export function UsageSurface() {
             />
             {analysisDimension === "skill" && (
               <p className="usage-muted">
-                按任务中的 skill_read
-                调用关联。同一任务可关联多个技能，分组不可相加，不代表技能独立收费。
+                {t(
+                  "按任务中的 skill_read 调用关联。同一任务可关联多个技能，分组不可相加，不代表技能独立收费。",
+                )}
               </p>
             )}
             <Breakdown
@@ -679,7 +728,7 @@ export function UsageSurface() {
               <p className="usage-muted">
                 {drill
                   ? `${dimensions.find((item) => item.value === drill.dimension)?.label}：${drill.dimension === "bot" ? (names.get(Number(drill.key)) ?? drill.key) : drill.key}`
-                  : "当前范围全部记录"}
+                  : t("当前范围全部记录")}
               </p>
               <Button
                 size="small"
@@ -694,14 +743,14 @@ export function UsageSurface() {
                   link.click();
                 }}
               >
-                导出筛选记录
+                {t("导出筛选记录")}
               </Button>
             </div>
             {error && (
               <div role="alert">
                 {error}
                 <Button size="small" variant="ghost" onClick={refresh}>
-                  重试
+                  {t("重试")}
                 </Button>
               </div>
             )}

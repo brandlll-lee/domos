@@ -4,6 +4,7 @@ import { Loading } from "@domos/ui/loading";
 import { PanelHeader } from "@domos/ui/panel";
 import { ScrollArea } from "@domos/ui/scroll-area";
 import { Tabs } from "@domos/ui/tabs";
+import { t, useLocale } from "@domos/ui/use-locale";
 import {
   type ComponentProps,
   type ReactNode,
@@ -21,7 +22,11 @@ import { FilesList } from "../../files/list.tsx";
 import { useErrorNotice } from "../../notices.tsx";
 import { prepareCharacters } from "../character-state.ts";
 import { ComputerSettings } from "./computer.tsx";
-import { BotIdentity, IdentityEditor } from "./identity.tsx";
+import {
+  BotIdentity,
+  IdentityEditor,
+  type IdentityEditorView,
+} from "./identity.tsx";
 import { MemoryDialog } from "./memory.tsx";
 import { ModelSetup } from "./model.tsx";
 import { PromptPanel } from "./prompt.tsx";
@@ -35,15 +40,33 @@ import "./style.css";
 export type { BotPanelView } from "./types.ts";
 
 const titles: Record<Exclude<BotPanelView, "root">, string> = {
-  identity: "编辑资料",
-  engine: "模型与账号",
-  advanced: "高级设置",
-  computer: "工作目录与权限",
-  assistance: "Jev 辅助操作",
-  skills: "技能",
-  routines: "定时任务",
-  prompt: "提示词",
-  files: "文件与媒体",
+  get identity() {
+    return t("编辑资料");
+  },
+  get engine() {
+    return t("模型与账号");
+  },
+  get advanced() {
+    return t("高级设置");
+  },
+  get computer() {
+    return t("工作目录与权限");
+  },
+  get assistance() {
+    return t("Jev 辅助操作");
+  },
+  get skills() {
+    return t("技能");
+  },
+  get routines() {
+    return t("定时任务");
+  },
+  get prompt() {
+    return t("提示词");
+  },
+  get files() {
+    return t("文件与媒体");
+  },
 };
 
 export function BotDetails({
@@ -90,7 +113,12 @@ export function BotDetails({
   onWorkRunClose?: () => void;
   onShowMessage: (item: MessageTarget) => Promise<void>;
 }) {
+  useLocale();
   const [memoryOpen, setMemoryOpen] = useState(false);
+  const identityView = useRef<IdentityEditorView>({
+    page: "profile",
+    scrollTop: 0,
+  });
   const [workDetail, setWorkDetail] = useState(false);
   const [evidenceRun, setEvidenceRun] = useState<string>();
   const workActive =
@@ -175,7 +203,7 @@ export function BotDetails({
         onEditorChange={setSelection}
       />
     ) : (
-      !work.error && <Loading label="正在读取技能" />
+      !work.error && <Loading label={t("正在读取技能")} />
     );
   else if (view === "routines")
     content = work.data ? (
@@ -193,7 +221,7 @@ export function BotDetails({
         onEditorChange={setSelection}
       />
     ) : (
-      !work.error && <Loading label="正在读取定时任务" />
+      !work.error && <Loading label={t("正在读取定时任务")} />
     );
   else if (view === "prompt")
     content = <PromptPanel botId={bot.id} action={action} />;
@@ -205,7 +233,7 @@ export function BotDetails({
       id="bot-details"
       className="bot-details"
       data-computer={(view === "root" && tab !== "bot") || undefined}
-      aria-label={`${bot.name}的详情`}
+      aria-label={t("{0}的详情", [bot.name])}
     >
       {!workDetail && view !== "identity" && view !== "routines" && (
         <PanelHeader
@@ -249,18 +277,18 @@ export function BotDetails({
               onTabChange(value as "bot" | "computer" | "browser" | "work")
             }
           >
-            <Tabs.List className="workspace-tabs" aria-label="Bot详情">
+            <Tabs.List className="workspace-tabs" aria-label={t("Bot详情")}>
               <Tabs.Tab className="navigation-tab" value="bot">
                 Bot
               </Tabs.Tab>
               <Tabs.Tab className="navigation-tab" value="computer">
-                Computer
+                {t("电脑")}
               </Tabs.Tab>
               <Tabs.Tab className="navigation-tab" value="browser">
-                Browser
+                {t("浏览器")}
               </Tabs.Tab>
               <Tabs.Tab className="navigation-tab" value="work">
-                Work
+                {t("工作")}
               </Tabs.Tab>
             </Tabs.List>
           </Tabs.Root>
@@ -312,12 +340,16 @@ export function BotDetails({
           />
         )}
       {view === "routines" && content}
-      {view === "identity" && work.profile && (
+      {view === "identity" && work.profile && active && (
         <IdentityEditor
           profile={work.profile}
           action={action}
+          view={identityView}
           onClose={onClose}
-          onBack={() => navigate("root")}
+          onBack={() => {
+            identityView.current = { page: "profile", scrollTop: 0 };
+            navigate("root");
+          }}
         />
       )}
       <ScrollArea
@@ -364,7 +396,7 @@ export function BotDetails({
               cursor: value.cursor,
               sessionId: value.conversationId,
             });
-          else throw new Error("该出处没有可定位的聊天消息。");
+          else throw new Error(t("该出处没有可定位的聊天消息。"));
         }}
       />
     </aside>
@@ -384,6 +416,7 @@ function SessionWork({
   onDetailChange: (open: boolean) => void;
   onClose: () => void;
 }) {
+  useLocale();
   const chat = useChat(botId);
   return (
     <WorkPanel

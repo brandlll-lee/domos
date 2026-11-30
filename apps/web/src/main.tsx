@@ -1,3 +1,4 @@
+import { t } from "@domos/ui/use-locale";
 import "@fontsource-variable/geist/wght.css";
 import "@fontsource-variable/noto-sans-sc/wght.css";
 import "@domos/ui/style.css";
@@ -10,8 +11,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ChatPage } from "./features/chat/page.tsx";
 import { HostingRoot } from "./features/hosting/root.tsx";
+import {
+  initializeLanguage,
+  LanguageProvider,
+} from "./features/settings/language.tsx";
 
 const root = document.getElementById("root");
+const initialLanguage = await initializeLanguage();
 let pairingCode: string | undefined;
 let pairingError: string | undefined;
 if (location.hash.startsWith("#pair=")) {
@@ -24,7 +30,7 @@ if (location.hash.startsWith("#pair=")) {
   try {
     pairingCode = connectionLink(link).code;
   } catch {
-    pairingError = "配对链接无效。请重新获取链接或输入配对码。";
+    pairingError = t("配对链接无效。请重新获取链接或输入配对码。");
   }
 }
 const initialPreference = initializeTheme();
@@ -33,11 +39,13 @@ if (root)
   createRoot(root).render(
     <StrictMode>
       <IconContext value={{ size: 18, weight: "regular", "aria-hidden": true }}>
-        <ThemeProvider initialPreference={initialPreference}>
-          <HostingRoot pairingCode={pairingCode} pairingError={pairingError}>
-            <ChatPage />
-          </HostingRoot>
-        </ThemeProvider>
+        <LanguageProvider initialPreference={initialLanguage}>
+          <ThemeProvider initialPreference={initialPreference}>
+            <HostingRoot pairingCode={pairingCode} pairingError={pairingError}>
+              <ChatPage />
+            </HostingRoot>
+          </ThemeProvider>
+        </LanguageProvider>
       </IconContext>
     </StrictMode>,
   );

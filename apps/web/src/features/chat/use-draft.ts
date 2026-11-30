@@ -17,7 +17,6 @@ const empty: Draft = {
   pending: null,
   materials: { skills: [], context: [] },
 };
-const storageError = chatCopy.errors.draft;
 
 let database: Promise<IDBDatabase> | undefined;
 function openDatabase() {
@@ -152,12 +151,12 @@ async function load(
         await save(key, draft);
         localStorage.removeItem(migrated);
       } catch {
-        return { draft, error: storageError, migration: migrated };
+        return { draft, error: chatCopy.errors.draft, migration: migrated };
       }
     }
     return { draft, error: null };
   } catch {
-    return { draft: empty, error: storageError };
+    return { draft: empty, error: chatCopy.errors.draft };
   }
 }
 
@@ -207,7 +206,7 @@ function createDraft(key: string) {
             migration = undefined;
           }
         } catch {
-          error = storageError;
+          error = chatCopy.errors.draft;
           saved = false;
         }
         if (state.error !== error) {

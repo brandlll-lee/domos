@@ -5,6 +5,7 @@ import { Button } from "@domos/ui/controls";
 import { Dialog, DialogFooter } from "@domos/ui/dialog";
 import { TextField } from "@domos/ui/field";
 import { InlineNotice } from "@domos/ui/message";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useRef, useState } from "react";
 import { client } from "../../client.ts";
 import { rejectionMessage } from "../chat/request-error.ts";
@@ -19,10 +20,18 @@ import { ModelSetup } from "./details/model.tsx";
 
 type Page = "identity" | "appearance" | "equipment" | "model";
 const titles = {
-  identity: "新建 Bot",
-  appearance: "外观",
-  equipment: "装备位置",
-  model: "选择模型",
+  get identity() {
+    return t("新建 Bot");
+  },
+  get appearance() {
+    return t("外观");
+  },
+  get equipment() {
+    return t("装备位置");
+  },
+  get model() {
+    return t("选择模型");
+  },
 };
 
 export function CreateBot({
@@ -36,6 +45,7 @@ export function CreateBot({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  useLocale();
   const [saving, setSaving] = useState(false);
   const [page, setPage] = useState<Page>("identity");
   return (
@@ -88,6 +98,7 @@ function BotForm({
   onCancel: () => void;
   onCreated: (bot: Bot) => void;
 }) {
+  useLocale();
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState(characterSeed);
   const [avatarAssetId, setAvatarAssetId] = useState<string | null>(null);
@@ -160,7 +171,8 @@ function BotForm({
           onPageChange("model");
         } catch (cause) {
           setError(
-            rejectionMessage(cause) ?? "创建未确认。请重试，系统会核对原请求。",
+            rejectionMessage(cause) ??
+              t("创建未确认。请重试，系统会核对原请求。"),
           );
         } finally {
           onSavingChange(false);
@@ -177,9 +189,9 @@ function BotForm({
               onEdit={() => onPageChange("appearance")}
             />
             <TextField
-              label="名字"
+              label={t("名字")}
               labelClassName="sr-only"
-              placeholder="给伙伴取个名字"
+              placeholder={t("给伙伴取个名字")}
               value={name}
               onValueChange={setName}
               required
@@ -236,7 +248,7 @@ function BotForm({
                 onClick={onCancel}
                 disabled={saving}
               >
-                取消
+                {t("取消")}
               </Button>
               <Button
                 type="submit"
@@ -244,7 +256,7 @@ function BotForm({
                 pending={saving}
                 disabled={!name.trim()}
               >
-                创建并选择模型
+                {t("创建并选择模型")}
               </Button>
             </>
           ) : (
@@ -254,7 +266,7 @@ function BotForm({
                 onPageChange(page === "equipment" ? "appearance" : "identity")
               }
             >
-              完成
+              {t("完成")}
             </Button>
           )}
         </div>

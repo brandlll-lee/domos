@@ -1,4 +1,5 @@
 import type { EngineConfig } from "@domos/agent/harness/types";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useSyncExternalStore } from "react";
 import { client } from "../../client.ts";
 import { invalidateNativeConnections } from "../apps/connection-state.ts";
@@ -167,7 +168,7 @@ function createSettings(botId: number) {
               inspectionErrors: {
                 ...state.inspectionErrors,
                 [key]:
-                  cause instanceof Error ? cause.message : "连接读取失败。",
+                  cause instanceof Error ? cause.message : t("连接读取失败。"),
               },
             });
           throw cause;
@@ -208,7 +209,7 @@ function createSettings(botId: number) {
         error: "",
       });
       const next = pending.then(async () => {
-        if (!confirmed) throw new Error("模型配置尚未加载。");
+        if (!confirmed) throw new Error(t("模型配置尚未加载。"));
         const input = {
           botId,
           revision: confirmed.revision,
@@ -268,6 +269,7 @@ function settingsFor(botId: number) {
 }
 
 export function useModelSettings(botId: number) {
+  useLocale();
   const store = settingsFor(botId);
   return { store, ...useSyncExternalStore(store.subscribe, store.snapshot) };
 }

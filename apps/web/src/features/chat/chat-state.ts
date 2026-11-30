@@ -27,6 +27,15 @@ function createChatState() {
   const controller = new AbortController();
   let touched = Date.now();
   let bytes = 0;
+  const sizes = new WeakMap<object, number>();
+  function messageBytes(message: object) {
+    let size = sizes.get(message);
+    if (size === undefined) {
+      size = JSON.stringify(message).length * 2;
+      sizes.set(message, size);
+    }
+    return size;
+  }
   const listeners = new Set<() => void>();
   const store = {
     controller,
@@ -80,7 +89,21 @@ function createChatState() {
       if (controller.signal.aborted) return;
       state = { ...state, ...patch };
       touched = Date.now();
-      bytes = JSON.stringify(state).length * 2;
+      bytes =
+        JSON.stringify({
+          ...state,
+          view: state.view && { ...state.view, messages: [] },
+          history: state.history && { ...state.history, messages: [] },
+          outgoing: [],
+        }).length * 2;
+      for (const messages of [
+        state.view?.messages ?? [],
+        state.history?.messages ?? [],
+        state.outgoing,
+      ]) {
+        bytes += Math.max(0, messages.length - 1) * 2;
+        for (const message of messages) bytes += messageBytes(message);
+      }
       sweepChatCache();
       for (const listener of listeners) listener();
     },

@@ -23,6 +23,7 @@ beforeEach(() => {
 
 test("computer identity separates same-ID contacts, panels and reading anchors", () => {
   saveWorkspaceView({
+    mode: "agent",
     contact: "#bot/1/20",
     conversations: { "1": 20 },
     expandedBots: { "1": true },
@@ -45,6 +46,7 @@ test("computer identity separates same-ID contacts, panels and reading anchors",
   saveWorkspaceView({ contact: "#bot/2" });
   Object.assign(scope, { computerScope: "computer-a" });
   expect(workspaceView()).toMatchObject({
+    mode: "agent",
     contact: "#bot/1/20",
     conversations: { "1": 20 },
     expandedBots: { "1": true },

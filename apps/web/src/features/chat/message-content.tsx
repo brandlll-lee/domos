@@ -1,7 +1,7 @@
 import type { InputMaterials } from "@domos/agent/materials";
 import type { ChatMessage } from "@domos/agent/messages";
 import { MessageMarkdown, MessageText } from "@domos/ui/markdown";
-import { Fragment, useContext } from "react";
+import { Fragment, useContext, useMemo } from "react";
 import { BotReference, TeamMembers } from "./bot-reference.tsx";
 import { chatCopy } from "./copy.ts";
 import { materialTokens } from "./material-tokens.tsx";
@@ -10,12 +10,23 @@ export function MessageContent({
   content,
   user = false,
   materials,
+  streaming = false,
 }: {
   content: ChatMessage["content"];
   user?: boolean;
   materials?: InputMaterials;
+  streaming?: boolean;
 }) {
   const members = useContext(TeamMembers);
+  const references = useMemo(
+    () =>
+      members.map((bot) => ({
+        id: String(bot.id),
+        label: bot.name,
+        content: <BotReference bot={{ ...bot, botId: bot.id }} />,
+      })),
+    [members],
+  );
   const tokens = materialTokens(materials)
     .flatMap((token) =>
       token.position === undefined
@@ -69,11 +80,8 @@ export function MessageContent({
           ) : (
             <MessageMarkdown
               key={part.key}
-              references={members.map((bot) => ({
-                id: String(bot.id),
-                label: bot.name,
-                content: <BotReference bot={{ ...bot, botId: bot.id }} />,
-              }))}
+              references={references}
+              streaming={streaming}
             >
               {part.text}
             </MessageMarkdown>

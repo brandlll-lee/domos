@@ -2,6 +2,7 @@ import type { ChatMessage } from "@domos/agent/messages";
 import { Button } from "@domos/ui/controls";
 import { TextField } from "@domos/ui/field";
 import { MessageMarkdown } from "@domos/ui/markdown";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { type ReactNode, useEffect, useState } from "react";
 import { client } from "../../client.ts";
 import { managedConnections } from "../apps/connection-state.ts";
@@ -22,6 +23,7 @@ function Card({
   error?: string | null;
   busy?: boolean;
 }) {
+  useLocale();
   const pending = record.state === "pending";
   return (
     <section
@@ -49,12 +51,12 @@ function Card({
       ) : (
         <p className="interaction-result" role="status">
           {record.state === "expired"
-            ? "已失效"
+            ? t("已失效")
             : record.state === "denied"
-              ? "已取消"
+              ? t("已取消")
               : record.request.credential
-                ? "已配置"
-                : "已确认"}
+                ? t("已配置")
+                : t("已确认")}
         </p>
       )}
     </section>
@@ -66,6 +68,7 @@ export function DraftCard({
   record,
   draft,
 }: Props & { draft: NonNullable<Props["record"]["request"]["draft"]> }) {
+  useLocale();
   const pending = record.state === "pending";
   const action = useWorkAction();
   const [editing, setEditing] = useState(false);
@@ -135,7 +138,7 @@ export function DraftCard({
               disabled={action.busy}
               onClick={() => setEditing(!editing)}
             >
-              {editing ? "预览" : "修改"}
+              {editing ? t("预览") : t("修改")}
             </Button>
           )}
           <Button
@@ -144,7 +147,7 @@ export function DraftCard({
             disabled={action.busy}
             onClick={() => respond(false)}
           >
-            取消
+            {t("取消")}
           </Button>
           {!editing && (
             <Button
@@ -152,7 +155,7 @@ export function DraftCard({
               pending={action.busy}
               onClick={() => respond(true)}
             >
-              {record.request.confirmLabel ?? "确认"}
+              {record.request.confirmLabel ?? t("确认")}
             </Button>
           )}
         </>
@@ -189,7 +192,7 @@ export function DraftCard({
       {draft.body !== undefined &&
         (pending && editing && draft.editable ? (
           <TextField
-            label="正文"
+            label={t("正文")}
             multiline
             maxLength={16000}
             value={values.body ?? ""}
@@ -214,6 +217,7 @@ export function CredentialCard({
 }: Props & {
   credential: NonNullable<Props["record"]["request"]["credential"]>;
 }) {
+  useLocale();
   const pending = record.state === "pending";
   const [values, setValues] = useState<Record<string, string>>({});
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
@@ -269,11 +273,11 @@ export function CredentialCard({
               )
             }
           >
-            取消
+            {t("取消")}
           </Button>
           {credential.mode === "oauth" && !loginUrl ? (
             <Button size="small" pending={action.busy} onClick={authorize}>
-              连接
+              {t("连接")}
             </Button>
           ) : (
             <Button
@@ -286,7 +290,9 @@ export function CredentialCard({
                 credential.fields.some((field) => !values[field.name]?.trim())
               }
             >
-              {credential.mode === "oauth" ? "已完成授权，继续" : "保存并继续"}
+              {credential.mode === "oauth"
+                ? t("已完成授权，继续")
+                : t("保存并继续")}
             </Button>
           )}
         </>
@@ -323,12 +329,12 @@ export function CredentialCard({
               ))
             : loginUrl && (
                 <a href={loginUrl} target="_blank" rel="noopener noreferrer">
-                  打开授权页面
+                  {t("打开授权页面")}
                 </a>
               )}
           {credential.mode === "secret" && (
             <p className="interaction-result">
-              凭证将加密保存，不进入聊天记录或模型上下文。
+              {t("凭证将加密保存，不进入聊天记录或模型上下文。")}
             </p>
           )}
         </form>

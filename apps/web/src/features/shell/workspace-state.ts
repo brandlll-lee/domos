@@ -31,6 +31,7 @@ const panelSchema = z.object({
     .optional(),
 });
 const schema = z.object({
+  mode: z.enum(["im", "agent"]).optional(),
   onboardingDeferred: z.boolean().optional(),
   contact: z
     .string()

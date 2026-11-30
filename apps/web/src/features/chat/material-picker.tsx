@@ -4,6 +4,7 @@ import { Button } from "@domos/ui/controls";
 import { SearchField } from "@domos/ui/field";
 import { Loading } from "@domos/ui/loading";
 import { Tooltip } from "@domos/ui/popover";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ChatCircleIcon } from "@phosphor-icons/react/dist/csr/ChatCircle";
 import { FolderSimpleIcon } from "@phosphor-icons/react/dist/csr/FolderSimple";
 import { HammerIcon } from "@phosphor-icons/react/dist/csr/Hammer";
@@ -39,6 +40,7 @@ function MaterialChoice({
   disabled?: boolean;
   onClick: () => void;
 }) {
+  useLocale();
   const detailId = useId();
   return (
     <Tooltip.Root>
@@ -81,11 +83,12 @@ export function SkillPicker({
   botId: number;
   onSelect: (skill: InputMaterials["skills"][number]) => void;
 }) {
+  useLocale();
   const { data, error, retry } = useBotWork(botId, true, true, false);
   const notice =
     data?.nativeSkillsNotice ??
     (data && data.nativeSkills === undefined
-      ? "当前尚无原生技能目录。"
+      ? t("当前尚无原生技能目录。")
       : undefined);
   const skills = data && [
     ...(data.nativeSkills ?? []).map((skill) => ({
@@ -95,7 +98,7 @@ export function SkillPicker({
       path: skill.path,
       content: undefined,
       revision: undefined,
-      origin: `${data.nativeSkillsProvider ?? "原生"} · ${skill.source} · ${skill.path ? "只读" : "未提供读取路径"}`,
+      origin: `${data.nativeSkillsProvider ?? t("原生")} · ${skill.source} · ${skill.path ? t("只读") : t("未提供读取路径")}`,
       ...(skill.path && data.nativeSkillsProvider
         ? {
             native: {
@@ -130,14 +133,14 @@ export function SkillPicker({
         <div className="composer-picker-state" role="alert">
           {error}
           <Button variant="ghost" size="small" onClick={retry}>
-            重试
+            {t("重试")}
           </Button>
         </div>
       ) : null}
       {!skills && !error ? (
-        <Loading label="正在读取技能" />
+        <Loading label={t("正在读取技能")} />
       ) : !skills ? null : !skills.length ? (
-        <p className="composer-picker-state">暂无已启用的技能</p>
+        <p className="composer-picker-state">{t("暂无已启用的技能")}</p>
       ) : (
         <div className="composer-picker-list" ref={focusChoice}>
           {skills.map((skill) => (
@@ -179,6 +182,7 @@ export function ConversationPicker({
   conversations: PrivateConversation[];
   onSelect: (context: InputMaterials["context"][number]) => void;
 }) {
+  useLocale();
   const [query, setQuery] = useState("");
   const choices = conversations.filter((item) =>
     item.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
@@ -186,8 +190,8 @@ export function ConversationPicker({
   return (
     <>
       <SearchField
-        aria-label="搜索会话"
-        placeholder="搜索会话"
+        aria-label={t("搜索会话")}
+        placeholder={t("搜索会话")}
         value={query}
         onValueChange={setQuery}
       />
@@ -216,7 +220,7 @@ export function ConversationPicker({
             </button>
           ))
         ) : (
-          <p className="composer-picker-state">没有匹配的会话</p>
+          <p className="composer-picker-state">{t("没有匹配的会话")}</p>
         )}
       </div>
     </>
@@ -230,6 +234,7 @@ export function McpPicker({
   botId: number;
   onSelect: (item: NonNullable<InputMaterials["mcp"]>[number]) => void;
 }) {
+  useLocale();
   const managed = useReadState(managedConnections);
   const native = useReadState(nativeConnections(botId));
   const catalog = native.data;
@@ -254,10 +259,10 @@ export function McpPicker({
   const errors = [
     catalog ? nativeMcpNotice(catalog) : "",
     managed.error
-      ? `Domos MCP：${userError(managed.error, "目录读取失败。")}`
+      ? `Domos MCP：${userError(managed.error, t("目录读取失败。"))}`
       : "",
     native.error
-      ? `原生 MCP：${userError(native.error, "目录读取失败。")}`
+      ? t("原生 MCP：{0}", [userError(native.error, t("目录读取失败。"))])
       : "",
   ].filter(Boolean);
   const loading =
@@ -270,8 +275,8 @@ export function McpPicker({
       {catalog && (
         <p className="composer-picker-state">
           {catalog.scope === "session"
-            ? "当前私聊会话"
-            : "工作目录配置；不代表本轮已连接"}
+            ? t("当前私聊会话")
+            : t("工作目录配置；不代表本轮已连接")}
         </p>
       )}
       {errors.map((error) => (
@@ -289,8 +294,8 @@ export function McpPicker({
             detail={
               <p>
                 {item.native
-                  ? `${item.native.provider} · ${item.native.source} · ${catalog?.inherited ? "沿用原生配置" : "未沿用"}`
-                  : `Domos · ${item.available ? "已授权" : "未授权或已停用"}`}{" "}
+                  ? `${item.native.provider} · ${item.native.source} · ${catalog?.inherited ? t("沿用原生配置") : t("未沿用")}`
+                  : `Domos · ${item.available ? t("已授权") : t("未授权或已停用")}`}{" "}
                 · {item.status}
               </p>
             }
@@ -300,10 +305,12 @@ export function McpPicker({
           !errors.length &&
           catalog?.status === "complete" &&
           !items.length && (
-            <p className="composer-picker-state">暂无 MCP 连接</p>
+            <p className="composer-picker-state">{t("暂无 MCP 连接")}</p>
           )}
       </div>
-      {loading && <Loading label="正在读取 MCP" inline={items.length > 0} />}
+      {loading && (
+        <Loading label={t("正在读取 MCP")} inline={items.length > 0} />
+      )}
       <Button
         variant="ghost"
         disabled={native.loading}
@@ -313,7 +320,7 @@ export function McpPicker({
             .catch(() => {})
         }
       >
-        刷新原生连接
+        {t("刷新原生连接")}
       </Button>
     </>
   );

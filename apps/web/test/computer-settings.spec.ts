@@ -120,7 +120,7 @@ test("computer ownership, project directories and access stay distinct", async (
   await page.setViewportSize({ width: 1360, height: 900 });
   await settings.getByRole("button", { name: "返回对话", exact: true }).click();
   await page.getByRole("button", { name: "Bot详情", exact: true }).click();
-  await page.getByRole("tab", { name: "Computer", exact: true }).click();
+  await page.getByRole("tab", { name: "电脑", exact: true }).click();
   await page.getByRole("button", { name: "电脑设置", exact: true }).click();
   const project = join(service.directory, "project");
   await mkdir(project);
@@ -658,7 +658,7 @@ test("computer viewing uses separate tabs and releases control when closed", asy
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(service.url);
   await page.getByRole("button", { name: "Bot详情", exact: true }).click();
-  await page.getByRole("tab", { name: "Computer", exact: true }).click();
+  await page.getByRole("tab", { name: "电脑", exact: true }).click();
   const details = page.locator("#bot-details");
   const identity = details.locator(".detail-identity");
   await expect(identity).toBeInViewport({ ratio: 1 });
@@ -667,9 +667,9 @@ test("computer viewing uses separate tabs and releases control when closed", asy
   await details.getByRole("button", { name: "电脑设置", exact: true }).click();
   await details.getByRole("button", { name: "返回", exact: true }).click();
   await expect(
-    details.getByRole("tab", { name: "Computer", exact: true }),
+    details.getByRole("tab", { name: "电脑", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
-  await details.getByRole("tab", { name: "Browser", exact: true }).click();
+  await details.getByRole("tab", { name: "浏览器", exact: true }).click();
   expect(await identity.boundingBox()).toEqual(first);
   const view = page.getByRole("region", { name: "Domos的电脑", exact: true });
   await view.getByRole("button", { name: "启用浏览器", exact: true }).click();
@@ -716,7 +716,7 @@ test("computer viewing uses separate tabs and releases control when closed", asy
     }
   }
   await view.getByRole("button", { name: "交还", exact: true }).click();
-  await details.getByRole("tab", { name: "Computer", exact: true }).click();
+  await details.getByRole("tab", { name: "电脑", exact: true }).click();
   await expect(
     view.getByRole("button", { name: "启用桌面", exact: true }),
   ).toBeVisible();
@@ -733,7 +733,7 @@ test("computer viewing uses separate tabs and releases control when closed", asy
     body.json.browser.error = "旧检测结果";
     await route.fulfill({ response, json: body });
   });
-  await details.getByRole("tab", { name: "Browser", exact: true }).click();
+  await details.getByRole("tab", { name: "浏览器", exact: true }).click();
   await expect(
     view.getByRole("button", { name: "接管", exact: true }),
   ).toBeVisible();
@@ -793,7 +793,7 @@ for (const [error, action, install] of [
     });
     await page.goto(service.url);
     await page.getByRole("button", { name: "Bot详情", exact: true }).click();
-    await page.getByRole("tab", { name: "Browser", exact: true }).click();
+    await page.getByRole("tab", { name: "浏览器", exact: true }).click();
     const view = page.getByRole("region", { name: "Domos的电脑", exact: true });
     await expect(
       view.getByRole("status", { name: "正在连接画面", exact: true }),
@@ -829,7 +829,7 @@ test("computer connection failures keep a direct retry", async ({
   );
   await page.goto(service.url);
   await page.getByRole("button", { name: "Bot详情", exact: true }).click();
-  await page.getByRole("tab", { name: "Computer", exact: true }).click();
+  await page.getByRole("tab", { name: "电脑", exact: true }).click();
   const view = page.getByRole("region", {
     name: "Domos的电脑",
     exact: true,

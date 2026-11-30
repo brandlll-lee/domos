@@ -9,6 +9,7 @@ import { PanelGroup } from "@domos/ui/panel";
 import { ChoicePicker } from "@domos/ui/picker";
 import { SettingRow } from "@domos/ui/setting-row";
 import { StatusDot, type StatusTone } from "@domos/ui/status-dot";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { useEffect, useState } from "react";
 import { client } from "../../client.ts";
@@ -27,6 +28,7 @@ export function AISettings({
   botId?: number;
   admin: boolean;
 }) {
+  useLocale();
   const [selected, setSelected] = useState(botId);
   const [bots, setBots] =
     useState<Awaited<ReturnType<typeof client.bots.list>>>();
@@ -38,25 +40,27 @@ export function AISettings({
       .list(undefined, { signal: controller.signal })
       .then(setBots, (cause) => {
         if (!controller.signal.aborted)
-          setError(userError(cause, "配置范围读取失败。"));
+          setError(userError(cause, t("配置范围读取失败。")));
       });
     return () => controller.abort();
   }, [selected]);
   if (selected !== undefined)
     return <Services key={selected} botId={selected} admin={admin} />;
   if (error) return <InlineNotice className="alert">{error}</InlineNotice>;
-  if (!bots) return <Loading label="正在读取工作环境" />;
+  if (!bots) return <Loading label={t("正在读取工作环境")} />;
   if (!bots.length)
     return (
-      <InlineNotice>创建 Bot 后，可以管理其工作电脑上的 AI 服务。</InlineNotice>
+      <InlineNotice>
+        {t("创建 Bot 后，可以管理其工作电脑上的 AI 服务。")}
+      </InlineNotice>
     );
   return (
     <SettingRow
-      title="工作环境"
-      description="选择 Bot，查看其工作电脑和目录中的服务连接。"
+      title={t("工作环境")}
+      description={t("选择 Bot，查看其工作电脑和目录中的服务连接。")}
     >
       <ChoicePicker
-        label="工作环境"
+        label={t("工作环境")}
         value=""
         items={bots.map((bot) => ({ value: String(bot.id), label: bot.name }))}
         onValueChange={(value) => setSelected(Number(value))}
@@ -66,6 +70,7 @@ export function AISettings({
 }
 
 function Services({ botId, admin }: { botId: number; admin: boolean }) {
+  useLocale();
   const { store, profile, selected } = useModelSettings(botId);
   const context = useConnectionContext(botId);
   const [provider, setProvider] = useState<string>();
@@ -74,7 +79,7 @@ function Services({ botId, admin }: { botId: number; admin: boolean }) {
   useEffect(() => {
     void store
       .load()
-      .catch((cause) => setError(userError(cause, "服务目录读取失败。")));
+      .catch((cause) => setError(userError(cause, t("服务目录读取失败。"))));
   }, [store]);
   const scope = context.data;
   const providers = (profile?.providers ?? []).filter(
@@ -102,7 +107,7 @@ function Services({ botId, admin }: { botId: number; admin: boolean }) {
             ),
         );
     } catch (cause) {
-      setError(userError(cause, "服务目录读取失败。"));
+      setError(userError(cause, t("服务目录读取失败。")));
     } finally {
       setBusy(false);
     }
@@ -119,10 +124,10 @@ function Services({ botId, admin }: { botId: number; admin: boolean }) {
             onClick={() => setProvider(undefined)}
           >
             <ArrowLeftIcon />
-            返回 AI 服务
+            {t("返回 AI 服务")}
           </Button>
         ) : (
-          <h3>服务连接</h3>
+          <h3>{t("服务连接")}</h3>
         )}
         {!active && (
           <Button
@@ -131,31 +136,35 @@ function Services({ botId, admin }: { botId: number; admin: boolean }) {
             pending={busy}
             onClick={() => void refresh()}
           >
-            重新检查
+            {t("重新检查")}
           </Button>
         )}
       </div>
       {scope && (
-        <PanelGroup title="工作环境">
-          <SettingRow title="工作电脑">
-            {scope.computer?.name ?? "未分配工作电脑"}
+        <PanelGroup title={t("工作环境")}>
+          <SettingRow title={t("工作电脑")}>
+            {scope.computer?.name ?? t("未分配工作电脑")}
           </SettingRow>
-          <SettingRow title="工作目录">
+          <SettingRow title={t("工作目录")}>
             <span className="ai-scope-path">
-              {scope.directory ?? "Bot 个人目录"}
+              {scope.directory ?? t("Bot 个人目录")}
             </span>
           </SettingRow>
         </PanelGroup>
       )}
-      {!scope && !context.error && <Loading label="正在读取工作环境" inline />}
+      {!scope && !context.error && (
+        <Loading label={t("正在读取工作环境")} inline />
+      )}
       {Boolean(error || context.error) && (
         <InlineNotice className="alert">
-          {error || userError(context.error, "工作环境读取失败。")}
+          {error || userError(context.error, t("工作环境读取失败。"))}
         </InlineNotice>
       )}
-      {!profile && !error && <Loading label="正在读取服务目录" inline />}
+      {!profile && !error && <Loading label={t("正在读取服务目录")} inline />}
       {scope && !enabled && (
-        <InlineNotice>请先在 Bot 的电脑设置中分配并授权工作电脑。</InlineNotice>
+        <InlineNotice>
+          {t("请先在 Bot 的电脑设置中分配并授权工作电脑。")}
+        </InlineNotice>
       )}
       {active ? (
         <>
@@ -184,7 +193,7 @@ function Services({ botId, admin }: { botId: number; admin: boolean }) {
           />
         </>
       ) : (
-        <PanelGroup title="可用服务">
+        <PanelGroup title={t("可用服务")}>
           {providers.map((item) => (
             <ServiceRow
               key={item.id}
@@ -204,7 +213,7 @@ function Services({ botId, admin }: { botId: number; admin: boolean }) {
       {!active && (
         <ImageServiceSettings botId={botId} admin={admin} enabled={enabled} />
       )}
-      {!admin && <InlineNotice>账号和程序由管理员配置。</InlineNotice>}
+      {!admin && <InlineNotice>{t("账号和程序由管理员配置。")}</InlineNotice>}
     </div>
   );
 }
@@ -226,6 +235,7 @@ function ServiceRow({
   enabled: boolean;
   onOpen: () => void;
 }) {
+  useLocale();
   const configured = config.provider !== "acp" || Boolean(config.command);
   const { data, loading, error } = useReadState(
     store.serviceStatus(config, admin),
@@ -235,18 +245,20 @@ function ServiceRow({
   const ready = data?.ready ?? connection?.ready;
   const authenticated = data?.authenticated ?? connection?.authenticated;
   const version = data ? data.version : (connection?.version ?? savedVersion);
-  const failure = error ? userError(error, "连接读取失败。") : undefined;
+  const failure = error ? userError(error, t("连接读取失败。")) : undefined;
   let status: { label: string; tone: StatusTone } | undefined;
-  if (!enabled) status = { label: "等待工作电脑授权", tone: "warning" };
-  else if (!configured) status = { label: "待配置", tone: "warning" };
-  else if (failure) status = { label: "读取失败", tone: "negative" };
-  else if (ready === false) status = { label: "未安装", tone: "negative" };
-  else if (authenticated === true) status = { label: "可用", tone: "positive" };
+  if (!enabled) status = { label: t("等待工作电脑授权"), tone: "warning" };
+  else if (!configured) status = { label: t("待配置"), tone: "warning" };
+  else if (failure) status = { label: t("读取失败"), tone: "negative" };
+  else if (ready === false) status = { label: t("未安装"), tone: "negative" };
+  else if (authenticated === true)
+    status = { label: t("可用"), tone: "positive" };
   else if (authenticated === false)
-    status = { label: "待登录", tone: "warning" };
-  else if (ready) status = { label: "已安装 · 登录待检查", tone: "warning" };
+    status = { label: t("待登录"), tone: "warning" };
+  else if (ready) status = { label: t("已安装 · 登录待检查"), tone: "warning" };
 
-  const action = ready && authenticated !== false && !failure ? "管理" : "设置";
+  const action =
+    ready && authenticated !== false && !failure ? t("管理") : t("设置");
   return (
     <div className="ai-service-row">
       <span className="ai-service-mark">
@@ -257,11 +269,11 @@ function ServiceRow({
         title={name}
         description={
           <span role={status ? "status" : undefined} title={failure}>
-            {status?.label ?? <Loading label="正在检查连接" inline />}
-            {status && loading && " · 正在检查连接"}
+            {status?.label ?? <Loading label={t("正在检查连接")} inline />}
+            {status && loading && t(" · 正在检查连接")}
             {" · "}
             <span className="harness-version">
-              {version ? `v${version}` : "版本未提供"}
+              {version ? `v${version}` : t("版本未提供")}
             </span>
           </span>
         }
@@ -290,6 +302,7 @@ function ServiceModels({
   name: string;
   admin: boolean;
 }) {
+  useLocale();
   const { store, profile } = useModelSettings(botId);
   const visibility = useVisibility(true);
   const [query, setQuery] = useState("");
@@ -303,14 +316,14 @@ function ServiceModels({
       .includes(query.trim().toLowerCase()),
   );
   return (
-    <Disclosure label="显示哪些模型" className="model-catalog">
+    <Disclosure label={t("显示哪些模型")} className="model-catalog">
       <SearchField
-        aria-label="搜索模型"
+        aria-label={t("搜索模型")}
         value={query}
         onValueChange={setQuery}
-        placeholder="搜索名称或模型 ID"
+        placeholder={t("搜索名称或模型 ID")}
       />
-      <PanelGroup title="模型选择器">
+      <PanelGroup title={t("模型选择器")}>
         {matches.map((item) => (
           <SettingRow key={item.id} title={item.name} description={item.group}>
             <Switch
@@ -324,7 +337,7 @@ function ServiceModels({
           </SettingRow>
         ))}
         {!matches.length && (
-          <SettingRow title={query ? "没有匹配的模型" : "尚无可用模型"}>
+          <SettingRow title={query ? t("没有匹配的模型") : t("尚无可用模型")}>
             {null}
           </SettingRow>
         )}

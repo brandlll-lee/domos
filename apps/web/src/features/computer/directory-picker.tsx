@@ -4,6 +4,7 @@ import { Dialog } from "@domos/ui/dialog";
 import { TextField } from "@domos/ui/field";
 import { Loading } from "@domos/ui/loading";
 import { InlineNotice } from "@domos/ui/message";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowUpIcon } from "@phosphor-icons/react/dist/csr/ArrowUp";
 import { CopyIcon } from "@phosphor-icons/react/dist/csr/Copy";
 import { DesktopIcon } from "@phosphor-icons/react/dist/csr/Desktop";
@@ -42,6 +43,7 @@ export function DirectoryPicker({
   onChoose: (path: string | null) => void;
   onClose: () => void;
 }) {
+  useLocale();
   const [mode, setMode] = useState(currentDirectory ? "project" : "personal");
   const [typing, setTyping] = useState(false);
   const [copyNotice, setCopyNotice] = useState("");
@@ -53,17 +55,17 @@ export function DirectoryPicker({
     <Dialog
       open
       onOpenChange={(open) => !open && !saving && onClose()}
-      title="工作文件夹"
+      title={t("工作文件夹")}
       layout="task"
       className="management-dialog directory-dialog"
       initialFocus={() => confirm.current}
       footer={
         <div className="management-footer">
           <span className="directory-note">
-            文件保留在原处，下次工作使用新的模型会话。
+            {t("文件保留在原处，下次工作使用新的模型会话。")}
           </span>
           <Button variant="ghost" onClick={onClose} disabled={saving}>
-            取消
+            {t("取消")}
           </Button>
           <Button
             ref={confirm}
@@ -71,7 +73,7 @@ export function DirectoryPicker({
             disabled={loading}
             onClick={() => onChoose(mode === "personal" ? null : listing.path)}
           >
-            使用此文件夹
+            {t("使用此文件夹")}
           </Button>
         </div>
       }
@@ -83,18 +85,18 @@ export function DirectoryPicker({
             {computerName}
           </span>
           <SegmentedControl
-            label="文件夹类型"
+            label={t("文件夹类型")}
             value={mode}
             onValueChange={setMode}
             disabled={saving}
             options={[
               {
                 value: "personal",
-                label: "个人文件夹",
+                label: t("个人文件夹"),
               },
               {
                 value: "project",
-                label: "指定文件夹",
+                label: t("指定文件夹"),
               },
             ]}
           />
@@ -103,24 +105,24 @@ export function DirectoryPicker({
           <FolderIcon />
           <span>
             <strong>
-              {mode === "personal" ? `${botName} 的个人文件夹` : name}
+              {mode === "personal" ? t("{0} 的个人文件夹", [botName]) : name}
             </strong>
             <small title={selection}>
-              {selection ?? "使用当前 Bot 在这台电脑上的个人文件夹"}
+              {selection ?? t("使用当前 Bot 在这台电脑上的个人文件夹")}
             </small>
           </span>
           <Button
             variant="ghost"
             size="icon-small"
-            aria-label="复制完整路径"
-            title="复制完整路径"
+            aria-label={t("复制完整路径")}
+            title={t("复制完整路径")}
             disabled={!selection}
             onClick={async () => {
               try {
                 if (selection) await navigator.clipboard.writeText(selection);
-                setCopyNotice("路径已复制");
+                setCopyNotice(t("路径已复制"));
               } catch {
-                setCopyNotice("复制失败，请重试。");
+                setCopyNotice(t("复制失败，请重试。"));
               }
             }}
           >
@@ -130,15 +132,15 @@ export function DirectoryPicker({
         {mode === "project" && (
           <section
             className="directory-browser"
-            aria-label="浏览文件夹"
+            aria-label={t("浏览文件夹")}
             aria-busy={loading}
           >
             <div className="directory-toolbar">
               <Button
                 variant="ghost"
                 size="icon-small"
-                title="上一级目录"
-                aria-label="上一级目录"
+                title={t("上一级目录")}
+                aria-label={t("上一级目录")}
                 disabled={loading || saving || listing.path === listing.parent}
                 onClick={() => onBrowse(listing.parent)}
               >
@@ -153,7 +155,7 @@ export function DirectoryPicker({
                   setTyping(!typing);
                 }}
               >
-                输入路径
+                {t("输入路径")}
               </Button>
             </div>
             {typing && (
@@ -165,7 +167,7 @@ export function DirectoryPicker({
                 }}
               >
                 <TextField
-                  label="文件夹完整路径"
+                  label={t("文件夹完整路径")}
                   value={path}
                   onValueChange={setPath}
                   autoFocus
@@ -176,12 +178,12 @@ export function DirectoryPicker({
                   variant="secondary"
                   disabled={!path.trim() || loading || saving}
                 >
-                  前往
+                  {t("前往")}
                 </Button>
               </form>
             )}
             <div className="directory-list">
-              {loading && <Loading label="正在读取文件夹" />}
+              {loading && <Loading label={t("正在读取文件夹")} />}
               {listing.items.map((item) => (
                 <button
                   type="button"
@@ -199,7 +201,7 @@ export function DirectoryPicker({
               ))}
               {!loading && !listing.items.length && (
                 <p className="management-empty">
-                  这里没有子文件夹。可以直接使用当前文件夹。
+                  {t("这里没有子文件夹。可以直接使用当前文件夹。")}
                 </p>
               )}
             </div>

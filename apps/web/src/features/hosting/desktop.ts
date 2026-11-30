@@ -22,6 +22,11 @@ declare global {
   interface Window {
     domosDesktop?: {
       platform: string;
+      language(
+        preference?: import("@domos/ui/locale").LanguagePreference,
+      ): Promise<
+        Result<{ preference: import("@domos/ui/locale").LanguagePreference }>
+      >;
       appearance(theme: "light" | "dark"): Promise<Result>;
       menu(scope?: "environment"): Promise<Result>;
       prepare(): Promise<Result<{ image: string; proxyImage?: string }>>;

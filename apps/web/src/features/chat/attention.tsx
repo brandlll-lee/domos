@@ -1,5 +1,6 @@
 import type { ChatTarget } from "@domos/agent/chat-directory";
 import { Toast } from "@domos/ui/toast";
+import { t, useLocale } from "@domos/ui/use-locale";
 import {
   createContext,
   type ReactNode,
@@ -62,12 +63,15 @@ type AttentionState = {
 };
 const AttentionContext = createContext<AttentionState | null>(null);
 export function useAttention() {
+  useLocale();
   return useContext(AttentionContext);
 }
 export function ChatAttentionProvider({ children }: { children: ReactNode }) {
+  useLocale();
   return <Attention>{children}</Attention>;
 }
 function Attention({ children }: { children: ReactNode }) {
+  useLocale();
   const [preferences, setPreferences] = useState(saved);
   const current = useRef(preferences);
   const [counts, setCounts] = useState(preferences.counts);
@@ -90,7 +94,7 @@ function Attention({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(key(), JSON.stringify(next));
     } catch {
-      setError("提醒设置未能保存，请检查可用存储空间。");
+      setError(t("提醒设置未能保存，请检查可用存储空间。"));
     }
   }
   const persist = useRef(save);
@@ -150,7 +154,7 @@ function Attention({ children }: { children: ReactNode }) {
             if (!active.current) return;
             if (result?.ok && result.value?.shown) continue;
             if (result && !result.ok)
-              setError(result.error ?? "系统提醒未能发送。");
+              setError(result.error ?? t("系统提醒未能发送。"));
             manager.current.add({
               id: `${computerScope}:${event.sequence}`,
               title: event.name,
@@ -161,7 +165,7 @@ function Attention({ children }: { children: ReactNode }) {
           }
         }
       } catch {
-        if (!controller.signal.aborted) setError("提醒读取失败，请重试。");
+        if (!controller.signal.aborted) setError(t("提醒读取失败，请重试。"));
       }
     })();
     return () => controller.abort();
@@ -175,7 +179,7 @@ function Attention({ children }: { children: ReactNode }) {
       .then((result) => {
         if (result?.ok) window.dispatchEvent(new Event("domos:unread"));
       })
-      .catch(() => setError("桌面未读数未能保存。"));
+      .catch(() => setError(t("桌面未读数未能保存。")));
   }, [total, hydrated]);
   const readPending = useRef<Promise<unknown>>(Promise.resolve());
   const value: AttentionState = {
@@ -216,7 +220,7 @@ function Attention({ children }: { children: ReactNode }) {
             });
             return true;
           } catch {
-            if (active.current) setError("已读位置未能保存，请重试。");
+            if (active.current) setError(t("已读位置未能保存，请重试。"));
             return false;
           }
         });

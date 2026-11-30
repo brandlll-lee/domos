@@ -1,3 +1,4 @@
+import { t } from "@domos/ui/use-locale";
 import { DesktopIcon } from "@phosphor-icons/react/dist/csr/Desktop";
 import { GearIcon } from "@phosphor-icons/react/dist/csr/Gear";
 import { SparkleIcon } from "@phosphor-icons/react/dist/csr/Sparkle";
@@ -30,29 +31,62 @@ export const sections: Record<
   }
 > = {
   general: {
-    label: "通用",
-    description: "主题与数据管理。",
+    get label() {
+      return t("通用");
+    },
+    get description() {
+      return t("主题与数据管理。");
+    },
     icon: GearIcon,
     render: (props: SectionProps) => <GeneralSettings {...props} />,
   },
   ai: {
-    label: "AI 服务",
-    description: "管理服务连接和可用模型。",
+    get label() {
+      return t("AI 服务");
+    },
+    get description() {
+      return t("管理服务连接和可用模型。");
+    },
     icon: SparkleIcon,
     render: ({ admin, botId }: SectionProps) => (
       <AISettings botId={botId} admin={admin} />
     ),
   },
   computers: {
-    label: "当前电脑",
+    get label() {
+      return t("当前电脑");
+    },
     description: "",
     icon: DesktopIcon,
     pages: {
-      devices: { label: "设备访问" },
-      environments: { label: "工作环境" },
-      connection: { label: "连接新设备", parent: "devices" },
-      device: { label: "登录详情", parent: "devices" },
-      revocation: { label: "撤销其他登录", parent: "devices" },
+      devices: {
+        get label() {
+          return t("设备访问");
+        },
+      },
+      environments: {
+        get label() {
+          return t("工作环境");
+        },
+      },
+      connection: {
+        get label() {
+          return t("连接新设备");
+        },
+        parent: "devices",
+      },
+      device: {
+        get label() {
+          return t("登录详情");
+        },
+        parent: "devices",
+      },
+      revocation: {
+        get label() {
+          return t("撤销其他登录");
+        },
+        parent: "devices",
+      },
     },
     render: (props: SectionProps) => <ComputerSettings {...props} />,
   },

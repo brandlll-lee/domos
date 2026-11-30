@@ -2,6 +2,7 @@ import type { ChatAttention } from "@domos/agent/chat-directory";
 import { BotAvatar } from "@domos/ui/avatar";
 import { Button } from "@domos/ui/controls";
 import { Toast } from "@domos/ui/toast";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { InfoIcon } from "@phosphor-icons/react/dist/csr/Info";
 import { WarningIcon } from "@phosphor-icons/react/dist/csr/Warning";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
@@ -26,7 +27,7 @@ export function notifyError(
   message: string,
   id = message,
   action?: Notice["action"],
-  label = "重试",
+  label = t("重试"),
 ) {
   window.dispatchEvent(
     new CustomEvent<ErrorNotice>("domos:error", {
@@ -38,6 +39,7 @@ export function useErrorNotice(
   message: string | null | undefined,
   action?: Notice["action"],
 ) {
+  useLocale();
   const id = useId();
   const latest = useRef(action);
   latest.current = action;
@@ -51,6 +53,7 @@ export function useErrorNotice(
   }, [id, message]);
 }
 export function ApplicationNotices({ children }: { children: ReactNode }) {
+  useLocale();
   return (
     <Toast.Provider limit={3} timeout={7000}>
       <Notices>{children}</Notices>
@@ -58,6 +61,7 @@ export function ApplicationNotices({ children }: { children: ReactNode }) {
   );
 }
 function Notices({ children }: { children: ReactNode }) {
+  useLocale();
   const toast = Toast.useToastManager<Notice>();
   const manager = useRef(toast);
   manager.current = toast;
@@ -85,7 +89,7 @@ function Notices({ children }: { children: ReactNode }) {
           )?.name ?? "",
         );
       })
-      .catch(() => notifyError("桌面状态读取失败。"));
+      .catch(() => notifyError(t("桌面状态读取失败。")));
     const receive = (event: Event) => {
       const { id, message, action, label } = (event as CustomEvent<ErrorNotice>)
         .detail;
@@ -119,27 +123,27 @@ function Notices({ children }: { children: ReactNode }) {
     const recover = service === "failed" || service === "stopped";
     const options = {
       id,
-      title: recover ? "本机服务已停止" : "正在连接工作电脑",
+      title: recover ? t("本机服务已停止") : t("正在连接工作电脑"),
       type: recover ? "error" : "info",
       timeout: 0,
       description:
         service === "recovering"
-          ? "本机服务已中断，正在恢复。"
+          ? t("本机服务已中断，正在恢复。")
           : service === "starting"
-            ? "正在启动本机服务。"
+            ? t("正在启动本机服务。")
             : down
-              ? "本机服务已停止。聊天和草稿已保留。"
-              : "与工作电脑的连接已中断。正在重新连接。",
+              ? t("本机服务已停止。聊天和草稿已保留。")
+              : t("与工作电脑的连接已中断。正在重新连接。"),
       data: recover
         ? {
-            label: "恢复服务",
+            label: t("恢复服务"),
             action: async () => {
               const result = await window.domosDesktop?.connection({
                 action: "recover",
               });
               if (!result?.ok)
                 manager.current.update(id, {
-                  description: "本机服务恢复失败。请检查诊断记录后重试。",
+                  description: t("本机服务恢复失败。请检查诊断记录后重试。"),
                 });
             },
           }
@@ -224,7 +228,7 @@ function Notices({ children }: { children: ReactNode }) {
                         .then(item.data?.action)
                         .catch(() =>
                           manager.current.update(item.id, {
-                            description: "操作未完成，请重试。",
+                            description: t("操作未完成，请重试。"),
                           }),
                         );
                     }}
@@ -238,7 +242,7 @@ function Notices({ children }: { children: ReactNode }) {
                       variant="ghost"
                       size="icon-small"
                       className="attention-close"
-                      aria-label="关闭提醒"
+                      aria-label={t("关闭提醒")}
                     />
                   }
                 >

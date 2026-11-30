@@ -794,7 +794,7 @@ test("working presence shows the Bot and actual activity after delivered message
   const replies = page.getByLabel("Domos 的回复");
   await expect(replies).toHaveText(["先核对资料，再整理结果。"]);
   await expect(presence).toBeVisible();
-  await expect(presence).toHaveAccessibleName("Domos：正在使用工具");
+  await expect(presence).toHaveText("Domos · 正在使用工具");
   await expect(presence).toHaveAttribute("data-bot-id", "1");
   await expect(presence).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(presence).toHaveCSS("height", "36px");

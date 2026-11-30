@@ -14,12 +14,11 @@ export function WorkingPresence({
 }) {
   const label = showName ? `${bot.name} · ${activity.label}` : activity.label;
   return (
-    <section
+    <span
       className="working-presence"
       data-working={activity.working || undefined}
       data-execution-id={activity.id}
       data-bot-id={bot.id}
-      aria-label={`${bot.name}：${activity.label}`}
     >
       <span className="working-presence-avatar" aria-hidden="true">
         <BotAvatar
@@ -31,10 +30,11 @@ export function WorkingPresence({
         />
       </span>
       <span className="working-presence-label" title={label}>
+        {!showName && <span className="sr-only">{bot.name}：</span>}
         <span className="working-presence-phrase" key={label}>
           <span className="working-presence-text">{label}</span>
         </span>
       </span>
-    </section>
+    </span>
   );
 }

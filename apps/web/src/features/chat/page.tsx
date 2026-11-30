@@ -6,9 +6,9 @@ import type { Team } from "@domos/agent/teams";
 import { AvatarMediaContext } from "@domos/ui/avatar";
 import { userBubbleColors } from "@domos/ui/bubble-colors";
 import { characterIdentity } from "@domos/ui/characters";
-import { Button } from "@domos/ui/controls";
 import { Loading } from "@domos/ui/loading";
 import { layout } from "@domos/ui/tokens";
+import { t, useLocale } from "@domos/ui/use-locale";
 import {
   addTransitionType,
   type ComponentProps,
@@ -56,16 +56,12 @@ const UsageSurface = lazy(() =>
 );
 
 export function ChatPage() {
+  useLocale();
   const bots = useBots();
   const search = useHistorySearch();
-  const avatars = useWorkspaceAvatars(
-    bots.selected,
-    bots.items,
-    bots.teams,
-    bots.selectedTeam,
-  );
+  useWorkspaceAvatars(bots.selected, bots.items, bots.teams, bots.selectedTeam);
   if (!bots.selected)
-    return bots.error ? null : <Loading label="正在读取联系人" />;
+    return bots.error ? null : <Loading label={t("正在读取联系人")} />;
   return (
     <AvatarMediaContext
       value={Object.fromEntries(
@@ -84,7 +80,6 @@ export function ChatPage() {
           directoryConnected={bots.connected}
           directory={bots}
           search={search}
-          avatars={avatars}
         />
       </ChatAttentionProvider>
     </AvatarMediaContext>
@@ -99,7 +94,6 @@ function BotChat({
   directoryConnected,
   directory,
   search,
-  avatars,
 }: {
   team?: Team;
   bot: Bot;
@@ -108,8 +102,8 @@ function BotChat({
   directoryConnected: boolean;
   directory: ReturnType<typeof useBots>;
   search: ReturnType<typeof useHistorySearch>;
-  avatars: ReturnType<typeof useWorkspaceAvatars>;
 }) {
+  useLocale();
   const members = useMemo(
     () =>
       team
@@ -141,6 +135,9 @@ function BotChat({
   const navigation = useRef(chat);
   navigation.current = chat;
   const navigationReady = Boolean(chat.view) && !chat.restoring;
+  useEffect(() => {
+    if (navigationReady) performance.mark("domos:conversation-ready");
+  }, [navigationReady]);
   const dock = useComposerDock();
   const draft = useDraft(team ? `team:${team.id}` : conversationId);
   const [sessionId, setSessionId] = useState<number>();
@@ -397,12 +394,6 @@ function BotChat({
     }),
     [openFile, selectedFile, inlineFiles, registerFile, fileTarget],
   );
-  if (avatars.waiting)
-    return avatars.failed ? (
-      <Button onClick={avatars.retry}>头像读取失败，重试</Button>
-    ) : (
-      <Loading label="正在读取联系人" />
-    );
   return (
     <FilePreviewContext value={filePreview}>
       <Workspace
@@ -416,10 +407,10 @@ function BotChat({
         expanded={panel !== "settings" && expanded}
         inspectorTitle={
           panel === "file"
-            ? "文件预览"
+            ? t("文件预览")
             : team && !member
-              ? "团队详情"
-              : "Bot详情"
+              ? t("团队详情")
+              : t("Bot详情")
         }
         onUsage={() => {
           setView(view === "usage" ? "chat" : "usage");
@@ -550,7 +541,7 @@ function BotChat({
             defaultComputerId={directory.computers.defaultId}
           />
         ) : view === "usage" ? (
-          <Suspense fallback={<Loading label="正在读取用量" />}>
+          <Suspense fallback={<Loading label={t("正在读取用量")} />}>
             <UsageSurface />
           </Suspense>
         ) : (
@@ -581,7 +572,7 @@ function BotChat({
               <ChatHeader
                 conversationTitle={
                   !team && conversationId !== bot.id
-                    ? (directory.conversation?.title ?? "新会话")
+                    ? (directory.conversation?.title ?? t("新会话"))
                     : undefined
                 }
                 members={members}
@@ -591,7 +582,9 @@ function BotChat({
                 stopping={chat.stopping}
                 detailsOpen={detailsOpen}
                 provider={chat.view?.engine?.provider}
-                onDetails={() => showPanel("root")}
+                onDetails={() =>
+                  detailsOpen ? showPanel("root") : setDetailsOpen(true)
+                }
               />
               <span className="sr-only" role="status">
                 {connection}
@@ -616,6 +609,8 @@ function BotChat({
                       : directory.conversation?.createdAt
                 }
                 items={items}
+                workView={chat.displayed ?? undefined}
+                connected={chat.connected}
                 sentRequest={chat.sentRequest}
                 target={chat.target}
                 readingHistory={chat.readingHistory}
@@ -695,6 +690,7 @@ function MemberDetails({
   member,
   ...props
 }: ComponentProps<typeof BotDetails> & { member?: BotPresence }) {
+  useLocale();
   return member ? (
     <MemberBotDetails key={member.id} {...props} />
   ) : (
@@ -703,6 +699,7 @@ function MemberDetails({
 }
 
 function MemberBotDetails(props: ComponentProps<typeof BotDetails>) {
+  useLocale();
   const chat = useChat(props.bot.id);
   return (
     <BotDetails

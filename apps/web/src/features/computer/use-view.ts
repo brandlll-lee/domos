@@ -1,4 +1,5 @@
 import type { ViewFrame } from "@domos/agent/computer/viewer-types";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { client } from "../../client.ts";
 import { type ViewerInput, viewerQueue } from "./viewer-input.ts";
@@ -8,6 +9,7 @@ export function useView(
   service: "browser" | "desktop",
   takeoverId?: string,
 ) {
+  useLocale();
   const [attempt, setAttempt] = useState(0);
   const connection = useMemo(
     () => ({ botId, service, attempt }),
@@ -49,7 +51,7 @@ export function useView(
             controller.signal.throwIfAborted();
             const takeoverId = requestId.current;
             if (action.type === "complete") {
-              if (!takeoverId) throw new Error("接管请求已失效。");
+              if (!takeoverId) throw new Error(t("接管请求已失效。"));
               await client.engines.answer(
                 { botId, id: takeoverId, allow: action.allow ?? true },
                 { signal: controller.signal },
@@ -78,7 +80,7 @@ export function useView(
               setError(
                 cause instanceof Error
                   ? cause.message
-                  : "操作未确认。请检查画面。",
+                  : t("操作未确认。请检查画面。"),
               );
             }
           };
@@ -103,11 +105,14 @@ export function useView(
           setConnected(true);
         } else setFrame(event.frame);
       }
-      if (!controller.signal.aborted) setError("画面连接已断开。请重新连接。");
+      if (!controller.signal.aborted)
+        setError(t("画面连接已断开。请重新连接。"));
     })()
       .catch((cause) => {
         if (!controller.signal.aborted)
-          setError(cause instanceof Error ? cause.message : "画面连接已断开。");
+          setError(
+            cause instanceof Error ? cause.message : t("画面连接已断开。"),
+          );
       })
       .finally(() => {
         if (!controller.signal.aborted) session.current = undefined;

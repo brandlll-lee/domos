@@ -1,24 +1,35 @@
 import type { Bot, BotPresence } from "@domos/agent/bots";
 import { type ChatMessage, messageText } from "@domos/agent/messages";
 import type { TranscriptItem } from "@domos/agent/transcript";
+import type { ChatView } from "@domos/agent/view";
 import { WORK_TEXT_LENGTH } from "@domos/agent/work/limits";
 import { Button } from "@domos/ui/controls";
 import { Loading } from "@domos/ui/loading";
+import { locale } from "@domos/ui/locale";
 import { ActionMenu } from "@domos/ui/menu";
 import { InlineNotice, MessageBubble } from "@domos/ui/message";
 import { ScrollArea } from "@domos/ui/scroll-area";
+import { t, useLocale } from "@domos/ui/use-locale";
+import { ArrowBendUpLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowBendUpLeft";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
+import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
+import { CopyIcon } from "@phosphor-icons/react/dist/csr/Copy";
 import {
-  Fragment,
   memo,
+  use,
   useDeferredValue,
   useEffect,
   useMemo,
   useRef,
+  useState,
   ViewTransition,
 } from "react";
 import { fileUrl } from "../files/actions.ts";
+import { notifyError } from "../notices.tsx";
+import { WorkspaceMode } from "../shell/workspace.tsx";
 import type { WorkActivity } from "./activity-state.ts";
+import { type AgentWorkGroup, agentTimeline } from "./agent-timeline.ts";
+import { AgentTurnWork } from "./agent-turn.tsx";
 import { Approval } from "./approvals.tsx";
 import { Attachments } from "./attachments.tsx";
 import { openChatTarget, useAttention } from "./attention.tsx";
@@ -34,8 +45,69 @@ import { MessageContent } from "./message-content.tsx";
 import { MessageDetail } from "./message-detail.tsx";
 import type { MessageTarget } from "./message-target.ts";
 import { TakeoverCard } from "./takeover-card.tsx";
+import { transcriptState } from "./transcript-state.ts";
 import { useTranscript } from "./use-transcript.ts";
 import { WorkingPresence } from "./working-presence.tsx";
+
+function MessageFooter({
+  message,
+  actions,
+  onReference,
+}: {
+  message: ChatMessage;
+  actions: { label: string; onSelect: () => void }[];
+  onReference?: (message: ChatMessage) => void;
+}) {
+  useLocale();
+  const [copied, setCopied] = useState(false);
+  if (message.pending || !messageText(message).trim()) return null;
+  return (
+    <div className="message-footer">
+      <Button
+        variant="ghost"
+        size="icon-small"
+        aria-label={copied ? t("已复制") : t("复制消息")}
+        title={copied ? t("已复制") : t("复制消息")}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(messageText(message));
+            setCopied(true);
+          } catch {
+            notifyError(t("复制失败，请允许剪贴板访问"));
+          }
+        }}
+      >
+        {copied ? <CheckIcon /> : <CopyIcon />}
+      </Button>
+      {onReference && messageText(message).length <= WORK_TEXT_LENGTH && (
+        <Button
+          variant="ghost"
+          size="icon-small"
+          aria-label={t("引用消息")}
+          title={t("引用消息")}
+          onClick={() => onReference(message)}
+        >
+          <ArrowBendUpLeftIcon />
+        </Button>
+      )}
+      {actions.length > 0 && (
+        <ActionMenu label={chatCopy.messageActions} items={actions} />
+      )}
+      {message.timestamp !== undefined && (
+        <time
+          dateTime={new Date(message.timestamp).toISOString()}
+          title={new Date(message.timestamp).toLocaleString(locale.language())}
+        >
+          {new Date(message.timestamp).toLocaleTimeString(locale.language(), {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          })}
+        </time>
+      )}
+    </div>
+  );
+}
 
 const MessageRow = memo(function MessageRow({
   item,
@@ -44,6 +116,7 @@ const MessageRow = memo(function MessageRow({
   bots,
   onResend,
   onReference,
+  final,
 }: {
   item: TranscriptItem;
   botId: number;
@@ -51,7 +124,14 @@ const MessageRow = memo(function MessageRow({
   bots?: BotPresence[];
   onResend: (message: ChatMessage) => void;
   onReference?: (message: ChatMessage) => void;
+  final?: boolean;
 }) {
+  useLocale();
+  const agent = use(WorkspaceMode) === "agent";
+  const streaming =
+    agent && item.kind === "message" && Boolean(item.message.pending);
+  const [liveLayout, setLiveLayout] = useState(streaming);
+  if (streaming && !liveLayout) setLiveLayout(true);
   const key = `${item.kind}:${item.id}`;
   if (item.kind === "notice")
     return (
@@ -104,11 +184,12 @@ const MessageRow = memo(function MessageRow({
         ...(message.role === "user"
           ? [{ label: chatCopy.resend, onSelect: () => onResend(message) }]
           : []),
-        ...((message.role === "user" || message.role === "assistant") &&
+        ...(!agent &&
+        (message.role === "user" || message.role === "assistant") &&
         onReference &&
         messageText(message).trim() &&
         messageText(message).length <= WORK_TEXT_LENGTH
-          ? [{ label: "引用消息", onSelect: () => onReference(message) }]
+          ? [{ label: t("引用消息"), onSelect: () => onReference(message) }]
           : []),
       ];
   return (
@@ -117,6 +198,8 @@ const MessageRow = memo(function MessageRow({
       data-transcript-key={key}
       data-message-id={message.id}
       data-session-id={botId}
+      data-streaming={streaming || undefined}
+      data-live-layout={liveLayout || undefined}
       data-incoming={
         (message.role === "assistant" && message.cursor) ||
         message.approval ||
@@ -128,9 +211,14 @@ const MessageRow = memo(function MessageRow({
         message.role === "user"
           ? chatCopy.userMessage
           : message.approval
-            ? `${botName} 的${message.approval.request.kind === "question" ? "提问" : "审批"}`
+            ? t("{0} 的{1}", [
+                botName,
+                message.approval.request.kind === "question"
+                  ? t("提问")
+                  : t("审批"),
+              ])
             : message.takeover
-              ? `${botName} 的接管请求`
+              ? t("{0} 的接管请求", [botName])
               : chatCopy.assistantMessage(botName)
       }
     >
@@ -155,11 +243,14 @@ const MessageRow = memo(function MessageRow({
               : undefined
           }
         >
-          {message.routine.title} · 计划{" "}
-          {new Date(message.routine.scheduledAt).toLocaleTimeString("zh-CN", {
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
+          {message.routine.title} {t(" · 计划")}{" "}
+          {new Date(message.routine.scheduledAt).toLocaleTimeString(
+            locale.language(),
+            {
+              hour: "2-digit",
+              minute: "2-digit",
+            },
+          )}
         </InlineNotice>
       )}
 
@@ -221,7 +312,9 @@ const MessageRow = memo(function MessageRow({
                           <button
                             type="button"
                             className="message-reply"
-                            aria-label={`回复「${resolved.reply.title}」`}
+                            aria-label={t("回复「{0}」", [
+                              resolved.reply.title,
+                            ])}
                             onClick={() =>
                               openChatTarget({
                                 chat:
@@ -256,16 +349,28 @@ const MessageRow = memo(function MessageRow({
                           )}
                           materials={resolved.materials}
                           user={resolved.role === "user"}
+                          streaming={
+                            agent &&
+                            resolved.role === "assistant" &&
+                            Boolean(resolved.pending)
+                          }
                         />
                       </MessageBody>
                     </MessageBubble>
+                  )}
+                  {agent && (message.role === "user" || final) && (
+                    <MessageFooter
+                      message={resolved}
+                      actions={actions}
+                      onReference={onReference}
+                    />
                   )}
                 </div>
               );
             }}
           </MessageDetail>
         )}
-        {actions.length > 0 && (
+        {!agent && actions.length > 0 && (
           <ActionMenu label={chatCopy.messageActions} items={actions} />
         )}
       </div>
@@ -284,7 +389,9 @@ export const Messages = memo(function Messages({
   bots,
   botName,
   createdAt,
-  items,
+  items: receivedItems,
+  workView,
+  connected,
   onResend,
   onReference,
   sentRequest,
@@ -312,6 +419,8 @@ export const Messages = memo(function Messages({
   botName: string;
   createdAt?: number;
   items: TranscriptItem[];
+  workView?: ChatView;
+  connected: boolean;
   onResend: (message: ChatMessage) => void;
   onReference?: (message: ChatMessage) => void;
   sentRequest?: string;
@@ -328,14 +437,25 @@ export const Messages = memo(function Messages({
   newerError?: string;
   onNewer?: () => Promise<void>;
 }) {
+  const agent = use(WorkspaceMode) === "agent";
+  const [project] = useState(transcriptState);
+  const uiLanguage = useLocale();
+  const items = useMemo(
+    () =>
+      agent && workView
+        ? project(workView, receivedItems, true).items
+        : receivedItems,
+    [agent, workView, receivedItems, project],
+  );
   const received = useMemo(
     () => ({
       items,
       ready,
       sentRequest,
       readingHistory,
+      workView: agent ? workView : undefined,
     }),
-    [items, ready, sentRequest, readingHistory],
+    [items, ready, sentRequest, readingHistory, agent, workView],
   );
   const deferred = useDeferredValue(received);
   const shown =
@@ -358,6 +478,28 @@ export const Messages = memo(function Messages({
     target,
     chatKey,
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Work labels read the shared language store.
+  const work = useMemo(
+    () =>
+      agent && shown.workView
+        ? agentTimeline(shown.workView, shown.items)
+        : undefined,
+    [agent, shown.workView, shown.items, uiLanguage],
+  );
+  const seenWork = useRef<Set<string> | undefined>(undefined);
+  useEffect(() => {
+    if (!agent || !shown.ready) {
+      seenWork.current = undefined;
+      return;
+    }
+    const seen = new Set<string>();
+    for (const group of [...(work?.groups.values() ?? [])]
+      .flat()
+      .concat(work?.trailing ?? []))
+      for (const item of group.items)
+        seen.add(`${group.turn.id}:${item.message.id}:${item.id}`);
+    seenWork.current = seen;
+  }, [agent, shown.ready, work]);
   const attention = useAttention();
   const read = useRef(attention?.read);
   read.current = attention?.read;
@@ -464,6 +606,7 @@ export const Messages = memo(function Messages({
     !transcript.initialized || !transcript.atBottom || document.hidden
       ? { default: "none" }
       : { enter: "chat-enter", update: "chat-layout", exit: "chat-exit" };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Date labels read the shared language store.
   const separators = useMemo(() => {
     const separators = new Map<string, { at: number; label: string }>();
     let previousAt: number | undefined;
@@ -476,7 +619,28 @@ export const Messages = memo(function Messages({
       if (at !== undefined && Number.isFinite(at)) previousAt = at;
     }
     return separators;
-  }, [shown.items]);
+  }, [shown.items, uiLanguage]);
+  const activityBot = (item: Pick<WorkActivity, "author" | "botId">) =>
+    bots?.find((bot) => bot.id === (item.author?.botId ?? item.botId)) ??
+    (item.author
+      ? {
+          id: item.author.botId as Bot["id"],
+          name: item.author.name,
+          avatar: item.author.avatar,
+        }
+      : bot);
+  const renderWork = (group: AgentWorkGroup) => (
+    <AgentTurnWork
+      key={group.id}
+      group={group}
+      botId={botId}
+      bot={activityBot(group.turn)}
+      connected={connected}
+      seen={
+        !readingHistory && transcript.atLatest ? seenWork.current : undefined
+      }
+    />
+  );
   return (
     <div className="transcript-pane">
       <ScrollArea
@@ -496,7 +660,7 @@ export const Messages = memo(function Messages({
             <div className="conversation-time">
               <time
                 dateTime={new Date(createdAt).toISOString()}
-                title="创建时间"
+                title={t("创建时间")}
               >
                 {timeBreak(undefined, createdAt)}
               </time>
@@ -509,6 +673,15 @@ export const Messages = memo(function Messages({
           role="log"
           aria-label={chatCopy.history}
           aria-live="off"
+          onClickCapture={(event) => {
+            const trigger =
+              event.target instanceof Element
+                ? event.target.closest<HTMLElement>(
+                    ".agent-turn-work .disclosure-heading",
+                  )
+                : null;
+            if (trigger) transcript.keepPosition(trigger);
+          }}
         >
           {(transcript.hasEarlier || hasMore) && (
             <Button
@@ -522,7 +695,7 @@ export const Messages = memo(function Messages({
                 )
               }
             >
-              {earlierError ? "重试读取历史消息" : chatCopy.earlier}
+              {earlierError ? t("重试读取历史消息") : chatCopy.earlier}
             </Button>
           )}
           {earlierError && (
@@ -530,32 +703,50 @@ export const Messages = memo(function Messages({
               {earlierError}
             </p>
           )}
-          {shown.ready &&
-            transcript.visible.map((item) => {
+          {shown.ready && [
+            ...transcript.visible.flatMap((item) => {
               const key = `${item.kind}:${item.id}`;
               const separator = separators.get(key);
-              return (
-                <Fragment key={key}>
-                  {separator && (
-                    <div className="conversation-time">
-                      <time dateTime={new Date(separator.at).toISOString()}>
-                        {separator.label}
-                      </time>
-                    </div>
-                  )}
-                  <ViewTransition {...motion}>
-                    <MessageRow
-                      item={item}
-                      botId={botId}
-                      botName={botName}
-                      bots={bots}
-                      onResend={onResend}
-                      onReference={onReference}
-                    />
-                  </ViewTransition>
-                </Fragment>
+              const runs = work?.groups.get(key) ?? [];
+              const summaries = (after: boolean) =>
+                runs.filter((run) => run.after === after).map(renderWork);
+              const row = (
+                <MessageRow
+                  key={key}
+                  item={item}
+                  botId={botId}
+                  botName={botName}
+                  bots={bots}
+                  onResend={onResend}
+                  onReference={onReference}
+                  final={work?.final.has(item.id)}
+                />
               );
-            })}
+              return [
+                ...(separator
+                  ? [
+                      <div className="conversation-time" key={`time:${key}`}>
+                        <time dateTime={new Date(separator.at).toISOString()}>
+                          {separator.label}
+                        </time>
+                      </div>,
+                    ]
+                  : []),
+                ...summaries(false),
+                agent ? (
+                  row
+                ) : (
+                  <ViewTransition key={key} {...motion}>
+                    {row}
+                  </ViewTransition>
+                ),
+                ...summaries(true),
+              ];
+            }),
+            ...(!readingHistory && transcript.atLatest
+              ? (work?.trailing.map(renderWork) ?? [])
+              : []),
+          ]}
           {(!transcript.atLatest || hasNewer) && (
             <Button
               className="history-page"
@@ -568,7 +759,7 @@ export const Messages = memo(function Messages({
                 )
               }
             >
-              {newerError ? "重试读取历史消息" : "查看较新的消息"}
+              {newerError ? t("重试读取历史消息") : t("查看较新的消息")}
             </Button>
           )}
           {newerError && (
@@ -577,21 +768,11 @@ export const Messages = memo(function Messages({
             </p>
           )}
           {working &&
+            !agent &&
             !readingHistory &&
             transcript.atLatest &&
             activity.map((item) => {
-              const member = bots?.find(
-                (bot) => bot.id === (item.author?.botId ?? item.botId),
-              );
-              const actor =
-                member ??
-                (item.author
-                  ? {
-                      id: item.author.botId as Bot["id"],
-                      name: item.author.name,
-                      avatar: item.author.avatar,
-                    }
-                  : bot);
+              const actor = activityBot(item);
               return (
                 <ViewTransition key={item.id} {...motion}>
                   <WorkingPresence

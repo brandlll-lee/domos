@@ -1,9 +1,11 @@
 import type { ChatMessage } from "@domos/agent/messages";
 import { Button } from "@domos/ui/controls";
+import { locale } from "@domos/ui/locale";
 import { ActionMenu } from "@domos/ui/menu";
 import { PanelHeader } from "@domos/ui/panel";
 import { Popover } from "@domos/ui/popover";
 import { ScrollArea } from "@domos/ui/scroll-area";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { CrosshairIcon } from "@phosphor-icons/react/dist/csr/Crosshair";
 import { DotsThreeIcon } from "@phosphor-icons/react/dist/csr/DotsThree";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
@@ -36,6 +38,7 @@ export function WorkDetail({
   onClose: () => void;
   children?: ReactNode;
 }) {
+  useLocale();
   const summary = { ...workTimeline(turn, now), author: author?.name };
   const back = useRef<HTMLButtonElement>(null);
   const more = useRef<HTMLButtonElement>(null);
@@ -49,7 +52,7 @@ export function WorkDetail({
   const date =
     turn.startedAt === undefined ? undefined : new Date(turn.startedAt);
   const end = turn.endedAt === undefined ? undefined : new Date(turn.endedAt);
-  const model = summary.model ?? "模型未记录";
+  const model = summary.model ?? t("模型未记录");
   const provider = summary.harness;
   const dateOptions = {
     year: "numeric",
@@ -60,11 +63,11 @@ export function WorkDetail({
     hour12: false,
   } as const;
   return (
-    <section className="work-detail" aria-label="工作记录">
+    <section className="work-detail" aria-label={t("工作记录")}>
       <PanelHeader
-        title="工作记录"
+        title={t("工作记录")}
         onBack={onBack}
-        backLabel="返回工作列表"
+        backLabel={t("返回工作列表")}
         backRef={back}
         onClose={onClose}
         actions={
@@ -73,7 +76,7 @@ export function WorkDetail({
               <Button
                 variant="ghost"
                 size="icon-small"
-                aria-label="定位问题"
+                aria-label={t("定位问题")}
                 onClick={() => {
                   const target = timeline.current?.children[problem] as
                     | HTMLElement
@@ -88,21 +91,21 @@ export function WorkDetail({
               </Button>
             )}
             <ActionMenu
-              label="工作记录选项"
+              label={t("工作记录选项")}
               trigger={
                 <Button
                   ref={more}
                   variant="ghost"
                   size="icon-small"
-                  aria-label="工作记录选项"
+                  aria-label={t("工作记录选项")}
                 >
                   <DotsThreeIcon />
                 </Button>
               }
-              items={["执行详情", "诊断信息"].map((label) => ({
+              items={[t("执行详情"), t("诊断信息")].map((label) => ({
                 label,
                 onSelect: () => {
-                  setInfo(label);
+                  setInfo(label === t("诊断信息") ? "诊断信息" : "执行详情");
                   setInfoOpen(true);
                 },
               }))}
@@ -123,7 +126,7 @@ export function WorkDetail({
         <ol
           ref={timeline}
           className="execution-timeline execution-steps"
-          aria-label="执行时间线"
+          aria-label={t("执行时间线")}
         >
           {turn.items.map((item) => (
             <WorkEntry
@@ -149,22 +152,25 @@ export function WorkDetail({
               className="popover-surface work-diagnostics"
               finalFocus={more}
             >
-              <Popover.Title>{info}</Popover.Title>
+              <Popover.Title>{t(info)}</Popover.Title>
               {info === "诊断信息" ? (
                 <WorkDiagnostics run={turn.run} />
               ) : (
                 <>
                   <p className="work-request">{turn.request || turn.subject}</p>
                   <p>
-                    {provider ?? "Harness 未记录"} · {model}
+                    {provider ?? t("Harness 未记录")} · {model}
                   </p>
                   <p>
-                    {date?.toLocaleString("zh-CN", dateOptions) ??
-                      "开始时间未知"}
-                    {end && ` – ${end.toLocaleString("zh-CN", dateOptions)}`}
+                    {date?.toLocaleString(locale.language(), dateOptions) ??
+                      t("开始时间未知")}
+                    {end &&
+                      ` – ${end.toLocaleString(locale.language(), dateOptions)}`}
                   </p>
                   {turn.run?.evidence?.toolCalls !== undefined && (
-                    <p>{turn.run.evidence.toolCalls} 次工具调用</p>
+                    <p>
+                      {turn.run.evidence.toolCalls} {t(" 次工具调用")}
+                    </p>
                   )}
                   {children}
                 </>

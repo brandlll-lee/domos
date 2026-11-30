@@ -4,6 +4,7 @@ import { Button } from "@domos/ui/controls";
 import { Loading } from "@domos/ui/loading";
 import { PanelHeader } from "@domos/ui/panel";
 import { ScrollArea } from "@domos/ui/scroll-area";
+import { t, useLocale } from "@domos/ui/use-locale";
 import {
   type MouseEvent,
   type ReactNode,
@@ -32,6 +33,7 @@ export function WorkPanel(
     onDetailChange: (open: boolean) => void;
   },
 ) {
+  const uiLanguage = useLocale();
   const { view, connected, stopping, stop } = chat;
   const [selected, setSelected] = useState<string | undefined>(
     chat.selectedRun,
@@ -72,7 +74,8 @@ export function WorkPanel(
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [view?.busy, connected]);
-  const turns = useMemo(() => (view ? workTurns(view) : []), [view]);
+  const turns = // biome-ignore lint/correctness/useExhaustiveDependencies: Work labels read the shared language store.
+    useMemo(() => (view ? workTurns(view) : []), [view, uiLanguage]);
   const groups = workGroups(turns, now);
   const current = turns.find((turn) => turn.id === selected);
   useEffect(() => {
@@ -134,18 +137,18 @@ export function WorkPanel(
               setHasNew(false);
             }}
           >
-            有新工作 · 查看最新记录
+            {t("有新工作 · 查看最新记录")}
           </Button>
         )}
         {chat.error ? (
           <div role="alert">
             <p>{String(chat.error)}</p>
             <Button variant="ghost" onClick={() => void chat.reconnect()}>
-              重新读取
+              {t("重新读取")}
             </Button>
           </div>
         ) : !view ? (
-          <Loading label="正在读取工作记录" />
+          <Loading label={t("正在读取工作记录")} />
         ) : null}
         {view && (
           <WorkList
@@ -165,7 +168,7 @@ export function WorkPanel(
             pending={chat.loadingEarlier}
             onClick={() => void chat.loadEarlier()}
           >
-            更早的工作记录
+            {t("更早的工作记录")}
           </Button>
         )}
         {!!view?.delegations?.length && (
@@ -189,19 +192,19 @@ export function WorkPanel(
             {chat.runDetails}
           </WorkDetail>
         ) : (
-          <section className="work-detail" aria-label="工作记录">
+          <section className="work-detail" aria-label={t("工作记录")}>
             <PanelHeader
-              title="工作记录"
+              title={t("工作记录")}
               onBack={closeRun}
-              backLabel="返回工作列表"
+              backLabel={t("返回工作列表")}
               onClose={chat.onClose}
             />
             {chat.error ? (
               <p role="alert">{String(chat.error)}</p>
             ) : view && !view.before ? (
-              <p>未找到这条工作记录。</p>
+              <p>{t("未找到这条工作记录。")}</p>
             ) : (
-              <Loading label="正在读取工作记录" />
+              <Loading label={t("正在读取工作记录")} />
             )}
           </section>
         ))}

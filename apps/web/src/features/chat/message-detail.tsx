@@ -1,5 +1,6 @@
 import type { ChatMessage } from "@domos/agent/messages";
 import { Loading } from "@domos/ui/loading";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { type ReactNode, useEffect, useState } from "react";
 import { client } from "../../client.ts";
 import { MessageContent } from "./message-content.tsx";
@@ -13,6 +14,7 @@ export function MessageDetail({
   message: ChatMessage;
   children?: (message: ChatMessage) => ReactNode;
 }) {
+  useLocale();
   const [detail, setDetail] = useState<ChatMessage>();
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -36,8 +38,9 @@ export function MessageDetail({
       );
     return () => controller.abort();
   }, [botId, message]);
-  if (error) return <p role="alert">记录读取失败，请重新打开。</p>;
-  if (message.detail && !detail) return <Loading label="正在读取记录" inline />;
+  if (error) return <p role="alert">{t("记录读取失败，请重新打开。")}</p>;
+  if (message.detail && !detail)
+    return <Loading label={t("正在读取记录")} inline />;
   if (children) return children(detail ?? message);
   return (
     <MessageContent

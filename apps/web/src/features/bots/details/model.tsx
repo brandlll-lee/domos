@@ -3,6 +3,7 @@ import { EngineMark } from "@domos/ui/avatar";
 import { Button } from "@domos/ui/controls";
 import { DialogFooter } from "@domos/ui/dialog";
 import { Loading } from "@domos/ui/loading";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { CaretRightIcon } from "@phosphor-icons/react/dist/csr/CaretRight";
 import { useCallback, useEffect, useState } from "react";
 import { client } from "../../../client.ts";
@@ -20,6 +21,7 @@ export function ModelSetup({
   onBusyChange?: (busy: boolean) => void;
   onReady?: () => void;
 }) {
+  useLocale();
   const settings = useSettings();
   const setup = Boolean(onReady);
   const { profile, store } = useModelSettings(botId);
@@ -55,14 +57,14 @@ export function ModelSetup({
     return error ? (
       <p role="alert">{error}</p>
     ) : (
-      <Loading label="正在读取连接" />
+      <Loading label={t("正在读取连接")} />
     );
   const providers = profile.providers.filter(
     (item) => settings.admin || item.id === profile.config.provider,
   );
   if (!provider) {
     return (
-      <section className="setup-providers" aria-label="可用连接">
+      <section className="setup-providers" aria-label={t("可用连接")}>
         {providers.map((item) => (
           <Button
             key={item.id}
@@ -77,7 +79,7 @@ export function ModelSetup({
             {profile.connection?.ready &&
               profile.config.provider === item.id && (
                 <span className="setup-provider-status">
-                  {profile.connection.authenticated ? "已连接" : "待登录"}
+                  {profile.connection.authenticated ? t("已连接") : t("待登录")}
                 </span>
               )}
             <CaretRightIcon aria-hidden="true" />
@@ -91,7 +93,7 @@ export function ModelSetup({
   };
   const back = (
     <Button variant="secondary" disabled={busy} onClick={goBack}>
-      返回
+      {t("返回")}
     </Button>
   );
   if (!binding.computer?.authorized)
@@ -112,7 +114,7 @@ export function ModelSetup({
       }
       onClick={onReady}
     >
-      开始聊天
+      {t("开始聊天")}
     </Button>
   );
   const model = (

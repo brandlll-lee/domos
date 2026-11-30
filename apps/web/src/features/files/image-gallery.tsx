@@ -2,7 +2,9 @@ import type { Attachment } from "@domos/agent/attachments";
 import { Button } from "@domos/ui/controls";
 import { PanelDialog } from "@domos/ui/dialog";
 import { Loading } from "@domos/ui/loading";
+import { locale } from "@domos/ui/locale";
 import { ScrollArea } from "@domos/ui/scroll-area";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { ArrowsInSimpleIcon } from "@phosphor-icons/react/dist/csr/ArrowsInSimple";
 import { CaretLeftIcon } from "@phosphor-icons/react/dist/csr/CaretLeft";
@@ -15,6 +17,7 @@ import { chatCopy } from "../chat/copy.ts";
 import { useFileSummary } from "./use-file-summary.ts";
 
 function ImageThumbnail({ botId, file }: { botId: number; file: Attachment }) {
+  useLocale();
   const { element, summary, error } = useFileSummary(botId, file);
   return (
     <div
@@ -36,9 +39,11 @@ function ImageThumbnail({ botId, file }: { botId: number; file: Attachment }) {
       {summary?.thumbnail ? (
         <img src={summary.thumbnail} alt={file.name} decoding="async" />
       ) : error ? (
-        <span className="image-unavailable">{file.name} · 点击查看或下载</span>
+        <span className="image-unavailable">
+          {file.name} {t(" · 点击查看或下载")}
+        </span>
       ) : (
-        <Loading label="正在加载缩略图…" />
+        <Loading label={t("正在加载缩略图…")} />
       )}
     </div>
   );
@@ -61,6 +66,7 @@ export function ImageGallery({
   caption?: string;
   preview?: boolean;
 }) {
+  useLocale();
   const [selected, setSelected] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
@@ -185,8 +191,8 @@ export function ImageGallery({
                     </span>
                   </div>
                   <PanelDialog.Close
-                    aria-label="关闭弹窗"
-                    title="关闭"
+                    aria-label={t("关闭弹窗")}
+                    title={t("关闭")}
                     render={<Button variant="ghost" size="icon" />}
                   >
                     <XIcon />
@@ -222,7 +228,7 @@ export function ImageGallery({
                     >
                       {image(file, false)}
                       {!size.width && !failed.has(file.id) && (
-                        <Loading label="正在加载图片…" />
+                        <Loading label={t("正在加载图片…")} />
                       )}
                     </div>
                   </div>
@@ -242,13 +248,13 @@ export function ImageGallery({
                   <div
                     className="image-viewer-toolbar"
                     role="toolbar"
-                    aria-label="图片工具"
+                    aria-label={t("图片工具")}
                   >
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label="适应窗口"
-                      title="适应窗口"
+                      aria-label={t("适应窗口")}
+                      title={t("适应窗口")}
                       aria-pressed={!zoomed}
                       disabled={failed.has(file.id)}
                       onClick={() => setZoomed(false)}
@@ -258,8 +264,8 @@ export function ImageGallery({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label="原始尺寸"
-                      title="原始尺寸"
+                      aria-label={t("原始尺寸")}
+                      title={t("原始尺寸")}
                       aria-pressed={zoomed}
                       disabled={failed.has(file.id)}
                       onClick={() => setZoomed(true)}
@@ -269,8 +275,8 @@ export function ImageGallery({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label="旋转图片"
-                      title="旋转图片"
+                      aria-label={t("旋转图片")}
+                      title={t("旋转图片")}
                       disabled={failed.has(file.id)}
                       onClick={() => setRotation((angle) => (angle + 90) % 360)}
                     >
@@ -291,7 +297,9 @@ export function ImageGallery({
                   {file.source && (
                     <p className="image-details">
                       <time dateTime={file.source.capturedAt}>
-                        {new Date(file.source.capturedAt).toLocaleString()}
+                        {new Date(file.source.capturedAt).toLocaleString(
+                          locale.language(),
+                        )}
                       </time>
                       {file.source.url && (
                         <>
@@ -316,7 +324,7 @@ export function ImageGallery({
                     >
                       <nav
                         className="image-viewer-thumbnails"
-                        aria-label="图片缩略图"
+                        aria-label={t("图片缩略图")}
                       >
                         {files.map((item, index) => (
                           <button

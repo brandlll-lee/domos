@@ -2,23 +2,25 @@ import type { EngineRuntimeState } from "@domos/agent/harness/types";
 import { EngineMark } from "@domos/ui/avatar";
 import { ContextWindow, contextPercent } from "@domos/ui/context-window";
 import { Button } from "@domos/ui/controls";
+import { locale, numberFormat } from "@domos/ui/locale";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { client } from "../../client.ts";
 import { useWorkAction } from "../bots/details/use-bot-work.ts";
 
 const compactNumber = (value: number) =>
-  new Intl.NumberFormat("en", {
+  numberFormat({
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(value);
 
 const automaticLabel = (state: EngineRuntimeState) =>
   state.contextPolicy?.automatic === "enabled"
-    ? "已开启"
+    ? t("已开启")
     : state.contextPolicy?.automatic === "disabled"
-      ? "已关闭"
+      ? t("已关闭")
       : state.contextPolicy?.automatic === "native"
-        ? "由引擎管理"
-        : "未提供";
+        ? t("由引擎管理")
+        : t("未提供");
 
 export function ContextRing({
   botId,
@@ -31,6 +33,7 @@ export function ContextRing({
   provider?: string;
   busy: boolean;
 }) {
+  useLocale();
   const action = useWorkAction();
   const used = state?.contextTokens;
   const capacity = state?.contextWindow;
@@ -39,18 +42,21 @@ export function ContextRing({
   const compaction = state?.compactionDetails;
   const status =
     state?.compaction === "running"
-      ? "正在压缩…"
+      ? t("正在压缩…")
       : state?.compaction === "completed"
-        ? "压缩完成"
+        ? t("压缩完成")
         : state?.compaction === "uncertain"
-          ? "压缩结果未确认"
-          : "压缩失败";
+          ? t("压缩结果未确认")
+          : t("压缩失败");
   const free =
     used != null && capacity != null ? Math.max(0, capacity - used) : null;
   const summary =
     percent == null
-      ? "上下文窗口"
-      : `上下文 ${percent.toFixed(1)}% · 剩余 ${free == null ? "—" : compactNumber(free)}`;
+      ? t("上下文窗口")
+      : t("上下文 {0}% · 剩余 {1}", [
+          percent.toFixed(1),
+          free == null ? "—" : compactNumber(free),
+        ]);
   return (
     <ContextWindow
       used={used}
@@ -61,7 +67,7 @@ export function ContextRing({
           type="button"
           className="context-ring"
           data-level={percent != null && percent >= 90 ? "high" : undefined}
-          aria-label="上下文窗口"
+          aria-label={t("上下文窗口")}
           title={summary}
         >
           <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -94,8 +100,12 @@ export function ContextRing({
         )}
         {compaction && (
           <p className="context-window-meta">
-            {compaction.beforeTokens?.toLocaleString() ?? "未提供"} →{" "}
-            {compaction.afterTokens?.toLocaleString() ?? "待更新"} Token
+            {compaction.beforeTokens?.toLocaleString(locale.language()) ??
+              t("未提供")}{" "}
+            →{" "}
+            {compaction.afterTokens?.toLocaleString(locale.language()) ??
+              t("待更新")}{" "}
+            Token
           </p>
         )}
         {compaction?.error && (
@@ -110,7 +120,8 @@ export function ContextRing({
         )}
         <div className="context-window-actions">
           <p className="context-window-meta">
-            自动压缩{state ? automaticLabel(state) : "未提供"}
+            {t("自动压缩")}
+            {state ? automaticLabel(state) : t("未提供")}
           </p>
           {manual && (
             <Button
@@ -124,7 +135,7 @@ export function ContextRing({
                 )
               }
             >
-              压缩上下文
+              {t("压缩上下文")}
             </Button>
           )}
         </div>

@@ -44,7 +44,7 @@ test.afterEach(async ({ page }) => {
 async function openBrowser(page: import("@playwright/test").Page) {
   await page.goto(url);
   await page.getByRole("button", { name: "Bot详情", exact: true }).click();
-  await page.getByRole("tab", { name: "Browser", exact: true }).click();
+  await page.getByRole("tab", { name: "浏览器", exact: true }).click();
   const view = page.getByRole("region", { name: "Domos的电脑", exact: true });
   await view.getByRole("button", { name: "启用浏览器", exact: true }).click();
   const image = view.getByRole("img", { name: "工作电脑画面" });
@@ -255,7 +255,7 @@ for (const refresh of [false, true]) {
     const left = page.getByRole("separator", { name: "调整联系人宽度" });
     const sidebar = page.locator('.workspace-panel[data-side="sidebar"]');
     await left.press("Home");
-    await expect(sidebar).toHaveCSS("width", "96px");
+    await expect(sidebar).toHaveCSS("width", "64px");
     await left.press("ArrowRight");
     await expect(sidebar).toHaveCSS("width", "232px");
     await page.getByRole("separator", { name: "调整详情宽度" }).press("End");
@@ -354,7 +354,7 @@ for (const refresh of [false, true]) {
     await expect(card.getByText("已归还", { exact: true })).toBeVisible();
     if (!refresh) {
       await page.getByRole("button", { name: "Bot详情", exact: true }).click();
-      await page.getByRole("tab", { name: "Browser", exact: true }).click();
+      await page.getByRole("tab", { name: "浏览器", exact: true }).click();
       await view.getByRole("button", { name: "屏幕选项", exact: true }).click();
       await page
         .getByRole("menuitem", { name: "电脑设置", exact: true })
@@ -375,7 +375,7 @@ for (const refresh of [false, true]) {
         .click();
       await expect(dialog).toBeHidden({ timeout: 30000 });
       await page.getByRole("button", { name: "返回", exact: true }).click();
-      await page.getByRole("tab", { name: "Browser", exact: true }).click();
+      await page.getByRole("tab", { name: "浏览器", exact: true }).click();
       const opened = once(worker, "message");
       worker.send("open-takeover-page");
       await opened;

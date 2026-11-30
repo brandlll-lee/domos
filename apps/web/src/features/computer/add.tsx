@@ -3,13 +3,15 @@ import { Dialog } from "@domos/ui/dialog";
 import { Disclosure } from "@domos/ui/disclosure";
 import { TextField } from "@domos/ui/field";
 import { ChoicePicker } from "@domos/ui/picker";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { useState } from "react";
 import { client } from "../../client.ts";
 
 export function AddComputer({ onAdded }: { onAdded: () => Promise<void> }) {
+  useLocale();
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("容器环境");
+  const [name, setName] = useState(t("容器环境"));
   const [id, setId] = useState(() => `work-${crypto.randomUUID().slice(0, 8)}`);
   const [image, setImage] = useState("");
   const [network, setNetwork] = useState<"none" | "web" | "restricted">("none");
@@ -23,12 +25,14 @@ export function AddComputer({ onAdded }: { onAdded: () => Promise<void> }) {
       onOpenChange={(next) => {
         if (!busy) setOpen(next);
       }}
-      title="添加容器环境"
-      description="在这台电脑上运行隔离容器。需要 Docker。首次使用时下载工作镜像。"
+      title={t("添加容器环境")}
+      description={t(
+        "在这台电脑上运行隔离容器。需要 Docker。首次使用时下载工作镜像。",
+      )}
       trigger={
         <Button variant="secondary" size="small">
           <PlusIcon size={14} />
-          添加容器环境
+          {t("添加容器环境")}
         </Button>
       }
       footer={
@@ -39,10 +43,10 @@ export function AddComputer({ onAdded }: { onAdded: () => Promise<void> }) {
             disabled={busy}
             onClick={() => setOpen(false)}
           >
-            取消
+            {t("取消")}
           </Button>
           <Button type="submit" form="add-computer" pending={busy}>
-            {busy ? "正在添加…" : "添加环境"}
+            {busy ? t("正在添加…") : t("添加环境")}
           </Button>
         </div>
       }
@@ -76,7 +80,7 @@ export function AddComputer({ onAdded }: { onAdded: () => Promise<void> }) {
             setId(`work-${crypto.randomUUID().slice(0, 8)}`);
           } catch (cause) {
             setError(
-              cause instanceof Error ? cause.message : "电脑添加未确认。",
+              cause instanceof Error ? cause.message : t("电脑添加未确认。"),
             );
           } finally {
             setBusy(false);
@@ -105,56 +109,56 @@ export function AddComputer({ onAdded }: { onAdded: () => Promise<void> }) {
                   setError(
                     cause instanceof Error
                       ? cause.message
-                      : "Docker 准备未完成。",
+                      : t("Docker 准备未完成。"),
                   );
                 } finally {
                   setBusy(false);
                 }
               }}
             >
-              使用本版工作环境
+              {t("使用本版工作环境")}
             </Button>
           </div>
         )}
         <fieldset className="setup-form" disabled={busy}>
           <TextField
-            label="环境名称"
+            label={t("环境名称")}
             value={name}
             maxLength={80}
             required
             onValueChange={setName}
           />
-          <Disclosure label="高级设置">
+          <Disclosure label={t("高级设置")}>
             <div className="setup-form">
               <TextField
-                label="环境标识"
+                label={t("环境标识")}
                 value={id}
                 pattern="[a-z0-9][a-z0-9_.-]{0,62}"
                 required
                 onValueChange={setId}
               />
               <TextField
-                label="工作镜像"
+                label={t("工作镜像")}
                 value={image}
                 required
                 onValueChange={setImage}
               />
               <div className="field">
-                <span className="field-label">网络策略</span>
+                <span className="field-label">{t("网络策略")}</span>
                 <ChoicePicker
-                  label="网络策略"
+                  label={t("网络策略")}
                   value={network}
                   onValueChange={(value) => setNetwork(value as typeof network)}
                   items={[
-                    { value: "none", label: "关闭外部网络" },
-                    { value: "web", label: "允许 HTTP(S) 网站" },
-                    { value: "restricted", label: "受限公网出网" },
+                    { value: "none", label: t("关闭外部网络") },
+                    { value: "web", label: t("允许 HTTP(S) 网站") },
+                    { value: "restricted", label: t("受限公网出网") },
                   ]}
                 />
               </div>
               {network === "web" && (
                 <TextField
-                  label="代理镜像"
+                  label={t("代理镜像")}
                   value={proxyImage}
                   required
                   onValueChange={setProxyImage}
@@ -162,7 +166,7 @@ export function AddComputer({ onAdded }: { onAdded: () => Promise<void> }) {
               )}
               {network === "restricted" && (
                 <p className="detail-note">
-                  Docker 主机需要安装 Domos 出网防火墙规则。
+                  {t("Docker 主机需要安装 Domos 出网防火墙规则。")}
                 </p>
               )}
             </div>

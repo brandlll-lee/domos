@@ -3,6 +3,7 @@ import { Disclosure } from "@domos/ui/disclosure";
 import { PanelGroup } from "@domos/ui/panel";
 import { ChoicePicker } from "@domos/ui/picker";
 import { SettingRow } from "@domos/ui/setting-row";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useRef, useState } from "react";
 import { client } from "../../../client.ts";
 import { ProjectDirectory } from "../../computer/directory.tsx";
@@ -22,6 +23,7 @@ export function ComputerSettings({
   configuring: boolean;
   onConfigure: () => void;
 }) {
+  useLocale();
   const { status, busy, error, setup, refresh, assign, choices, directory } =
     computer;
   const settings = useSettings();
@@ -31,16 +33,16 @@ export function ComputerSettings({
   return (
     <section
       className="panel-page"
-      aria-label={configuring ? "Jev 辅助操作" : "工作目录与权限"}
+      aria-label={configuring ? t("Jev 辅助操作") : t("工作目录与权限")}
       aria-busy={busy || preparing}
     >
       {status?.authorized ? (
         <>
           {!configuring && (
-            <PanelGroup title="工作目录">
+            <PanelGroup title={t("工作目录")}>
               <SettingRow
-                title={directory ? "项目目录" : "个人目录"}
-                description={directory ?? "文件自动保存在此目录。"}
+                title={directory ? t("项目目录") : t("个人目录")}
+                description={directory ?? t("文件自动保存在此目录。")}
               >
                 {settings.admin && (
                   <ProjectDirectory botId={botId} onSaved={refresh} />
@@ -59,7 +61,7 @@ export function ComputerSettings({
       ) : settings.admin ? (
         <ComputerPermission botId={botId} onReady={refresh} />
       ) : (
-        <p>请让管理员授权文件与命令访问。</p>
+        <p>{t("请让管理员授权文件与命令访问。")}</p>
       )}
       {status?.error && (
         <p className="alert" role="alert">
@@ -72,14 +74,14 @@ export function ComputerSettings({
         </p>
       )}
       {settings.admin && !configuring && (
-        <PanelGroup title="执行环境">
-          <Disclosure label={status?.name ?? "选择环境"}>
+        <PanelGroup title={t("执行环境")}>
+          <Disclosure label={status?.name ?? t("选择环境")}>
             <SettingRow
-              title="运行位置"
-              description="更换环境不会搬迁文件或登录状态。"
+              title={t("运行位置")}
+              description={t("更换环境不会搬迁文件或登录状态。")}
             >
               <ChoicePicker
-                label="执行环境"
+                label={t("执行环境")}
                 value={status?.id ?? ""}
                 disabled={busy || preparing || status?.busy}
                 onValueChange={(id) => void assign(id)}
@@ -92,7 +94,10 @@ export function ComputerSettings({
               />
             </SettingRow>
             {setup?.canIsolate && (
-              <SettingRow title="隔离容器" description="准备独立的工作环境。">
+              <SettingRow
+                title={t("隔离容器")}
+                description={t("准备独立的工作环境。")}
+              >
                 <Button
                   variant="secondary"
                   size="small"
@@ -116,24 +121,27 @@ export function ComputerSettings({
                       setPrepareError(
                         cause instanceof Error
                           ? cause.message
-                          : "容器准备未确认。请重试。",
+                          : t("容器准备未确认。请重试。"),
                       );
                     } finally {
                       setPreparing(false);
                     }
                   }}
                 >
-                  准备隔离容器
+                  {t("准备隔离容器")}
                 </Button>
               </SettingRow>
             )}
-            <SettingRow title="电脑设置" description="管理此电脑的授权和环境。">
+            <SettingRow
+              title={t("电脑设置")}
+              description={t("管理此电脑的授权和环境。")}
+            >
               <Button
                 variant="ghost"
                 size="small"
                 onClick={() => settings.open("computers")}
               >
-                电脑设置
+                {t("电脑设置")}
               </Button>
             </SettingRow>
           </Disclosure>

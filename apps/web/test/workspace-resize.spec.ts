@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import { writeFile } from "node:fs/promises";
 import { expect } from "@playwright/test";
+import { chooseDetail } from "./fixtures/chat-ui.ts";
 import { test } from "./fixtures/service.ts";
 
 const it = test.extend({ trace: "off" });
@@ -240,14 +241,14 @@ test("contacts collapse during dragging and restore their width without losing c
   });
   await page.mouse.move(x + 176 - width, y);
   await expect(workspace).toHaveAttribute("data-sidebar-compact", "true");
-  await expect(handle).toHaveAttribute("aria-valuenow", "96");
+  await expect(handle).toHaveAttribute("aria-valuenow", "64");
   expect(
     await page.evaluate(() => localStorage.getItem("domos:layout:v1")),
   ).toBeNull();
   await page.mouse.move(x + 200 - width, y);
-  await expect(handle).toHaveAttribute("aria-valuenow", "96");
+  await expect(handle).toHaveAttribute("aria-valuenow", "64");
   await page.mouse.up();
-  await expect(sidebar).toHaveCSS("width", "96px");
+  await expect(sidebar).toHaveCSS("width", "64px");
   const snapFrames = await workspace.evaluate((root) => {
     root.removeAttribute("data-sampling");
     return JSON.parse(root.getAttribute("data-snap-frames") ?? "[]") as [
@@ -256,7 +257,7 @@ test("contacts collapse during dragging and restore their width without losing c
       number,
     ][];
   });
-  expect(snapFrames.every(([width]) => width <= 97 || width >= 207)).toBe(true);
+  expect(snapFrames.every(([width]) => width <= 65 || width >= 207)).toBe(true);
   expect(Math.max(...snapFrames.map(([, gap]) => gap))).toBeLessThanOrEqual(1);
   const stored = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("domos:layout:v1") ?? "{}"),
@@ -272,7 +273,7 @@ test("contacts collapse during dragging and restore their width without losing c
   await expect(
     sidebar.getByRole("button", { name: "用户菜单", exact: true }),
   ).toBeVisible();
-  expect((await sidebar.boundingBox())?.width).toBe(96);
+  expect((await sidebar.boundingBox())?.width).toBe(64);
   for (const theme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -288,9 +289,9 @@ test("contacts collapse during dragging and restore their width without losing c
     });
     const contactBox = await contact.boundingBox();
     if (!contactBox) throw new Error("Contact missing");
-    expect(contactBox.width).toBeCloseTo(54, 0);
+    expect(contactBox.width).toBeCloseTo(40, 0);
     expect(contactBox.height).toBeCloseTo(contactBox.width, 1);
-    expect(Math.abs(contactBox.x + contactBox.width / 2 - 48)).toBeLessThan(1);
+    expect(Math.abs(contactBox.x + contactBox.width / 2 - 32)).toBeLessThan(1);
     await expect(searchButton).toHaveCSS(
       "background-color",
       "rgba(0, 0, 0, 0)",
@@ -343,18 +344,18 @@ test("contacts collapse during dragging and restore their width without losing c
     sidebar.getByRole("button", { name: "搜索联系人和聊天记录", exact: true }),
   ).toBeFocused();
   await handle.press("Home");
-  await expect(handle).toHaveAttribute("aria-valuenow", "96");
-  await expect(sidebar).toHaveCSS("width", "96px");
+  await expect(handle).toHaveAttribute("aria-valuenow", "64");
+  await expect(sidebar).toHaveCSS("width", "64px");
   const rail = await handle.boundingBox();
   if (!rail) throw new Error("Compact resize handle missing");
   await page.mouse.move(rail.x + rail.width / 2, y);
   await page.mouse.down();
-  await page.mouse.move(rail.x + rail.width / 2 + 144, y, { steps: 5 });
+  await page.mouse.move(rail.x + rail.width / 2 + 176, y, { steps: 5 });
   await expect(handle).toHaveAttribute("aria-valuenow", "240");
   await page.mouse.up();
   await expect(sidebar).toHaveCSS("width", "240px");
   await handle.press("Home");
-  await expect(handle).toHaveAttribute("aria-valuenow", "96");
+  await expect(handle).toHaveAttribute("aria-valuenow", "64");
   await sidebar.evaluate((node) =>
     Promise.allSettled(
       node
@@ -368,17 +369,17 @@ test("contacts collapse during dragging and restore their width without losing c
   const moving = await handle.boundingBox();
   const currentWidth = (await sidebar.boundingBox())?.width;
   if (!moving || !currentWidth) throw new Error("Moving sidebar missing");
-  expect(currentWidth).toBe(96);
+  expect(currentWidth).toBe(64);
   await page.mouse.move(moving.x + moving.width / 2, y);
   await page.mouse.down();
   expect((await sidebar.boundingBox())?.width).toBeCloseTo(currentWidth, 0);
-  await page.mouse.move(moving.x + moving.width / 2 + 150, y);
+  await page.mouse.move(moving.x + moving.width / 2 + 182, y);
   await expect(handle).toHaveAttribute(
     "aria-valuenow",
-    String(Math.round(currentWidth + 150)),
+    String(Math.round(currentWidth + 182)),
   );
   expect((await sidebar.boundingBox())?.width).toBeCloseTo(
-    currentWidth + 150,
+    currentWidth + 182,
     0,
   );
   await page.mouse.up();
@@ -452,7 +453,7 @@ test("sidebar transitions retain visible avatars and continue from an interrupte
     await page.emulateMedia({ colorScheme: theme });
     await handle.press("Home");
     const middle = await sample();
-    expect(middle.left).toBeGreaterThan(97);
+    expect(middle.left).toBeGreaterThan(65);
     expect(middle.left).toBeLessThan(original.x);
     expect(middle.avatarVisible).toBe(true);
     await page.screenshot({
@@ -533,15 +534,15 @@ test("panels resize live, persist only on release, and retain drafts across layo
     .toBe(before + 40);
   await page.getByRole("button", { name: "Bot详情", exact: true }).click();
   const details = page.getByRole("complementary", { name: /的详情$/ });
-  await details.getByRole("button", { name: "编辑", exact: true }).click();
+  await chooseDetail(details, "身份");
   const name = page.getByRole("textbox", { name: "名字", exact: true });
   await name.fill("尚未保存的名字");
   await page.getByRole("button", { name: "Bot详情", exact: true }).click();
-  await page.getByRole("tab", { name: "Computer", exact: true }).click();
+  await page.getByRole("tab", { name: "电脑", exact: true }).click();
   await page.getByRole("button", { name: "电脑设置", exact: true }).click();
   await details.getByRole("button", { name: "返回", exact: true }).click();
   await details.getByRole("tab", { name: "Bot", exact: true }).click();
-  await details.getByRole("button", { name: "编辑", exact: true }).click();
+  await chooseDetail(details, "身份");
   await expect(name).toHaveValue("尚未保存的名字");
   const right = page.getByRole("separator", { name: "调整详情宽度" });
   const inspectorPanel = page.locator(
@@ -569,7 +570,7 @@ test("panels resize live, persist only on release, and retain drafts across layo
   await page.keyboard.press("Escape");
   await expect(input).toHaveText("保留消息草稿");
   await page.getByRole("button", { name: "Bot详情", exact: true }).click();
-  await details.getByRole("button", { name: "编辑", exact: true }).click();
+  await chooseDetail(details, "身份");
   await expect(name).toHaveValue("尚未保存的名字");
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1360, height: 900 });
@@ -603,7 +604,10 @@ test("resizing tolerates blocked preferences and pointer cancellation", async ({
   await page.mouse.move(box.x + box.width / 2, box.y + 100);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 180, box.y + 100);
-  await expect(handle).toHaveAttribute("aria-valuenow", "276");
+  await expect(handle).toHaveAttribute(
+    "aria-valuenow",
+    String(Number(min) + 180),
+  );
   await expect(page.locator(".workspace-content")).toHaveAttribute(
     "data-resizing",
     "true",

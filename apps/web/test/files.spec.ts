@@ -9,6 +9,7 @@ import type { AppRouter } from "../../api/src/router.ts";
 import {
   attachFiles,
   chooseAppearance,
+  chooseDetail,
   composerFiles,
   createBot,
   expectTextContrast,
@@ -276,10 +277,10 @@ test("files preview documents, search old history and return to the source", asy
     await reading.promise;
     await route.continue();
   });
-  await page
-    .locator("#bot-details")
-    .getByRole("button", { name: "文件与媒体", exact: true })
-    .click();
+  await chooseDetail(
+    page.locator('.workspace-panel[data-side="inspector"]'),
+    "文件与媒体",
+  );
   const loading = page.getByRole("status", {
     name: "正在读取文件",
     exact: true,

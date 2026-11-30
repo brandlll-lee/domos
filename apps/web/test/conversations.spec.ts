@@ -24,8 +24,10 @@ async function openConversations(page: Page) {
 }
 
 async function createConversation(page: Page) {
-  await page.getByRole("button", { name: "Domos", exact: true }).click();
-  await page.getByRole("menuitem", { name: "新建会话", exact: true }).click();
+  await page.locator(".bot-contact-heading").first().hover();
+  await page
+    .getByRole("button", { name: "为 Domos 新建会话", exact: true })
+    .click();
 }
 
 test("empty private conversations retain their creation time through navigation and restart", async ({
@@ -315,7 +317,7 @@ test("conversation marks keep their slot through failure, work, unread and compl
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "为 Domos 新建会话", exact: true }),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
   const titleInset = () => title.evaluate((el: HTMLElement) => el.offsetLeft);
   const left = await titleInset();
   await service.control({
@@ -341,7 +343,9 @@ test("conversation marks keep their slot through failure, work, unread and compl
     await page.getByRole("button", { name: "Domos", exact: true }).hover();
     const menu = page.getByRole("menu", { name: "Domos", exact: true });
     await expect(menu.getByRole("img", { name: /^失败/ })).toBeVisible();
+    await expect(menu).toBeFocused();
     await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
     await page.screenshot({
       path: info.outputPath(`conversation-marks-${appearance}.png`),
     });
@@ -406,7 +410,7 @@ test("conversation marks keep their slot through failure, work, unread and compl
   ).toBeVisible();
 });
 
-test("the sidebar highlights its Bot and current conversation and aligns their icon centers", async ({
+test("the sidebar selects one level and preserves nested conversation navigation", async ({
   service,
   page,
 }) => {
@@ -434,7 +438,9 @@ test("the sidebar highlights its Bot and current conversation and aligns their i
   const titles = list.locator(".conversation-row-title");
   await expect(titles).toHaveText(["周报", "活动方案", "原有计划"]);
   await expect(current).toHaveCount(1);
-  await expect(current).toHaveText("原有计划");
+  await expect(current).toContainText("原有计划");
+  await expect(parent).toHaveText("Domos");
+  await expect(current).toHaveCSS("font-size", "13px");
   await expect(current).toHaveCSS("min-height", "32px");
   await expect(current).toHaveCSS("height", "32px");
   await expect(current.locator(".conversation-status")).toHaveCSS(
@@ -444,8 +450,8 @@ test("the sidebar highlights its Bot and current conversation and aligns their i
   await expect(list).toHaveCSS("border-inline-start-width", "0px");
   const parentBox = await parent.boundingBox();
   const currentBox = await current.boundingBox();
-  expect(currentBox?.x).toBe(parentBox?.x);
-  expect(currentBox?.width).toBe(parentBox?.width);
+  expect(currentBox?.x).toBe((parentBox?.x ?? 0) + 16);
+  expect(currentBox?.width).toBe((parentBox?.width ?? 0) - 16);
   for (const theme of ["light", "dark"] as const) {
     await chooseAppearance(page, theme === "light" ? "浅色" : "深色");
     await parent.hover();
@@ -456,18 +462,21 @@ test("the sidebar highlights its Bot and current conversation and aligns their i
     const second = await list.locator(".conversation-row").nth(1).boundingBox();
     expect(
       headingBox && first && first.y - headingBox.y - headingBox.height,
-    ).toBe(8);
-    expect(first && second && second.y - first.y - first.height).toBe(4);
-    expect(
-      await heading.evaluate((row) => getComputedStyle(row).backgroundColor),
-    ).not.toBe("rgba(0, 0, 0, 0)");
+    ).toBe(4);
+    expect(first && second && second.y - first.y - first.height).toBe(2);
+    await page.mouse.move(800, 400);
+    await expect(heading).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     const avatarBox = await heading.locator(".bot-menu-trigger").boundingBox();
     const iconBox = await current.locator(".conversation-status").boundingBox();
     expect(
       avatarBox &&
         iconBox &&
         Math.abs(
-          avatarBox.x + avatarBox.width / 2 - iconBox.x - iconBox.width / 2,
+          avatarBox.x +
+            avatarBox.width / 2 +
+            16 -
+            iconBox.x -
+            iconBox.width / 2,
         ),
     ).toBeLessThan(0.5);
     const selected = await current.evaluate(
@@ -475,6 +484,10 @@ test("the sidebar highlights its Bot and current conversation and aligns their i
     );
     expect(selected).not.toBe("rgba(0, 0, 0, 0)");
     await parent.focus();
+    await page.keyboard.press("Tab");
+    await expect(
+      sidebar.getByRole("button", { name: "为 Domos 新建会话", exact: true }),
+    ).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(arrow).toBeFocused();
     await expect(arrow).toHaveAttribute("aria-expanded", "true");
@@ -488,7 +501,7 @@ test("the sidebar highlights its Bot and current conversation and aligns their i
     await expect(page).toHaveURL(/#bot\/1\/1$/);
     await page.keyboard.press("ArrowRight");
     await expect(arrow.locator("svg")).toHaveCSS("rotate", "none");
-    await expect(current).toHaveText("原有计划");
+    await expect(current).toContainText("原有计划");
   }
   await list.getByRole("button", { name: "展开其余 2 条" }).press("Enter");
   await expect(titles).toHaveText([
@@ -502,12 +515,169 @@ test("the sidebar highlights its Bot and current conversation and aligns their i
   await expect(titles).toHaveText(["周报", "活动方案", "原有计划"]);
   await list.getByRole("button", { name: "展开其余 2 条" }).press("Enter");
   await list.getByRole("link", { name: /^访谈纪要/ }).press("Enter");
-  await expect(parent).toContainText("访谈纪要");
+  await expect(parent).toHaveText("Domos");
   await expect(titles).toHaveText(["周报", "活动方案", "访谈纪要"]);
   await expect(current).toHaveCount(1);
   await expect(current).toContainText("访谈纪要");
   await parent.press("Enter");
   await expect(current).toContainText("访谈纪要");
+});
+
+test("sidebar actions preserve title position and reuse conversation management", async ({
+  service,
+  page,
+}, info) => {
+  await service.control({
+    sessionId: 1,
+    records: [
+      {
+        id: "old-result",
+        role: "assistant",
+        stopped: false,
+        timestamp: new Date(2026, 10, 23, 9, 0).getTime(),
+        content: [
+          { type: "text", key: "old-result:text", text: "已保存的资料" },
+        ],
+      },
+    ],
+  });
+  await page.goto(service.url);
+  const sidebar = page.locator(".sidebar");
+  const original = sidebar.locator(
+    '.conversation-item:has(a[href="#bot/1/1"])',
+  );
+  const date = original.locator("time");
+  await expect(date).toHaveText("11/23");
+  await expect(date).toHaveAttribute("title", /2026\/11\/23/);
+  const title = original.locator(".conversation-row-title");
+  const before = await title.boundingBox();
+  await original.hover();
+  const actions = original.getByRole("button", { name: /的操作$/ });
+  await expect(actions).toHaveCSS("opacity", "1");
+  await expect(date).toHaveCSS("opacity", "0");
+  expect(await title.boundingBox()).toEqual(before);
+  await sidebar.locator(".bot-contact-heading").hover();
+  await page
+    .getByRole("button", { name: "为 Domos 新建会话", exact: true })
+    .click();
+  await expect(page).toHaveURL(/#bot\/1\/\d+$/);
+  await expect(page).not.toHaveURL(/#bot\/1\/1$/);
+  await original.hover();
+  await actions.click();
+  await page.getByRole("menuitem", { name: "重命名", exact: true }).click();
+  await page.getByLabel("名称", { exact: true }).fill("归档资料");
+  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await page.getByRole("button", { name: "关闭弹窗", exact: true }).click();
+  await expect(title).toHaveText("归档资料");
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await original.hover();
+    await page.screenshot({
+      path: info.outputPath(`sidebar-${theme}.png`),
+      animations: "disabled",
+    });
+  }
+  await original
+    .getByRole("button", { name: "归档资料的操作", exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: "归档", exact: true }).click();
+  await expect(original).toHaveCount(0);
+});
+
+test("sidebar holds pointed rows while status changes and retains folded attention", async ({
+  service,
+  page,
+}) => {
+  const client = createORPCClient<RouterClient<AppRouter>>(
+    new RPCLink({ url: `${service.url}/rpc` }),
+  );
+  await client.conversations.create({
+    botId: 1,
+    source: 1,
+    requestId: crypto.randomUUID(),
+  });
+  await page.goto(service.url);
+  const list = page.getByRole("navigation", {
+    name: "Domos的会话列表",
+    exact: true,
+  });
+  const rows = list.locator(".conversation-row");
+  await expect(rows).toHaveCount(2);
+  const before = await rows.evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute("href")),
+  );
+  await rows.first().hover();
+  await service.control({
+    sessionId: 1,
+    records: [],
+    run: {
+      turnId: "sidebar-failure",
+      provider: "pi",
+      model: null,
+      startedAt: Date.now(),
+      endedAt: Date.now(),
+      status: "failed",
+    },
+  });
+  await expect(list.locator('[data-status="failed"]')).toBeVisible();
+  expect(
+    await rows.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("href")),
+    ),
+  ).toEqual(before);
+  await page.mouse.move(800, 400);
+  await expect(rows.first()).toHaveAttribute("href", "#bot/1/1");
+  await page.getByRole("button", { name: "Domos的会话", exact: true }).click();
+  await expect(list).toBeHidden();
+  await expect(
+    page.locator('.bot-contact-actions [data-status="failed"]'),
+  ).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page
+    .getByRole("button", { name: "Domos的会话", exact: true })
+    .press("ArrowRight");
+  await expect(list).toBeVisible();
+  await expect(page.locator(".conversation-panel")).toHaveCSS(
+    "transition-duration",
+    "0s",
+  );
+});
+
+test("sidebar prefetch waits for pointer intent and cancels a passing hover", async ({
+  service,
+  page,
+}) => {
+  const client = createORPCClient<RouterClient<AppRouter>>(
+    new RPCLink({ url: `${service.url}/rpc` }),
+  );
+  const second = await client.conversations.create({
+    botId: 1,
+    source: 1,
+    requestId: crypto.randomUUID(),
+  });
+  await page.goto(service.url);
+  const row = page.locator(`.conversation-row[href="#bot/1/${second.id}"]`);
+  await expect(row).toBeVisible();
+  const reads: number[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/rpc/get")
+      reads.push(request.postDataJSON()?.json?.botId);
+  });
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
+  await row.hover();
+  await page.clock.runFor(100);
+  await page.mouse.move(800, 400);
+  await page.clock.runFor(200);
+  expect(reads).not.toContain(second.id);
+  await row.hover();
+  await page.clock.runFor(149);
+  expect(reads).not.toContain(second.id);
+  await page.clock.runFor(1);
+  await expect.poll(() => reads).toContain(second.id);
+  await page.clock.runFor(300);
+  expect(reads.filter((id) => id === second.id)).toHaveLength(1);
 });
 
 test("conversation palette fits its rows and keeps management and keyboard actions separate", async ({
@@ -854,6 +1024,12 @@ test.describe("touch navigation", () => {
       exact: true,
     });
     await expect(menu).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "为 Domos 新建会话", exact: true }),
+    ).toHaveCSS("opacity", "1");
+    await expect(
+      page.locator(".conversation-item .conversation-actions").first(),
+    ).toHaveCSS("opacity", "1");
     await menu.tap();
     const popup = page.getByRole("menu", { name: "Domos", exact: true });
     await expect(popup).toBeVisible();

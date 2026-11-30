@@ -4,6 +4,7 @@ import { Loading } from "@domos/ui/loading";
 import { InlineNotice } from "@domos/ui/message";
 import { PanelCard } from "@domos/ui/panel";
 import { SettingRow } from "@domos/ui/setting-row";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { type ComponentProps, useLayoutEffect, useRef } from "react";
 import { ConnectionEditor } from "./connection-editor.tsx";
 import { ConnectionSurface } from "./connection-page.tsx";
@@ -24,6 +25,7 @@ export function ConnectionSetup({
   error?: string;
   finalFocus?: () => HTMLElement | null;
 }) {
+  useLocale();
   const viewport = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (open)
@@ -43,7 +45,7 @@ export function ConnectionSetup({
       viewportRef={viewport}
       finalFocus={finalFocus}
       className="connection-setup-dialog"
-      title={editor.form.editing ? "编辑连接" : "添加 MCP"}
+      title={editor.form.editing ? t("编辑连接") : t("添加 MCP")}
       headerActions={
         editor.step === "confirm" && !editor.form.editing ? (
           <Button
@@ -52,14 +54,14 @@ export function ConnectionSetup({
             disabled={editor.busy}
             onClick={onImport}
           >
-            导入配置
+            {t("导入配置")}
           </Button>
         ) : undefined
       }
       footer={
         <div className="dialog-actions">
           <Button variant="ghost" disabled={editor.busy} onClick={onBack}>
-            取消
+            {t("取消")}
           </Button>
           {editor.step === "import" ? (
             <Button
@@ -68,7 +70,7 @@ export function ConnectionSetup({
               disabled={!editor.form.paste.trim()}
               onClick={onContinue}
             >
-              继续
+              {t("继续")}
             </Button>
           ) : (
             <Button
@@ -77,7 +79,7 @@ export function ConnectionSetup({
               form="connection-editor"
               pending={editor.busy}
             >
-              保存并测试
+              {t("保存并测试")}
             </Button>
           )}
         </div>
@@ -112,32 +114,33 @@ export function NativeConnectionSettings({
   error?: string;
   onRefresh?: () => void;
 }) {
+  useLocale();
   return (
     <ConnectionSurface
-      title="原生连接设置"
-      path="原生连接设置"
+      title={t("原生连接设置")}
+      path={t("原生连接设置")}
       onBack={onBack}
-      backLabel="连接中心"
+      backLabel={t("连接中心")}
     >
       {error && (
         <div role="alert" className="connection-read-notice">
           <InlineNotice>{error}</InlineNotice>
           <Button variant="ghost" size="small" onClick={onRefresh}>
-            重新读取
+            {t("重新读取")}
           </Button>
         </div>
       )}
-      {loading && <Loading label="正在读取原生连接" />}
+      {loading && <Loading label={t("正在读取原生连接")} />}
       <section className="connection-section connection-setup">
         <div className="connection-section-heading">
-          <h2>沿用原生连接</h2>
-          <p>在伙伴的下一轮工作中使用。配置仍由原生 Harness 管理。</p>
+          <h2>{t("沿用原生连接")}</h2>
+          <p>{t("在伙伴的下一轮工作中使用。配置仍由原生 Harness 管理。")}</p>
         </div>
         <PanelCard>
           {items.map((item) => (
             <SettingRow key={item.botId} title={item.name}>
               <Switch
-                label={`${item.name}沿用原生连接`}
+                label={t("{0}沿用原生连接", [item.name])}
                 checked={item.enabled}
                 disabled={busy}
                 onCheckedChange={(checked) => onChange(item.botId, checked)}

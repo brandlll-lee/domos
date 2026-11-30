@@ -8,6 +8,7 @@ import { ModelSelector } from "@domos/ui/model-selector";
 import { ChoicePicker, SearchPicker } from "@domos/ui/picker";
 import { SettingRow } from "@domos/ui/setting-row";
 import { StartupPages } from "@domos/ui/startup";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useEffect, useState } from "react";
 import { client } from "../../client.ts";
 import { useErrorNotice } from "../notices.tsx";
@@ -39,6 +40,7 @@ export function ModelSetting({
   disabled?: boolean;
   onBusyChange?: (busy: boolean) => void;
 }) {
+  useLocale();
   const settings = useSettings();
   const visibility = useVisibility(connected);
   const {
@@ -113,7 +115,7 @@ export function ModelSetting({
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "操作未完成。");
+      setError(e instanceof Error ? e.message : t("操作未完成。"));
     } finally {
       setBusyAction("");
     }
@@ -130,7 +132,7 @@ export function ModelSetting({
           throw new Error();
         selected = { ...config, args: parsed };
       } catch {
-        throw new Error("启动参数必须是 JSON 字符串数组。");
+        throw new Error(t("启动参数必须是 JSON 字符串数组。"));
       }
     }
     setConfig(selected);
@@ -237,35 +239,35 @@ export function ModelSetting({
           disabled={busy || login?.state === "waiting"}
           onClick={() => setConfiguring(false)}
         >
-          返回模型
+          {t("返回模型")}
         </Button>
       )}
       {(config.provider === "acp" ||
         connection?.version ||
         connection?.path) && (
         <Disclosure
-          label="高级配置"
+          label={t("高级配置")}
           open={config.provider === "acp" && !connectionOnly ? true : undefined}
         >
           {config.provider === "acp" && (
             <>
               {field({
-                label: "程序路径",
+                label: t("程序路径"),
                 value: config.command ?? "",
                 onValueChange: (command) => setConfig({ ...config, command }),
               })}
               {field({
-                label: "启动参数",
+                label: t("启动参数"),
                 value: args,
                 onValueChange: setArgs,
               })}
             </>
           )}
           {connection?.version && (
-            <SettingRow title="版本">{connection.version}</SettingRow>
+            <SettingRow title={t("版本")}>{connection.version}</SettingRow>
           )}
           {connection?.path && (
-            <SettingRow title="程序路径">
+            <SettingRow title={t("程序路径")}>
               <span className="detail-note">{connection.path}</span>
             </SettingRow>
           )}
@@ -274,10 +276,10 @@ export function ModelSetting({
       {config.provider === "opencode" && (
         <>
           <SearchPicker
-            label="模型提供方"
-            placeholder="选择提供方"
-            searchLabel="搜索提供方"
-            emptyLabel="没有匹配的提供方"
+            label={t("模型提供方")}
+            placeholder={t("选择提供方")}
+            searchLabel={t("搜索提供方")}
+            emptyLabel={t("没有匹配的提供方")}
             value={account}
             onValueChange={(value) => {
               setAccount(value);
@@ -291,7 +293,7 @@ export function ModelSetting({
             disabled={locked || login?.state === "waiting"}
           />
           {field({
-            label: "登录方式",
+            label: t("登录方式"),
             value: method,
             onValueChange: setMethod,
             items: methods.map((method, index) => ({
@@ -329,17 +331,17 @@ export function ModelSetting({
           (connection?.ready &&
             !connection.models.length &&
             connection.authenticated)) &&
-          action("检查连接", () => inspect())}
+          action(t("检查连接"), () => inspect())}
         {settings.admin && config.provider !== "acp" && (
           <>
             {nativeProvider?.installable &&
               (!setupProvider || (connection && !connection.ready)) &&
               action(
                 setupProvider
-                  ? "下载并继续"
+                  ? t("下载并继续")
                   : connection?.ready
-                    ? "下载独立版本"
-                    : "下载",
+                    ? t("下载独立版本")
+                    : t("下载"),
                 async () => {
                   const installed = await client.engines.install({
                     botId,
@@ -354,7 +356,7 @@ export function ModelSetting({
               (!setupProvider ||
                 (connection?.ready && !connection.authenticated)) &&
               action(
-                "登录",
+                t("登录"),
                 async () =>
                   setLogin(
                     await client.engines.login({
@@ -376,18 +378,18 @@ export function ModelSetting({
         {!connectionOnly &&
           connection?.authenticated &&
           !connection.models.length &&
-          action("使用默认模型", () => save({ ...config, model: null }))}
+          action(t("使用默认模型"), () => save({ ...config, model: null }))}
       </div>
       {login && (
         <div className="detail-stack">
           {login.state !== "waiting" && (
             <p role="status">
-              {login.state === "done" ? "已登录" : "登录未完成"}
+              {login.state === "done" ? t("已登录") : t("登录未完成")}
             </p>
           )}
           {login.url && (
             <a href={login.url} target="_blank" rel="noreferrer">
-              打开登录页面
+              {t("打开登录页面")}
             </a>
           )}
           {login.code && <code>{login.code}</code>}
@@ -408,12 +410,14 @@ export function ModelSetting({
             })}
           <div className="dialog-actions">
             {login.prompt &&
-              action("继续", () => client.engines.answerLogin({ botId, code }))}
-            {action("检查登录", async () => {
+              action(t("继续"), () =>
+                client.engines.answerLogin({ botId, code }),
+              )}
+            {action(t("检查登录"), async () => {
               setLogin(await client.engines.loginState({ botId }));
               await inspect();
             })}
-            {action("取消", async () => {
+            {action(t("取消"), async () => {
               await client.engines.cancelLogin({ botId });
               setLogin(null);
             })}
@@ -432,7 +436,7 @@ export function ModelSetting({
     const provider = {
       id: config.provider,
       name: nativeProvider?.name ?? config.provider,
-      status: connection?.message ?? "正在检查连接…",
+      status: connection?.message ?? t("正在检查连接…"),
     };
     return (
       <StartupPages
@@ -440,7 +444,7 @@ export function ModelSetting({
         computer={onboarding.computer}
         bot={onboarding.bot}
         provider={provider}
-        status={login?.state === "waiting" ? "等待登录…" : provider.status}
+        status={login?.state === "waiting" ? t("等待登录…") : provider.status}
         error={error || saveError}
         busy={Boolean(
           busy || saving || profile?.busy || login?.state === "waiting",
@@ -449,7 +453,7 @@ export function ModelSetting({
           models.length
             ? models.map((model) => ({ value: model.id, label: model.name }))
             : available
-              ? [{ value: "", label: "原生默认模型" }]
+              ? [{ value: "", label: t("原生默认模型") }]
               : []
         }
         model={config.model ?? ""}
@@ -466,9 +470,9 @@ export function ModelSetting({
         onAction={(action) => {
           if (action === "back") onboarding.onBack();
           if (action === "defer") onboarding.onDefer();
-          if (action === "check") void run("检查登录", inspect);
+          if (action === "check") void run(t("检查登录"), inspect);
           if (action === "connect")
-            void run("打开登录", async () =>
+            void run(t("打开登录"), async () =>
               setLogin(
                 await client.engines.login({
                   botId,
@@ -483,7 +487,7 @@ export function ModelSetting({
               ),
             );
           if (action === "save-model")
-            void run("保存模型", async () => {
+            void run(t("保存模型"), async () => {
               await save(config);
               await store.flush();
               await onboarding.onReady();
@@ -506,14 +510,14 @@ export function ModelSetting({
             {providers.find((item) => item.id === config.provider)?.name}
           </div>
         )}
-        {!connection && !error && <Loading label="正在检查连接" inline />}
-        {login?.state === "waiting" && <p role="status">等待登录…</p>}
+        {!connection && !error && <Loading label={t("正在检查连接")} inline />}
+        {login?.state === "waiting" && <p role="status">{t("等待登录…")}</p>}
         {!connectionOnly && models.length > 0 && (
           <SearchPicker
-            label="模型"
-            searchLabel="搜索模型"
-            placeholder="选择模型"
-            emptyLabel="没有可用模型"
+            label={t("模型")}
+            searchLabel={t("搜索模型")}
+            placeholder={t("选择模型")}
+            emptyLabel={t("没有可用模型")}
             value={config.model ?? ""}
             items={models.map((model) => ({
               value: model.id,
@@ -529,16 +533,16 @@ export function ModelSetting({
         connection?.authenticated &&
         models.length > 0 &&
         !login ? (
-          <Disclosure label="连接设置">{configuration}</Disclosure>
+          <Disclosure label={t("连接设置")}>{configuration}</Disclosure>
         ) : (
           configuration
         )}
-        {saving && <Loading label="正在保存模型" inline />}
+        {saving && <Loading label={t("正在保存模型")} inline />}
       </div>
     );
   }
   return (
-    <SettingRow title="运行模型">
+    <SettingRow title={t("运行模型")}>
       <ModelSelector
         open={open}
         onOpenChange={setOpen}
@@ -568,7 +572,7 @@ export function ModelSetting({
             .find((item) => item.id === selected?.provider)
             ?.models.find((item) => item.id === selected?.model)?.name ??
           selected?.model ??
-          "选择连接和模型"
+          t("选择连接和模型")
         }
         loading={!profile}
         disabled={Boolean(disabled)}
@@ -582,7 +586,7 @@ export function ModelSetting({
         onConfigure={settings.admin ? () => setConfiguring(true) : undefined}
         notice={
           busy ? (
-            <Loading label="正在保存" inline />
+            <Loading label={t("正在保存")} inline />
           ) : settings.admin ? (
             <Button
               variant="ghost"
@@ -590,10 +594,10 @@ export function ModelSetting({
               disabled={locked}
               onClick={() => setConfiguring(true)}
             >
-              配置连接
+              {t("配置连接")}
             </Button>
           ) : (
-            <p className="detail-note">账号和程序由管理员配置。</p>
+            <p className="detail-note">{t("账号和程序由管理员配置。")}</p>
           )
         }
         configuration={configuring ? configuration : undefined}

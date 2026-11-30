@@ -1,5 +1,6 @@
 import { Disclosure } from "@domos/ui/disclosure";
 import { StatusDot } from "@domos/ui/status-dot";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { BookOpenIcon } from "@phosphor-icons/react/dist/csr/BookOpen";
 import { CodeIcon } from "@phosphor-icons/react/dist/csr/Code";
 import { PlugIcon } from "@phosphor-icons/react/dist/csr/Plug";
@@ -33,8 +34,8 @@ export function nativeSummaries(
         statusLabel: nativeMcpStatus(item),
         scope:
           catalog.scope === "session"
-            ? "原生会话目录"
-            : "工作目录配置；不代表当前会话已挂载",
+            ? t("原生会话目录")
+            : t("工作目录配置；不代表当前会话已挂载"),
         origin: item.source,
         observedAt: catalog.observedAt,
         tools: item.tools,
@@ -53,10 +54,15 @@ export function nativeSummaries(
       id: `native:${name}`,
       name,
       kind: "native",
-      description: `${[...new Set(sources.map((source) => source.providerLabel))].join("、")} · ${sources.length} 个来源 · 只读`,
+      description: t("{0} · {1} 个来源 · 只读", [
+        [...new Set(sources.map((source) => source.providerLabel))].join("、"),
+        sources.length,
+      ]),
       membersLabel: sources.map((source) => source.bot.name).join("、"),
       status: same ? (first?.status ?? "unknown") : "mixed",
-      statusLabel: same ? (first?.statusLabel ?? "连接状态未知") : "状态不一",
+      statusLabel: same
+        ? (first?.statusLabel ?? t("连接状态未知"))
+        : t("状态不一"),
       sources,
       grants: [],
     };
@@ -80,6 +86,7 @@ export function ConnectionIcon({
   name: string;
   icon?: string;
 }) {
+  useLocale();
   if (name.toLowerCase() === "supabase")
     return (
       <img
@@ -100,6 +107,7 @@ export function ConnectionStatus({
   status: string;
   label: string;
 }) {
+  useLocale();
   return (
     <StatusDot
       inline
@@ -125,13 +133,19 @@ export function ConnectionStatus({
 }
 
 export function ConnectionTools({ tools }: { tools?: Native["tools"] | null }) {
+  useLocale();
   return (
-    <section className="connection-tools" aria-label="工具目录">
-      {tools && tools.length > 0 && <h3>工具 · {tools.length}</h3>}
+    <section className="connection-tools" aria-label={t("工具目录")}>
+      {tools && tools.length > 0 && (
+        <h3>
+          {t("工具 · ")}
+          {tools.length}
+        </h3>
+      )}
       {tools === undefined || tools === null ? (
-        <p className="apps-muted">未提供工具目录</p>
+        <p className="apps-muted">{t("未提供工具目录")}</p>
       ) : tools.length === 0 ? (
-        <p className="apps-muted">工具目录为空</p>
+        <p className="apps-muted">{t("工具目录为空")}</p>
       ) : (
         tools.map((tool) => (
           <Disclosure key={tool.name} label={tool.name}>
@@ -139,7 +153,7 @@ export function ConnectionTools({ tools }: { tools?: Native["tools"] | null }) {
             {tool.inputSchema ? (
               <pre>{JSON.stringify(tool.inputSchema, null, 2)}</pre>
             ) : (
-              <p className="apps-muted">未提供参数说明</p>
+              <p className="apps-muted">{t("未提供参数说明")}</p>
             )}
           </Disclosure>
         ))

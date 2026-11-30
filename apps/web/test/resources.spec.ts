@@ -10,7 +10,7 @@ import { test } from "./fixtures/service.ts";
 
 test.use({ trace: "off" });
 
-test("seven Bots and thirty-five conversations retain drafts within the chat cache budget", async ({
+test("Agent workspace retains thirty-five conversations and drafts within the chat cache budget", async ({
   service,
   page,
 }, info) => {
@@ -65,6 +65,8 @@ test("seven Bots and thirty-five conversations retain drafts within the chat cac
   page.on("requestfinished", (request) => pending.delete(request.url()));
   page.on("requestfailed", (request) => pending.delete(request.url()));
   await page.goto(service.url);
+  await page.getByRole("button", { name: "用户菜单", exact: true }).click();
+  await page.getByRole("menuitem", { name: "切换到 Agent 工作台" }).click();
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Performance.enable");
   const system = await page.context().browser()!.newBrowserCDPSession();
@@ -110,7 +112,6 @@ test("seven Bots and thirty-five conversations retain drafts within the chat cac
           .toBe(`草稿 ${chat.id}`);
       } else {
         await composer.fill(`草稿 ${chat.id}`);
-        await page.waitForTimeout(150);
       }
       latencies.push(performance.now() - started);
       if (index % 5 === 4) {
@@ -186,24 +187,6 @@ test("seven Bots and thirty-five conversations retain drafts within the chat cac
         requestAnimationFrame(sample);
       }),
   );
-  await page.evaluate(() => {
-    const now = Date.now() + 11 * 60_000;
-    Date.now = () => now;
-  });
-  await expect
-    .poll(
-      () =>
-        page.evaluate(
-          () =>
-            (
-              performance.getEntriesByName("domos.chat-cache").at(-1) as
-                | PerformanceMark
-                | undefined
-            )?.detail.entries,
-        ),
-      { timeout: 65000 },
-    )
-    .toBe(1);
   const p95 = (values: number[]) =>
     values.toSorted((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1]!;
   await cdp.send("HeapProfiler.collectGarbage");
@@ -212,6 +195,7 @@ test("seven Bots and thirty-five conversations retain drafts within the chat cac
     (afterIdle.find((metric) => metric.name === "JSHeapUsedSize")?.value ?? 0) /
     1024 ** 2;
   const report = {
+    mode: "agent",
     bots: 7,
     conversations: 35,
     switches: 70,

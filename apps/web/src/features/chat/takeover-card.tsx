@@ -1,6 +1,7 @@
 import type { ChatMessage } from "@domos/agent/messages";
 import { Button } from "@domos/ui/controls";
 import { Disclosure } from "@domos/ui/disclosure";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { MonitorIcon } from "@phosphor-icons/react/dist/csr/Monitor";
 import { client } from "../../client.ts";
 import { useWorkAction } from "../bots/details/use-bot-work.ts";
@@ -14,21 +15,23 @@ export function TakeoverCard({
   botId: number;
   message: ChatMessage;
 }) {
+  useLocale();
   const action = useWorkAction();
   const request = message.takeover;
   if (!request) return null;
   const controlling = request.state === "controlling";
   const waiting = request.state === "waiting" || controlling;
-  const title = request.service === "browser" ? "完成网页验证" : "接管电脑";
+  const title =
+    request.service === "browser" ? t("完成网页验证") : t("接管电脑");
   const status = controlling
-    ? "控制中"
+    ? t("控制中")
     : waiting
-      ? "需要操作"
+      ? t("需要操作")
       : request.state === "done"
-        ? "已归还"
+        ? t("已归还")
         : request.state === "cancelled"
-          ? "已取消"
-          : "已失效";
+          ? t("已取消")
+          : t("已失效");
   const open = () =>
     window.dispatchEvent(
       new CustomEvent("domos:takeover-open", {
@@ -50,13 +53,13 @@ export function TakeoverCard({
           finish: (ok: boolean) =>
             ok
               ? resolve()
-              : reject(new Error("操作尚未确认。请检查接管画面。")),
+              : reject(new Error(t("操作尚未确认。请检查接管画面。"))),
         };
         window.dispatchEvent(
           new CustomEvent("domos:takeover-complete", { detail }),
         );
         if (!detail.handled)
-          reject(new Error("请先点击接管，完成后再继续任务。"));
+          reject(new Error(t("请先点击接管，完成后再继续任务。")));
       });
     });
   const heading = (
@@ -76,7 +79,7 @@ export function TakeoverCard({
             <span className="takeover-preview-bar">
               <span>
                 <MonitorIcon aria-hidden />
-                画面预览
+                {t("画面预览")}
               </span>
               {request.url && (
                 <span title={request.url}>{new URL(request.url).hostname}</span>
@@ -97,8 +100,8 @@ export function TakeoverCard({
                   className="takeover-preview"
                   aria-label={
                     request.service === "browser"
-                      ? "打开浏览器接管画面"
-                      : "打开电脑接管画面"
+                      ? t("打开浏览器接管画面")
+                      : t("打开电脑接管画面")
                   }
                   disabled={action.busy}
                   onClick={open}
@@ -119,7 +122,7 @@ export function TakeoverCard({
     </MessageDetail>
   );
   return (
-    <section className="takeover-card" aria-label="接管请求">
+    <section className="takeover-card" aria-label={t("接管请求")}>
       {waiting ? (
         <>
           <header>{heading}</header>
@@ -131,11 +134,11 @@ export function TakeoverCard({
                 pending={action.busy}
                 onClick={() => void answer(true)}
               >
-                完成并继续
+                {t("完成并继续")}
               </Button>
             ) : (
               <Button size="small" disabled={action.busy} onClick={open}>
-                接管
+                {t("接管")}
               </Button>
             )}
             <Button
@@ -144,7 +147,7 @@ export function TakeoverCard({
               disabled={action.busy}
               onClick={() => void answer(false)}
             >
-              取消
+              {t("取消")}
             </Button>
           </div>
           {action.error && <p role="alert">{action.error}</p>}

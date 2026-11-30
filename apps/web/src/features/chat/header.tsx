@@ -1,6 +1,7 @@
 import type { Bot } from "@domos/agent/bots";
 import { EngineMark } from "@domos/ui/avatar";
 import { Button } from "@domos/ui/controls";
+import { t, useLocale } from "@domos/ui/use-locale";
 import type { WorkActivity } from "./activity-state.ts";
 import { TeamAvatar } from "./bot-reference.tsx";
 import { IdentityAvatar } from "./identity-avatar.tsx";
@@ -26,6 +27,7 @@ export function ChatHeader({
   provider?: string;
   onDetails: () => void;
 }) {
+  useLocale();
   const active = busy ? activity : [];
   const current =
     active.find((item) => item.attention) ??
@@ -42,10 +44,13 @@ export function ChatHeader({
     current?.author?.name ??
     members?.find((member) => member.id === current?.botId)?.name;
   const label = stopping
-    ? "正在停止"
+    ? t("正在停止")
     : members && actors.size > 1
-      ? `${actors.size} 位成员${current?.working ? "正在工作" : "等待处理"}`
-      : `${members && name ? `${name} ` : ""}${current?.label ?? "正在工作"}`;
+      ? t("{0} 位成员{1}", [
+          actors.size,
+          current?.working ? t("正在工作") : t("等待处理"),
+        ])
+      : `${members && name ? `${name} ` : ""}${current?.label ?? t("正在工作")}`;
   return (
     <header className="chat-header">
       <div className="chat-header-fade" aria-hidden="true" />
@@ -55,7 +60,7 @@ export function ChatHeader({
         size="small"
         className="chat-identity"
         data-active={busy || undefined}
-        aria-label={members ? "团队详情" : "Bot详情"}
+        aria-label={members ? t("团队详情") : t("Bot详情")}
         aria-expanded={detailsOpen}
         aria-controls={detailsOpen ? "bot-details" : undefined}
         onClick={onDetails}

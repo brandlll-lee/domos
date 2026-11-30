@@ -72,3 +72,42 @@ test("computer changes abort prefetch and reject late writes", () => {
   expect(old.controller.signal.aborted).toBe(true);
   expect(next.snapshot().view).toBeNull();
 });
+
+test("streaming cache estimates retain the full size of history and outgoing messages", () => {
+  const store = chatState(1);
+  const leave = store.subscribe(() => {});
+  const history = view(1, 3, '内容 "quoted" \\ escaped\n');
+  const current = view(1, 2);
+  const message = current.messages[0];
+  if (!message) throw new Error("Fixture message missing");
+  store.update({
+    view: current,
+    history,
+    outgoing: [{ kind: "message", id: "pending", message }],
+  });
+  for (let i = 0; i < 3; i++) {
+    store.update({
+      view: {
+        ...current,
+        draft: {
+          ...message,
+          pending: true,
+          content: [
+            { type: "text", key: "live", text: "新内容".repeat(i + 1) },
+          ],
+        },
+      },
+    });
+    expect(chatCacheUsage().estimatedBytes).toBe(
+      JSON.stringify(store.snapshot()).length * 2,
+    );
+    expect(chatCacheUsage().protectedBytes).toBe(
+      chatCacheUsage().estimatedBytes,
+    );
+  }
+  store.update({ view: null, history: undefined, outgoing: [] });
+  expect(chatCacheUsage().estimatedBytes).toBe(
+    JSON.stringify(store.snapshot()).length * 2,
+  );
+  leave();
+});

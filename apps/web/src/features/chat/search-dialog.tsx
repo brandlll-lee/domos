@@ -4,6 +4,7 @@ import { BotAvatar } from "@domos/ui/avatar";
 import { Button } from "@domos/ui/controls";
 import { Loading } from "@domos/ui/loading";
 import { InlineNotice } from "@domos/ui/message";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowElbowDownLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowElbowDownLeft";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { selectBot } from "../bots/use-bots.ts";
@@ -34,6 +35,7 @@ export function SearchDialog({
   search: ReturnType<typeof useHistorySearch>;
   onNavigate: () => void;
 }) {
+  useLocale();
   const [tab, setTab] = useState("all");
   const viewport = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -42,7 +44,7 @@ export function SearchDialog({
   const messages = tab !== "contacts" && Boolean(query);
   const groups = [
     {
-      name: "Bot 与团队",
+      name: t("Bot 与团队"),
       items: contacts
         ? [
             ...bots
@@ -69,7 +71,7 @@ export function SearchDialog({
               .map((team) => ({
                 id: `team-${team.id}`,
                 name: team.name,
-                preview: team.purpose || `${team.members.length} 位 Bot`,
+                preview: team.purpose || t("{0} 位 Bot", [team.members.length]),
                 timestamp: undefined,
                 avatar: (
                   <TeamAvatar
@@ -85,7 +87,7 @@ export function SearchDialog({
         : [],
     },
     {
-      name: "最近会话",
+      name: t("最近会话"),
       items:
         tab === "all" && !query
           ? bots
@@ -107,7 +109,7 @@ export function SearchDialog({
           : [],
     },
     {
-      name: "聊天记录",
+      name: t("聊天记录"),
       items: messages
         ? search.items.map((item) => ({
             id: `message-${item.sequence}`,
@@ -161,7 +163,7 @@ export function SearchDialog({
 
   return (
     <ChatCommandDialog
-      title={<span className="sr-only">搜索</span>}
+      title={<span className="sr-only">{t("搜索")}</span>}
       className="chat-search-dialog"
       open={open}
       onOpenChange={onOpenChange}
@@ -172,7 +174,7 @@ export function SearchDialog({
       search={{
         inputRef: command.input,
         "aria-label": chatCopy.search,
-        placeholder: "搜索 Bot、团队和聊天记录",
+        placeholder: t("搜索 Bot、团队和聊天记录"),
         value: search.query,
         onValueChange: search.setQuery,
         ...command.inputProps,
@@ -180,18 +182,18 @@ export function SearchDialog({
       tabs={{
         value: tab,
         onValueChange: setTab,
-        label: "搜索范围",
+        label: t("搜索范围"),
         items: [
-          { value: "all", label: "全部" },
-          { value: "contacts", label: "Bot 与团队" },
-          { value: "messages", label: "聊天记录" },
+          { value: "all", label: t("全部") },
+          { value: "contacts", label: t("Bot 与团队") },
+          { value: "messages", label: t("聊天记录") },
         ],
       }}
     >
       <table
         className="command-results"
         {...command.listProps}
-        aria-label="搜索结果"
+        aria-label={t("搜索结果")}
       >
         {groups
           .filter((group) => group.items.length > 0)
@@ -207,7 +209,7 @@ export function SearchDialog({
                   key={item.id}
                   id={item.id}
                   command={command}
-                  className={`search-hit${group.name === "聊天记录" ? " search-result" : ""}`}
+                  className={`search-hit${group.name === t("聊天记录") ? " search-result" : ""}`}
                   label={item.label}
                   onOpen={() => {
                     onOpenChange(false);
@@ -236,15 +238,15 @@ export function SearchDialog({
       </table>
       {contacts && !groups[0]?.items.length && (
         <p className="sidebar-empty" role="status">
-          没有找到联系人
+          {t("没有找到联系人")}
         </p>
       )}
       {messages && (
         <>
-          {search.loading && <Loading label="正在搜索聊天记录" />}
+          {search.loading && <Loading label={t("正在搜索聊天记录")} />}
           {!search.loading && !search.error && !search.items.length && (
             <p className="sidebar-empty" role="status">
-              没有找到聊天记录
+              {t("没有找到聊天记录")}
             </p>
           )}
           {search.error && (
@@ -257,7 +259,7 @@ export function SearchDialog({
                   search.before ? () => void search.more() : search.retry
                 }
               >
-                重试
+                {t("重试")}
               </Button>
             </InlineNotice>
           )}
@@ -266,7 +268,7 @@ export function SearchDialog({
       )}
       {tab === "messages" && !query && (
         <p className="sidebar-empty" role="status">
-          输入关键词搜索聊天记录
+          {t("输入关键词搜索聊天记录")}
         </p>
       )}
     </ChatCommandDialog>

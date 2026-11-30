@@ -505,6 +505,10 @@ process.on("message", async (message) => {
         (await tx.doc(EngineDoc, session)).run = stored(
           message.run as import("@domos/agent/harness/types").EngineRun,
         );
+      if ("drafts" in message)
+        (await tx.doc(EngineDoc, session)).drafts = stored(
+          message.drafts as ChatMessage[],
+        );
     }, BACKGROUND_CONTEXT);
     process.send?.({ type: "seeded" });
   } else if (

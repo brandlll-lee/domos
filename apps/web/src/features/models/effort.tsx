@@ -1,5 +1,6 @@
 import type { EngineControls } from "@domos/agent/harness/types";
 import { SegmentedControl } from "@domos/ui/choice";
+import { t, useLocale } from "@domos/ui/use-locale";
 
 export function Effort({
   control,
@@ -10,15 +11,16 @@ export function Effort({
   disabled: boolean;
   onChange: (value: string) => void;
 }) {
+  useLocale();
   if (control.options.length < 2) return null;
   const labels: Record<string, string> = {
-    off: "关闭",
-    minimal: "最少",
-    low: "低",
-    medium: "中",
-    high: "高",
-    xhigh: "极高",
-    max: "最高",
+    off: t("关闭"),
+    minimal: t("最少"),
+    low: t("低"),
+    medium: t("中"),
+    high: t("高"),
+    xhigh: t("极高"),
+    max: t("最高"),
   };
   return (
     <div className="model-effort">
@@ -29,7 +31,7 @@ export function Effort({
         disabled={disabled}
         onValueChange={onChange}
         options={[
-          { value: "", label: "默认" },
+          { value: "", label: t("默认") },
           ...control.options.map((item) => ({
             value: item.id,
             label: labels[item.id] ?? item.label,

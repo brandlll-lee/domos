@@ -1,4 +1,5 @@
 import { StartupPages } from "@domos/ui/startup";
+import { t, useLocale } from "@domos/ui/use-locale";
 import {
   type ReactNode,
   useCallback,
@@ -25,6 +26,7 @@ export function Onboarding({
   admin,
   standalone,
 }: SettingsAccess & { children: ReactNode }) {
+  useLocale();
   const [setup, setSetup] = useState<Setup>();
   const [error, setError] = useState("");
   const [finished, setFinished] = useState(
@@ -33,7 +35,7 @@ export function Onboarding({
   const refresh = useCallback(async () => {
     setError("");
     const bot = (await client.bots.list())[0];
-    if (!bot) throw new Error("未找到初始 Bot。请重新连接 Domos。");
+    if (!bot) throw new Error(t("未找到初始 Bot。请重新连接 Domos。"));
     const [binding, engine] = await Promise.all([
       client.computer.get({ botId: bot.id }),
       readModelSettings(bot.id),
@@ -73,8 +75,8 @@ export function Onboarding({
   return (
     <StartupPages
       page={error || setup ? "failure" : "preparing"}
-      status="正在读取配置…"
-      error={error || (setup ? "请让管理员完成首次设置，然后重试。" : "")}
+      status={t("正在读取配置…")}
+      error={error || (setup ? t("请让管理员完成首次设置，然后重试。") : "")}
       onAction={() =>
         void initialize().catch((cause) => setError(cause.message))
       }
@@ -92,6 +94,7 @@ function FirstCompanion({
   onEnter: () => void;
   onDefer: () => void;
 }) {
+  useLocale();
   const { profile, store } = useModelSettings(setup.botId);
   const [provider, setProvider] = useState<string>();
   const [page, setPage] = useState<"access" | "ai" | "ready">(
@@ -100,7 +103,7 @@ function FirstCompanion({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const request = useRef(crypto.randomUUID());
-  const computer = setup.binding.computer?.name ?? "这台电脑";
+  const computer = setup.binding.computer?.name ?? t("这台电脑");
   const providers = (profile ?? setup.engine).providers.map((item) => {
     const connection = store.connection(
       store.snapshot().choices[item.id] ?? { provider: item.id, model: null },
@@ -111,10 +114,10 @@ function FirstCompanion({
       status: connection
         ? connection.ready
           ? connection.authenticated
-            ? "已连接"
-            : "等待登录"
-          : "未就绪"
-        : "未检查",
+            ? t("已连接")
+            : t("等待登录")
+          : t("未就绪")
+        : t("未检查"),
     };
   });
   if (provider && page !== "ready")
@@ -131,7 +134,7 @@ function FirstCompanion({
           onDefer,
           onReady: async () => {
             const next = await refresh();
-            if (!next.ready) throw new Error("请先保存模型配置。");
+            if (!next.ready) throw new Error(t("请先保存模型配置。"));
             setPage("ready");
           },
         }}
@@ -150,7 +153,7 @@ function FirstCompanion({
           .find((item) => item.id === engine.config.provider)
           ?.models.map((item) => ({ value: item.id, label: item.name })) ??
         (engine.config.model === null
-          ? [{ value: "", label: "原生默认模型" }]
+          ? [{ value: "", label: t("原生默认模型") }]
           : [])
       }
       model={engine.config.model ?? ""}

@@ -2,6 +2,7 @@ import { BotAvatar } from "@domos/ui/avatar";
 import type { CharacterMedia } from "@domos/ui/characters";
 import { Button } from "@domos/ui/controls";
 import { Tabs } from "@domos/ui/tabs";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useMemo, useState } from "react";
 
 export function AvatarEquipment({
@@ -20,6 +21,7 @@ export function AvatarEquipment({
     value: CharacterMedia["headset"],
   ) => void;
 }) {
+  useLocale();
   const [selected, setSelected] = useState<"headset" | "computer">("headset");
   const media = useMemo(
     () => ({ ...source, headset, computer }),
@@ -42,22 +44,22 @@ export function AvatarEquipment({
       >
         <Tabs.List
           className="navigation-tabs profile-source-tabs"
-          aria-label="选择装备"
+          aria-label={t("选择装备")}
         >
           <Tabs.Tab className="navigation-tab" value="headset">
-            耳机
+            {t("耳机")}
           </Tabs.Tab>
           <Tabs.Tab className="navigation-tab" value="computer">
-            电脑
+            {t("电脑")}
           </Tabs.Tab>
         </Tabs.List>
       </Tabs.Root>
       <div className="profile-equipment-controls">
         {(
           [
-            ["x", "水平位置", 0, 100, 1],
-            ["y", "垂直位置", 0, 100, 1],
-            ["scale", "大小", 0.1, 2, 0.01],
+            ["x", t("水平位置"), 0, 100, 1],
+            ["y", t("垂直位置"), 0, 100, 1],
+            ["scale", t("大小"), 0.1, 2, 0.01],
           ] as const
         ).map(([field, label, min, max, step]) => {
           const change = (value: string) => {
@@ -74,7 +76,7 @@ export function AvatarEquipment({
               <span>{label}</span>
               <input
                 type="range"
-                aria-label={`${label}滑块`}
+                aria-label={t("{0}滑块", [label])}
                 min={min}
                 max={max}
                 step={step}
@@ -83,7 +85,7 @@ export function AvatarEquipment({
               />
               <input
                 type="number"
-                aria-label={`${label}数值`}
+                aria-label={t("{0}数值", [label])}
                 min={min}
                 max={max}
                 step={step}
@@ -100,7 +102,9 @@ export function AvatarEquipment({
         className="profile-equipment-reset"
         onClick={() => onChange(selected, source[selected])}
       >
-        还原{selected === "headset" ? "耳机" : "电脑"}位置
+        {t("还原")}
+        {selected === "headset" ? t("耳机") : t("电脑")}
+        {t("位置")}
       </Button>
     </>
   );

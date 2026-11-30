@@ -2,9 +2,11 @@ import type { Device } from "@domos/hosting/sessions";
 import { Button } from "@domos/ui/controls";
 import { ConfirmDialog } from "@domos/ui/dialog";
 import { Loading } from "@domos/ui/loading";
+import { locale } from "@domos/ui/locale";
 import { Pagination } from "@domos/ui/pagination";
 import { PanelCard, PanelRow } from "@domos/ui/panel";
 import { SettingRow } from "@domos/ui/setting-row";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { DevicesIcon } from "@phosphor-icons/react/dist/csr/Devices";
 import { useCallback, useEffect, useState } from "react";
@@ -19,7 +21,7 @@ type DevicePage = {
   pageSize: number;
 };
 const time = (value: number | null) =>
-  value ? new Date(value).toLocaleString() : "未知";
+  value ? new Date(value).toLocaleString(locale.language()) : t("未知");
 
 export function Devices({
   current,
@@ -30,6 +32,7 @@ export function Devices({
   page?: string;
   onPageChange: (page?: string) => void;
 }) {
+  useLocale();
   const [selected, setSelected] = useState<Device>();
   const [result, setResult] = useState<DevicePage>();
   const [number, setNumber] = useState(1);
@@ -73,7 +76,7 @@ export function Devices({
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "操作未完成。");
+      setError(cause instanceof Error ? cause.message : t("操作未完成。"));
     } finally {
       setBusy(false);
     }
@@ -85,7 +88,7 @@ export function Devices({
         <PanelRow
           id="device-access"
           icon={<DevicesIcon />}
-          title="设备访问"
+          title={t("设备访问")}
           onClick={() => onPageChange("devices")}
         />
       </PanelCard>
@@ -94,7 +97,7 @@ export function Devices({
   return (
     <section
       className="settings-sections"
-      aria-label="访问设备"
+      aria-label={t("访问设备")}
       aria-busy={busy || reading}
     >
       {page === "devices" && (
@@ -103,7 +106,7 @@ export function Devices({
             <Button
               variant="ghost"
               size="icon-small"
-              aria-label="刷新设备"
+              aria-label={t("刷新设备")}
               pending={reading}
               disabled={busy}
               onClick={() => void run(() => refresh())}
@@ -126,7 +129,7 @@ export function Devices({
                 })
               }
             >
-              撤销其他登录
+              {t("撤销其他登录")}
             </Button>
             <Button
               id="device-connection"
@@ -134,10 +137,10 @@ export function Devices({
               size="small"
               onClick={() => onPageChange("connection")}
             >
-              连接新设备
+              {t("连接新设备")}
             </Button>
           </div>
-          {!result && reading && <Loading label="正在读取授权" />}
+          {!result && reading && <Loading label={t("正在读取授权")} />}
           {result && (
             <>
               <PanelCard>
@@ -147,8 +150,8 @@ export function Devices({
                     key={item.id}
                     icon={<DevicesIcon />}
                     title={item.label}
-                    description={`最近访问：${time(item.lastSeen)}`}
-                    value={`${item.id === current ? "当前设备 · " : ""}${item.scope === "admin" ? "管理员" : "使用 Bot"}`}
+                    description={t("最近访问：{0}", [time(item.lastSeen)])}
+                    value={`${item.id === current ? t("当前设备 · ") : ""}${item.scope === "admin" ? t("管理员") : t("使用 Bot")}`}
                     onClick={() => {
                       setSelected(item);
                       onPageChange("device");
@@ -157,7 +160,7 @@ export function Devices({
                 ))}
               </PanelCard>
               <Pagination
-                label="授权翻页"
+                label={t("授权翻页")}
                 page={result.page}
                 pageSize={result.pageSize}
                 total={result.total}
@@ -173,14 +176,20 @@ export function Devices({
           <PanelCard>
             <SettingRow
               title={selected.label}
-              description={selected.id === current ? "当前设备" : undefined}
+              description={selected.id === current ? t("当前设备") : undefined}
             />
-            <SettingRow title="权限">
-              {selected.scope === "admin" ? "管理员" : "使用 Bot"}
+            <SettingRow title={t("权限")}>
+              {selected.scope === "admin" ? t("管理员") : t("使用 Bot")}
             </SettingRow>
-            <SettingRow title="最近访问">{time(selected.lastSeen)}</SettingRow>
-            <SettingRow title="授权时间">{time(selected.created)}</SettingRow>
-            <SettingRow title="有效至">{time(selected.expires)}</SettingRow>
+            <SettingRow title={t("最近访问")}>
+              {time(selected.lastSeen)}
+            </SettingRow>
+            <SettingRow title={t("授权时间")}>
+              {time(selected.created)}
+            </SettingRow>
+            <SettingRow title={t("有效至")}>
+              {time(selected.expires)}
+            </SettingRow>
           </PanelCard>
           {selected.id !== current && (
             <div className="form-actions">
@@ -189,7 +198,7 @@ export function Devices({
                 disabled={busy}
                 onClick={() => setConfirm("device")}
               >
-                撤销访问
+                {t("撤销访问")}
               </Button>
             </div>
           )}
@@ -198,7 +207,8 @@ export function Devices({
       {page === "revocation" && preview && (
         <>
           <p className="detail-note">
-            保留当前设备。以下 {preview.length} 条登录将断开连接，需要重新配对。
+            {t("保留当前设备。以下")}
+            {preview.length} {t("条登录将断开连接，需要重新配对。")}
           </p>
           <PanelCard>
             {preview
@@ -207,14 +217,14 @@ export function Devices({
                 <SettingRow
                   key={item.id}
                   title={item.label}
-                  description={`最近访问：${time(item.lastSeen)}`}
+                  description={t("最近访问：{0}", [time(item.lastSeen)])}
                 >
-                  {item.scope === "admin" ? "管理员" : "使用 Bot"}
+                  {item.scope === "admin" ? t("管理员") : t("使用 Bot")}
                 </SettingRow>
               ))}
           </PanelCard>
           <Pagination
-            label="清理预览翻页"
+            label={t("清理预览翻页")}
             page={previewPage}
             pageSize={10}
             total={preview.length}
@@ -223,13 +233,13 @@ export function Devices({
           />
           <div className="form-actions">
             <Button variant="secondary" onClick={() => onPageChange("devices")}>
-              取消
+              {t("取消")}
             </Button>
             <Button
               disabled={busy || !preview.length}
               onClick={() => setConfirm("others")}
             >
-              确认撤销其他登录
+              {t("确认撤销其他登录")}
             </Button>
           </div>
         </>
@@ -241,15 +251,15 @@ export function Devices({
         }}
         title={
           confirm === "others"
-            ? `撤销这 ${preview?.length ?? 0} 条登录？`
-            : `撤销 ${selected?.label ?? "设备"} 的访问？`
+            ? t("撤销这 {0} 条登录？", [preview?.length ?? 0])
+            : t("撤销 {0} 的访问？", [selected?.label ?? t("设备")])
         }
         description={
           confirm === "others"
-            ? "保留当前设备。列表中的其他设备将断开连接，需要重新配对。"
-            : "此设备将断开连接，需要重新配对才能访问。"
+            ? t("保留当前设备。列表中的其他设备将断开连接，需要重新配对。")
+            : t("此设备将断开连接，需要重新配对才能访问。")
         }
-        confirmLabel="撤销访问"
+        confirmLabel={t("撤销访问")}
         onConfirm={() =>
           void run(async () => {
             if (confirm === "others")

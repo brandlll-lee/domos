@@ -59,9 +59,12 @@ test("plush identities load, animate and survive profile changes", async ({
     try {
       await eyesRequested.promise;
       await expect(
-        page.getByRole("status", { name: "正在读取联系人" }),
+        page.getByRole("textbox", { name: "消息", exact: true }),
       ).toBeVisible();
-      await expect(page.locator(".chat-header")).toHaveCount(0);
+      await expect(page.locator(".chat-header")).toBeVisible();
+      await expect(
+        page.locator(".chat-header .character-placeholder"),
+      ).toBeVisible();
     } finally {
       firstEyes.resolve();
     }

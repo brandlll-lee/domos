@@ -47,10 +47,14 @@ function sameFields(previous: object, next: object): boolean {
 export function transcriptState() {
   let items: TranscriptItem[] = [];
   let retained = new Map<string, TranscriptItem>();
-  return (view: ChatView, outgoing: TranscriptItem[] = []) => {
+  return (
+    view: ChatView,
+    outgoing: TranscriptItem[] = [],
+    streaming = false,
+  ) => {
     const next = new Map<string, TranscriptItem>();
     const history: TranscriptItem[] = [];
-    for (const original of chatTranscript(view)) {
+    for (const original of chatTranscript(view, { streaming })) {
       const item =
         original.kind === "message" && original.message.requestId
           ? { ...original, id: original.message.requestId }

@@ -10,6 +10,7 @@ export default defineConfig({
   timeout: 30_000,
   use: {
     browserName: "chromium",
+    locale: "zh-CN",
     viewport: { width: 1360, height: 900 },
     trace: "on-first-retry",
     screenshot: "only-on-failure",

@@ -1,10 +1,12 @@
 import { BotAvatar, EngineMark } from "@domos/ui/avatar";
 import { Button } from "@domos/ui/controls";
 import { Checkbox } from "@domos/ui/field";
+import { locale } from "@domos/ui/locale";
 import { ActionMenu } from "@domos/ui/menu";
 import { InlineNotice } from "@domos/ui/message";
 import { PanelCard } from "@domos/ui/panel";
 import { Tabs } from "@domos/ui/tabs";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import type { ComponentProps, ReactNode } from "react";
@@ -73,6 +75,7 @@ export function ConnectionDetail({
   busy: boolean;
   notice?: string;
 }) {
+  useLocale();
   const [tab, setTab] = useState("overview");
   const [removing, setRemoving] = useState(false);
   const managed = item.kind === "managed";
@@ -82,7 +85,7 @@ export function ConnectionDetail({
       title={item.name}
       path={item.name}
       onBack={onBack}
-      backLabel="连接中心"
+      backLabel={t("连接中心")}
       icon={
         <span
           className="connection-app-icon"
@@ -100,7 +103,7 @@ export function ConnectionDetail({
             </span>
             {item.statusLabel}
           </span>
-          <span>{managed ? "Domos 管理" : "引擎原生 · 配置只读"}</span>
+          <span>{managed ? t("Domos 管理") : t("引擎原生 · 配置只读")}</span>
         </>
       }
       actions={
@@ -112,7 +115,7 @@ export function ConnectionDetail({
               pending={busy}
               onClick={onTest}
             >
-              测试连接
+              {t("测试连接")}
             </Button>
             <Button
               variant="secondary"
@@ -120,18 +123,18 @@ export function ConnectionDetail({
               disabled={busy}
               onClick={onEdit}
             >
-              编辑
+              {t("编辑")}
             </Button>
             <ActionMenu
-              label="连接操作"
+              label={t("连接操作")}
               disabled={busy}
               items={[
                 {
-                  label: item.status === "disabled" ? "启用" : "停用",
+                  label: item.status === "disabled" ? t("启用") : t("停用"),
                   onSelect: onToggle,
                 },
                 {
-                  label: "删除连接",
+                  label: t("删除连接"),
                   tone: "danger",
                   onSelect: () => setRemoving(true),
                 },
@@ -145,7 +148,7 @@ export function ConnectionDetail({
             pending={busy}
             onClick={onTest}
           >
-            刷新来源
+            {t("刷新来源")}
           </Button>
         )
       }
@@ -158,8 +161,11 @@ export function ConnectionDetail({
       {removing && (
         <PanelCard className="connection-delete-confirm">
           <div>
-            <strong>删除 {item.name}？</strong>
-            <p>此连接的伙伴授权也会移除。</p>
+            <strong>
+              {t("删除 ")}
+              {item.name}？
+            </strong>
+            <p>{t("此连接的伙伴授权也会移除。")}</p>
           </div>
           <div className="connection-page-actions">
             <Button
@@ -167,25 +173,25 @@ export function ConnectionDetail({
               size="small"
               onClick={() => setRemoving(false)}
             >
-              取消
+              {t("取消")}
             </Button>
             <Button size="small" disabled={busy} onClick={onDelete}>
-              确认删除
+              {t("确认删除")}
             </Button>
           </div>
         </PanelCard>
       )}
       <Tabs.Root value={tab} onValueChange={setTab}>
-        <Tabs.List className="navigation-tabs" aria-label="连接详情">
+        <Tabs.List className="navigation-tabs" aria-label={t("连接详情")}>
           <Tabs.Tab className="navigation-tab" value="overview">
-            概览
+            {t("概览")}
           </Tabs.Tab>
           <Tabs.Tab className="navigation-tab" value="tools">
-            工具
+            {t("工具")}
           </Tabs.Tab>
           {managed && (
             <Tabs.Tab className="navigation-tab" value="permissions">
-              伙伴权限
+              {t("伙伴权限")}
             </Tabs.Tab>
           )}
         </Tabs.List>
@@ -193,29 +199,31 @@ export function ConnectionDetail({
           {login}
           <section className="connection-section">
             <div className="connection-section-heading">
-              <h2>连接信息</h2>
+              <h2>{t("连接信息")}</h2>
             </div>
             <div>
               <dl className="connection-facts">
                 <div>
-                  <dt>运行／访问电脑</dt>
+                  <dt>{t("运行／访问电脑")}</dt>
                   <dd>{computer}</dd>
                 </div>
                 <div>
-                  <dt>管理方式</dt>
-                  <dd>{managed ? "由 Domos 配置" : "由原生 Harness 管理"}</dd>
+                  <dt>{t("管理方式")}</dt>
+                  <dd>
+                    {managed ? t("由 Domos 配置") : t("由原生 Harness 管理")}
+                  </dd>
                 </div>
                 <div>
-                  <dt>{managed ? "已授权伙伴" : "来源"}</dt>
+                  <dt>{managed ? t("已授权伙伴") : t("来源")}</dt>
                   <dd>{item.membersLabel}</dd>
                 </div>
                 {managed && (
                   <div>
-                    <dt>工具目录</dt>
+                    <dt>{t("工具目录")}</dt>
                     <dd>
                       {item.tools == null
-                        ? "未提供"
-                        : `${item.tools.length} 个工具`}
+                        ? t("未提供")
+                        : t("{0} 个工具", [item.tools.length])}
                     </dd>
                   </div>
                 )}
@@ -223,18 +231,22 @@ export function ConnectionDetail({
               {managed && (
                 <dl className="connection-facts">
                   <div>
-                    <dt>传输方式</dt>
+                    <dt>{t("传输方式")}</dt>
                     <dd>{item.transport}</dd>
                   </div>
                   {item.checkedAt != null && (
                     <div>
-                      <dt>上次检查</dt>
-                      <dd>{new Date(item.checkedAt).toLocaleString()}</dd>
+                      <dt>{t("上次检查")}</dt>
+                      <dd>
+                        {new Date(item.checkedAt).toLocaleString(
+                          locale.language(),
+                        )}
+                      </dd>
                     </div>
                   )}
                   {item.capabilities && (
                     <div>
-                      <dt>能力</dt>
+                      <dt>{t("能力")}</dt>
                       <dd>{item.capabilities}</dd>
                     </div>
                   )}
@@ -246,7 +258,8 @@ export function ConnectionDetail({
             <section className="connection-section">
               <div className="connection-section-heading">
                 <h2>
-                  各伙伴的来源<span>{item.sources.length}</span>
+                  {t("各伙伴的来源")}
+                  <span>{item.sources.length}</span>
                 </h2>
               </div>
               <div className="connection-sources">
@@ -279,23 +292,25 @@ export function ConnectionDetail({
                       </span>
                     </div>
                     <dl className="connection-source-facts">
-                      <dt>范围</dt>
+                      <dt>{t("范围")}</dt>
                       <dd>{source.scope}</dd>
-                      <dt>来源</dt>
+                      <dt>{t("来源")}</dt>
                       <dd>{source.origin}</dd>
                       {source.observedAt != null && (
                         <>
-                          <dt>读取时间</dt>
+                          <dt>{t("读取时间")}</dt>
                           <dd>
-                            {new Date(source.observedAt).toLocaleString()}
+                            {new Date(source.observedAt).toLocaleString(
+                              locale.language(),
+                            )}
                           </dd>
                         </>
                       )}
-                      <dt>工具</dt>
+                      <dt>{t("工具")}</dt>
                       <dd>
                         {source.tools == null
-                          ? "未提供目录"
-                          : `${source.tools.length} 个工具`}
+                          ? t("未提供目录")
+                          : t("{0} 个工具", [source.tools.length])}
                       </dd>
                     </dl>
                   </div>
@@ -325,7 +340,7 @@ export function ConnectionDetail({
           <Tabs.Panel value="permissions" className="connection-detail-body">
             <section className="connection-section">
               <div className="connection-section-heading">
-                <h2>允许使用此连接的伙伴</h2>
+                <h2>{t("允许使用此连接的伙伴")}</h2>
               </div>
               <div>
                 {bots.map((bot) => {
@@ -343,7 +358,7 @@ export function ConnectionDetail({
                         />
                         <strong>{bot.name}</strong>
                         <Checkbox
-                          label={`${bot.name}允许使用`}
+                          label={t("{0}允许使用", [bot.name])}
                           checked={Boolean(grant)}
                           disabled={busy}
                           onCheckedChange={(checked) =>
@@ -354,7 +369,7 @@ export function ConnectionDetail({
                       {grant && (
                         <div className="connection-grant-tools">
                           <Checkbox
-                            label="全部工具"
+                            label={t("全部工具")}
                             checked={grant.tools === null}
                             disabled={busy}
                             onCheckedChange={(checked) =>
@@ -411,13 +426,14 @@ export function CatalogDetail({
   onBack: () => void;
   onConnect: () => void;
 }) {
+  useLocale();
   return (
     <ConnectionSurface
       detail
       title={app.name}
       path={app.name}
       onBack={onBack}
-      backLabel="连接中心"
+      backLabel={t("连接中心")}
       icon={
         <span
           className="connection-app-icon"
@@ -431,7 +447,7 @@ export function CatalogDetail({
       actions={
         <Button size="small" className="connection-add" onClick={onConnect}>
           <PlusIcon />
-          连接应用
+          {t("连接应用")}
         </Button>
       }
     >
@@ -448,21 +464,22 @@ export function CatalogDetail({
       </div>
       <p className="connection-app-preparation">{app.preparation}</p>
       <section className="connection-section">
-        <h2>连接信息</h2>
+        <h2>{t("连接信息")}</h2>
         <dl className="connection-facts">
           <div>
-            <dt>工作电脑</dt>
+            <dt>{t("工作电脑")}</dt>
             <dd>{computer}</dd>
           </div>
           <div>
-            <dt>分类</dt>
+            <dt>{t("分类")}</dt>
             <dd>{app.category}</dd>
           </div>
           <div>
-            <dt>设置说明</dt>
+            <dt>{t("设置说明")}</dt>
             <dd>
               <a href={app.documentation} target="_blank" rel="noreferrer">
-                官方文档 <ArrowUpRightIcon />
+                {t("官方文档")}
+                <ArrowUpRightIcon />
               </a>
             </dd>
           </div>

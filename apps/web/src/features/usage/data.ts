@@ -1,12 +1,20 @@
+import { numberFormat } from "@domos/ui/locale";
+import { t } from "@domos/ui/use-locale";
 import type { client } from "../../client.ts";
 
 export function quotaReset(resetsAt: number | null, now: number) {
-  if (resetsAt === null) return "重置时间未提供";
-  if (resetsAt <= now) return "等待更新";
+  if (resetsAt === null) return t("重置时间未提供");
+  if (resetsAt <= now) return t("等待更新");
   const minutes = Math.ceil((resetsAt - now) / 60_000);
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);
-  return `${days ? `${days} 天 ${hours} 小时` : hours ? `${hours} 小时 ${minutes % 60} 分钟` : `${minutes} 分钟`}后重置`;
+  return t("{0}后重置", [
+    days
+      ? t("{0} 天 {1} 小时", [days, hours])
+      : hours
+        ? t("{0} 小时 {1} 分钟", [hours, minutes % 60])
+        : t("{0} 分钟", [minutes]),
+  ]);
 }
 
 export function quotaGroups(
@@ -20,9 +28,9 @@ export function quotaGroups(
     const split = window.name.lastIndexOf(" · ");
     const period =
       window.durationMinutes === 10080
-        ? "每周"
+        ? t("每周")
         : window.durationMinutes === 300
-          ? "5 小时"
+          ? t("5 小时")
           : null;
     const name = period && split > 0 ? window.name.slice(0, split) : "";
     const rows = groups.get(name) ?? [];
@@ -53,28 +61,70 @@ export type UsagePeriod =
   | "days365";
 
 export const metrics = [
-  { value: "cost", label: "费用" },
+  {
+    value: "cost",
+    get label() {
+      return t("费用");
+    },
+  },
   { value: "tokens", label: "Token" },
 ] as const;
 export const dimensions = [
-  { value: "model", label: "模型" },
+  {
+    value: "model",
+    get label() {
+      return t("模型");
+    },
+  },
   { value: "provider", label: "Provider" },
   { value: "harness", label: "Harness" },
   { value: "bot", label: "Bot" },
-  { value: "day", label: "日期" },
-  { value: "purpose", label: "任务用途" },
-  { value: "skill", label: "关联技能" },
+  {
+    value: "day",
+    get label() {
+      return t("日期");
+    },
+  },
+  {
+    value: "purpose",
+    get label() {
+      return t("任务用途");
+    },
+  },
+  {
+    value: "skill",
+    get label() {
+      return t("关联技能");
+    },
+  },
 ] as const;
 export const purposes: Record<string, string> = {
-  private: "对话",
-  team: "团队",
-  delegation: "委派",
-  routine: "例程",
-  compact: "上下文压缩",
-  memory: "记忆审阅",
+  get private() {
+    return t("对话");
+  },
+  get team() {
+    return t("团队");
+  },
+  get delegation() {
+    return t("委派");
+  },
+  get routine() {
+    return t("例程");
+  },
+  get compact() {
+    return t("上下文压缩");
+  },
+  get memory() {
+    return t("记忆审阅");
+  },
 };
 export const harnesses = [
-  { value: "acp", label: "自定义 ACP" },
+  {
+    value: "acp",
+    get label() {
+      return t("自定义 ACP");
+    },
+  },
   { value: "pi", label: "Pi" },
   { value: "codex", label: "Codex" },
   { value: "claude", label: "Claude Code" },
@@ -89,16 +139,16 @@ export const engineColor = (key: string) =>
   `var(--color-chart-${harnesses.findIndex((item) => item.value === key) + 1 || "other"})`;
 
 export const compactNumber = (value: number) =>
-  new Intl.NumberFormat("en", {
+  numberFormat({
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(value);
 export const money = (value: number | null, precise = false): string =>
   value === null
-    ? "暂无法估价"
+    ? t("暂无法估价")
     : !precise && value > 0 && value < 0.01
       ? "<US$0.01"
-      : new Intl.NumberFormat("en", {
+      : numberFormat({
           style: "currency",
           currency: "USD",
           currencyDisplay: "code",
@@ -116,7 +166,7 @@ export const formatValue = (value: number | null, metric: Metric) =>
       : compactNumber(value);
 export const formatAxis = (value: number, metric: Metric) =>
   metric === "cost"
-    ? `$${new Intl.NumberFormat("en", {
+    ? `$${numberFormat({
         notation: value >= 1000 ? "compact" : "standard",
         maximumFractionDigits: value > 0 && value < 0.01 ? 6 : 2,
       }).format(value)}`
@@ -198,7 +248,7 @@ export function dailyUsage(
 
 export const dayLabel = (day: string) => {
   const [, month, date] = day.split("-");
-  return `${Number(month)}月${Number(date)}日`;
+  return t("{0}月{1}日", [Number(month), Number(date)]);
 };
 export const recordTime = (timestamp: number) => {
   const date = new Date(timestamp);

@@ -8,6 +8,7 @@ import type { AppRouter } from "../../api/src/router.ts";
 import {
   attachFiles,
   chooseAppearance,
+  composerFiles,
   expectTextContrast,
 } from "./fixtures/chat-ui.ts";
 import { test } from "./fixtures/service.ts";
@@ -540,6 +541,7 @@ test("composer previews pasted images and compact documents in both themes", asy
   await remove.focus();
   await page.keyboard.press("Enter");
   await expect(images).toHaveCount(1);
+  await composerFiles(page);
   await page.reload();
   await expect(images).toHaveCount(1);
   await expect(drafts.locator(".file-attachment")).toHaveCount(2);

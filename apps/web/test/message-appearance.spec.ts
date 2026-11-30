@@ -172,6 +172,7 @@ test("text contrast, keyboard focus and message scrolling meet the UI contract",
         .evaluate((element) => element.scrollHeight > element.clientHeight),
     )
     .toBe(true);
+  await page.evaluate(() => document.activeViewTransition?.finished);
   await page.locator(".transcript").hover();
   await page.mouse.wheel(0, -10000);
   await expect(page.getByRole("button", { name: "返回最新" })).toBeVisible();
@@ -1331,7 +1332,7 @@ test("control geometry and interaction states stay consistent", async ({
   });
   expect((await model.boundingBox())?.height).toBeGreaterThanOrEqual(32);
   await page.getByRole("button", { name: "Bot详情", exact: true }).click();
-  await page.getByRole("tab", { name: "Computer", exact: true }).click();
+  await page.getByRole("tab", { name: "电脑", exact: true }).click();
   await page.getByRole("button", { name: "电脑设置", exact: true }).click();
   await details
     .getByRole("region", { name: "执行环境", exact: true })

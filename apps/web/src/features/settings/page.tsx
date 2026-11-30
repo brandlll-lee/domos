@@ -4,6 +4,7 @@ import { InlineNotice } from "@domos/ui/message";
 import { ScrollArea } from "@domos/ui/scroll-area";
 import { Tabs } from "@domos/ui/tabs";
 import { compactChat } from "@domos/ui/tokens";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import {
@@ -35,6 +36,7 @@ export function SettingsPage({
   message: string;
   onBack: () => void;
 }) {
+  useLocale();
   const [visited, setVisited] = useState([section]);
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<string>();
@@ -107,7 +109,7 @@ export function SettingsPage({
   return (
     <Tabs.Root
       className="settings-page"
-      render={<main aria-label="设置" />}
+      render={<main aria-label={t("设置")} />}
       ref={contentRef}
       data-compact={compact || undefined}
       data-section={section}
@@ -134,18 +136,18 @@ export function SettingsPage({
             id="settings-back"
             variant="ghost"
             size="icon-small"
-            aria-label="返回对话"
-            title="返回对话 · Esc"
+            aria-label={t("返回对话")}
+            title={t("返回对话 · Esc")}
             onClick={onBack}
           >
             <ArrowLeftIcon />
           </Button>
-          <h1>设置</h1>
+          <h1>{t("设置")}</h1>
         </div>
         <SearchField
           className="settings-search"
-          aria-label="搜索设置"
-          placeholder="搜索设置"
+          aria-label={t("搜索设置")}
+          placeholder={t("搜索设置")}
           spellCheck={false}
           value={query}
           onValueChange={setQuery}
@@ -159,8 +161,8 @@ export function SettingsPage({
             );
           }}
         />
-        <span className="settings-nav-heading">工作区</span>
-        <Tabs.List className="settings-nav" aria-label="设置分区">
+        <span className="settings-nav-heading">{t("工作区")}</span>
+        <Tabs.List className="settings-nav" aria-label={t("设置分区")}>
           {matches.map((id) => {
             const item = sections[id];
             return (
@@ -179,7 +181,7 @@ export function SettingsPage({
         </Tabs.List>
         {!matches.length && (
           <p className="settings-empty" role="status">
-            没有匹配的设置
+            {t("没有匹配的设置")}
           </p>
         )}
       </aside>
@@ -194,7 +196,11 @@ export function SettingsPage({
               <Button
                 variant="ghost"
                 size="icon-small"
-                aria-label={`返回${sections[section].pages?.[sections[section].pages?.[detail]?.parent ?? ""]?.label ?? sections[section].label}`}
+                aria-label={t("返回{0}", [
+                  sections[section].pages?.[
+                    sections[section].pages?.[detail]?.parent ?? ""
+                  ]?.label ?? sections[section].label,
+                ])}
                 onClick={() =>
                   openDetail(sections[section].pages?.[detail]?.parent)
                 }
@@ -216,7 +222,7 @@ export function SettingsPage({
           <Button
             variant="ghost"
             size="icon-small"
-            aria-label="关闭设置"
+            aria-label={t("关闭设置")}
             onClick={onBack}
           >
             <XIcon />

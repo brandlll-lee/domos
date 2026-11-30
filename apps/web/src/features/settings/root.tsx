@@ -1,5 +1,6 @@
 import { Button } from "@domos/ui/controls";
 import { Dialog, PanelDialog } from "@domos/ui/dialog";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { type ReactNode, useRef, useState } from "react";
 import { SettingsContext } from "./context.ts";
 import { SettingsPage } from "./page.tsx";
@@ -14,6 +15,7 @@ export function SettingsRoot({
   children,
   ...access
 }: SettingsAccess & { children: ReactNode }) {
+  useLocale();
   const [open, setOpen] = useState(false);
   const [showing, setShowing] = useState(false);
   const [section, setSection] = useState(defaultSection);
@@ -49,7 +51,7 @@ export function SettingsRoot({
   }
   function close() {
     if (content.current?.querySelector('[aria-busy="true"]')) {
-      setMessage("正在保存。请等待操作完成。");
+      setMessage(t("正在保存。请等待操作完成。"));
       return;
     }
     if (content.current?.querySelector('[data-dirty="true"]')) {
@@ -98,7 +100,9 @@ export function SettingsRoot({
             }
             finalFocus={returnTarget}
           >
-            <PanelDialog.Title className="sr-only">设置</PanelDialog.Title>
+            <PanelDialog.Title className="sr-only">
+              {t("设置")}
+            </PanelDialog.Title>
             {showing && (
               <SettingsPage
                 {...access}
@@ -116,17 +120,17 @@ export function SettingsRoot({
       <Dialog
         open={discard}
         onOpenChange={setDiscard}
-        title="放弃未保存的配置？"
-        description="已保存的连接不受影响。"
+        title={t("放弃未保存的配置？")}
+        description={t("已保存的连接不受影响。")}
         finalFocus={() =>
           open ? document.getElementById("settings-back") : returnTarget()
         }
         footer={
           <div className="dialog-actions">
             <Button variant="secondary" onClick={() => setDiscard(false)}>
-              继续编辑
+              {t("继续编辑")}
             </Button>
-            <Button onClick={finish}>放弃更改</Button>
+            <Button onClick={finish}>{t("放弃更改")}</Button>
           </div>
         }
       >

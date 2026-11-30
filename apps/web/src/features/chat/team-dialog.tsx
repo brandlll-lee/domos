@@ -5,6 +5,7 @@ import { BotAvatar } from "@domos/ui/avatar";
 import { Button } from "@domos/ui/controls";
 import { Dialog } from "@domos/ui/dialog";
 import { Checkbox, TextField } from "@domos/ui/field";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useRef, useState } from "react";
 import { client } from "../../client.ts";
 
@@ -25,6 +26,7 @@ export function TeamDialog({
   onSaved: (team: Team) => void;
   team?: Team;
 }) {
+  useLocale();
   const setOpen = onOpenChange;
   const [name, setName] = useState(team?.name ?? "");
   const [purpose, setPurpose] = useState(team?.purpose ?? "");
@@ -49,7 +51,7 @@ export function TeamDialog({
         onOpenChangeComplete?.(open);
       }}
       finalFocus={finalFocus}
-      title={team ? "编辑团队" : "新建 Bot 团队"}
+      title={team ? t("编辑团队") : t("新建 Bot 团队")}
       footer={
         <div className="dialog-actions">
           <Button
@@ -57,7 +59,7 @@ export function TeamDialog({
             disabled={saving}
             onClick={() => setOpen(false)}
           >
-            取消
+            {t("取消")}
           </Button>
           <Button
             pending={saving}
@@ -82,38 +84,38 @@ export function TeamDialog({
                 setOpen(false);
               } catch (cause) {
                 setError(
-                  cause instanceof Error ? cause.message : "团队保存失败。",
+                  cause instanceof Error ? cause.message : t("团队保存失败。"),
                 );
               } finally {
                 setSaving(false);
               }
             }}
           >
-            {team ? "保存" : "创建"}
+            {team ? t("保存") : t("创建")}
           </Button>
         </div>
       }
     >
       <div className="team-form">
         <TextField
-          label="团队名称"
+          label={t("团队名称")}
           labelClassName="sr-only"
-          placeholder="团队名称"
+          placeholder={t("团队名称")}
           value={name}
           onValueChange={setName}
           maxLength={BOT_NAME_LENGTH}
         />
         <TextField
-          label="团队用途"
+          label={t("团队用途")}
           labelClassName="sr-only"
-          placeholder="这个团队要做什么？（选填）"
+          placeholder={t("这个团队要做什么？（选填）")}
           value={purpose}
           onValueChange={setPurpose}
           multiline
           maxLength={WORK_TEXT_LENGTH}
         />
         <fieldset className="team-member-list">
-          <legend>成员</legend>
+          <legend>{t("成员")}</legend>
           {bots.map((bot) => (
             <div className="team-member" key={bot.id}>
               <Checkbox
@@ -142,7 +144,7 @@ export function TeamDialog({
                   aria-pressed={owner === bot.id}
                   onClick={() => setOwner(bot.id)}
                 >
-                  {owner === bot.id ? "默认负责人" : "设为负责人"}
+                  {owner === bot.id ? t("默认负责人") : t("设为负责人")}
                 </Button>
               )}
             </div>
@@ -150,7 +152,7 @@ export function TeamDialog({
         </fieldset>
         {team?.members.some((id) => !members.includes(id)) && (
           <p className="detail-note">
-            移除成员会停止该成员在此团队中的未完成任务。历史消息会保留。
+            {t("移除成员会停止该成员在此团队中的未完成任务。历史消息会保留。")}
           </p>
         )}
         {error && <p role="alert">{error}</p>}

@@ -38,7 +38,7 @@ test("connection loss uses one shared notice and keeps the chat and draft", asyn
   await input.fill("断线时保留草稿");
   const original = page.url();
   await page.getByRole("button", { name: "Bot详情", exact: true }).click();
-  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  await page.getByRole("tab", { name: "工作", exact: true }).click();
   await page.context().setOffline(true);
   const disconnected = once(worker, "message");
   worker.send("disconnect-clients");
@@ -517,6 +517,6 @@ test("failure reminders open the corresponding Work record", async ({
     .getByRole("button", { name: "返回工作列表", exact: true })
     .click();
   await expect(
-    page.getByRole("tab", { name: "Work", exact: true }),
+    page.getByRole("tab", { name: "工作", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
 });

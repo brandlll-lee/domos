@@ -17,6 +17,10 @@ self.onmessage = async (event: MessageEvent<Blob>) => {
         : undefined,
     });
   } catch {
-    self.postMessage({ rows: [], truncated: false, error: "CSV 读取失败。" });
+    self.postMessage({
+      rows: [],
+      truncated: false,
+      error: "CSV 读取失败。",
+    });
   }
 };

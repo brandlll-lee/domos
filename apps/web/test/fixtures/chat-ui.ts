@@ -100,7 +100,7 @@ export async function chooseDetail(
 ) {
   await expect(details).toBeVisible();
   if (label === "电脑") {
-    await details.getByRole("tab", { name: "Computer", exact: true }).click();
+    await details.getByRole("tab", { name: "电脑", exact: true }).click();
     await details
       .page()
       .getByRole("button", { name: "电脑设置", exact: true })
@@ -108,10 +108,10 @@ export async function chooseDetail(
     return;
   }
   const back = details.getByRole("button", { name: "返回", exact: true });
-  if (await back.isVisible()) await back.click();
+  while (await back.isVisible()) await back.click();
   if (label === "身份") {
     const edit = details.getByRole("button", { name: "编辑", exact: true });
-    if (await edit.count()) await edit.click();
+    await edit.click();
     return;
   }
   const row = details.getByRole("button", {

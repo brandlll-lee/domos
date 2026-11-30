@@ -1,12 +1,16 @@
 import type { Bot, BotPresence } from "@domos/agent/bots";
+import type { PrivateConversation } from "@domos/agent/conversations";
 import type { Team } from "@domos/agent/teams";
 import { BotAvatar } from "@domos/ui/avatar";
 import { Button } from "@domos/ui/controls";
 import { PanelDialog } from "@domos/ui/dialog";
+import { CollapsibleParts } from "@domos/ui/disclosure";
 import { ActionMenu } from "@domos/ui/menu";
 import { ScrollArea } from "@domos/ui/scroll-area";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { BellIcon } from "@phosphor-icons/react/dist/csr/Bell";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
+import { DotsThreeIcon } from "@phosphor-icons/react/dist/csr/DotsThree";
 import { GearSixIcon } from "@phosphor-icons/react/dist/csr/GearSix";
 import { MagnifyingGlassIcon as MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
@@ -22,6 +26,7 @@ import { saveWorkspaceView, workspaceView } from "../shell/workspace-state.ts";
 import { useAttention } from "./attention.tsx";
 import { TeamAvatar } from "./bot-reference.tsx";
 import {
+  ConversationActions,
   ConversationState,
   ConversationsDialog,
   conversationRoute,
@@ -29,14 +34,14 @@ import {
 } from "./conversations.tsx";
 import { chatCopy } from "./copy.ts";
 import { TeamDialog } from "./team-dialog.tsx";
-import { prefetchChat } from "./use-chat.ts";
+import { useChatPrefetch } from "./use-chat.ts";
 
 export const selectTeam = (team: Team) => {
   window.location.hash = `team/${team.id}`;
 };
 
 export const contactPreview = (bot: BotPresence) =>
-  bot.busy ? chatCopy.working : bot.preview || "开始对话";
+  bot.busy ? chatCopy.working : bot.preview || t("开始对话");
 
 export function Sidebar({
   bots,
@@ -63,10 +68,30 @@ export function Sidebar({
   onSearch: () => void;
   searchTrigger: RefObject<HTMLButtonElement | null>;
 }) {
+  useLocale();
   const [expanded, setExpanded] = useState(() => workspaceView().expandedBots);
   const [showAll, setShowAll] = useState<Record<number, boolean>>({});
-  const [browsing, setBrowsing] = useState<number>();
-  const browsingBot = bots.find((bot) => bot.id === browsing);
+  const [browsing, setBrowsing] = useState<{
+    botId: number;
+    conversation?: PrivateConversation;
+  }>();
+  const browsingBot = bots.find((bot) => bot.id === browsing?.botId);
+  const prefetch = useChatPrefetch();
+  const [heldOrder, setHeldOrder] = useState<number[]>();
+  const holdOrder = (node: HTMLElement) =>
+    setHeldOrder(
+      (held) =>
+        held ??
+        Array.from(
+          node.querySelectorAll<HTMLElement>("[data-conversation-id]"),
+          (row) => Number(row.dataset.conversationId),
+        ),
+    );
+  useEffect(() => {
+    const release = () => setHeldOrder(undefined);
+    window.addEventListener("blur", release);
+    return () => window.removeEventListener("blur", release);
+  }, []);
   const createTrigger = useRef<HTMLButtonElement>(null);
   const [creation, setCreation] = useState<"bot" | "team">();
   const action = useWorkAction();
@@ -85,13 +110,15 @@ export function Sidebar({
       <div className="sidebar-toolbar">
         <span className="sidebar-heading">Bots</span>
         <ActionMenu
-          label="新建"
+          label={t("新建")}
           trigger={
             <Button
               ref={createTrigger}
               variant="ghost"
               size="icon-small"
-              aria-label="新建"
+              aria-label={t("新建")}
+              title={t("新建")}
+              hint={compact ? t("新建") : undefined}
               pending={action.busy}
             >
               <PlusIcon />
@@ -99,7 +126,7 @@ export function Sidebar({
           }
           items={[
             {
-              label: "新建 Bot",
+              label: t("新建 Bot"),
               icon: <RobotIcon />,
               onSelect: () => {
                 void action.run("create-prepare", async () => {
@@ -109,7 +136,7 @@ export function Sidebar({
               },
             },
             {
-              label: "新建团队",
+              label: t("新建团队"),
               icon: <UsersThreeIcon />,
               onSelect: () => setCreation("team"),
             },
@@ -121,29 +148,36 @@ export function Sidebar({
           size="icon-small"
           aria-label={chatCopy.search}
           title={chatCopy.search}
+          hint={compact ? chatCopy.search : undefined}
           aria-haspopup="dialog"
           onClick={onSearch}
         >
           <MagnifyingGlass />
         </Button>
         <ActionMenu
-          label="提醒设置"
+          label={t("提醒设置")}
           trigger={
-            <Button variant="ghost" size="icon-small" aria-label="提醒设置">
+            <Button
+              variant="ghost"
+              size="icon-small"
+              aria-label={t("提醒设置")}
+              title={t("提醒设置")}
+              hint={compact ? t("提醒设置") : undefined}
+            >
               <BellIcon />
             </Button>
           }
           items={[
             {
               label: attention?.preferences.muted[currentChat]
-                ? "开启当前聊天提醒"
-                : "静音当前聊天",
+                ? t("开启当前聊天提醒")
+                : t("静音当前聊天"),
               onSelect: () => attention?.mute(currentChat),
             },
             {
               label: attention?.preferences.silent
-                ? "开启所有提醒"
-                : "暂停所有提醒",
+                ? t("开启所有提醒")
+                : t("暂停所有提醒"),
               onSelect: () => attention?.mute(),
             },
           ]}
@@ -196,6 +230,26 @@ export function Sidebar({
               const extra = idle.length - recent.length;
               const all = showAll[bot.id];
               const open = expanded[bot.id] ?? active;
+              const rows = [...priority, ...(all ? idle : recent)];
+              if (heldOrder) {
+                const ranks = new Map(
+                  heldOrder.map((id, index) => [id, index]),
+                );
+                rows.push(
+                  ...visible.filter(
+                    (row) => ranks.has(row.item.id) && !rows.includes(row),
+                  ),
+                );
+                rows.sort(
+                  (a, b) =>
+                    (ranks.get(a.item.id) ?? Infinity) -
+                    (ranks.get(b.item.id) ?? Infinity),
+                );
+              }
+              const foldedAttention =
+                !open &&
+                (priority.find((row) => row.status === "waiting") ??
+                  priority.find((row) => row.status === "failed"));
               const parentCurrent =
                 active &&
                 (compact ||
@@ -221,10 +275,16 @@ export function Sidebar({
                   createConversation(bot.id, current, requestId),
                 );
               return (
-                <div key={bot.id} className="bot-conversations">
+                <CollapsibleParts.Root
+                  key={bot.id}
+                  className="bot-conversations"
+                  open={open && !compact}
+                  onOpenChange={toggle}
+                >
                   <div
                     className="bot-contact-heading"
-                    data-current={active || undefined}
+                    data-current={parentCurrent ? true : undefined}
+                    data-attention={foldedAttention ? true : undefined}
                   >
                     <SidebarMenu
                       label={bot.name}
@@ -249,7 +309,7 @@ export function Sidebar({
                       }
                       header={
                         <SidebarMenuItem
-                          label="新建会话"
+                          label={t("新建会话")}
                           onClick={create}
                           disabled={action.busy}
                         >
@@ -258,8 +318,8 @@ export function Sidebar({
                       }
                       footer={
                         <SidebarMenuItem
-                          label="管理会话"
-                          onClick={() => setBrowsing(bot.id)}
+                          label={t("管理会话")}
+                          onClick={() => setBrowsing({ botId: bot.id })}
                         >
                           <GearSixIcon />
                         </SidebarMenuItem>
@@ -275,8 +335,7 @@ export function Sidebar({
                               window.location.hash = `bot/${bot.id}/${item.id}`;
                               onSelect();
                             }}
-                            onPointerEnter={() => prefetchChat(item.id)}
-                            onFocus={() => prefetchChat(item.id)}
+                            {...prefetch(item.id)}
                           >
                             <ConversationState
                               provider={item.provider}
@@ -293,8 +352,7 @@ export function Sidebar({
                       className="contact-row"
                       render={<a href={`#bot/${bot.id}`} />}
                       onClick={onSelect}
-                      onPointerEnter={() => prefetchChat(target?.id ?? bot.id)}
-                      onFocus={() => prefetchChat(target?.id ?? bot.id)}
+                      {...prefetch(target?.id ?? bot.id)}
                       aria-label={bot.name}
                       tabIndex={compact ? -1 : undefined}
                       aria-hidden={compact || undefined}
@@ -302,85 +360,150 @@ export function Sidebar({
                     >
                       <div className="chat-preview">
                         <strong>{bot.name}</strong>
-                        {preview && <span>{preview}</span>}
+                        {!open && preview && <span>{preview}</span>}
                       </div>
                     </PanelDialog.Close>
-                    {sessions.length > 0 && (
+                    <div className="bot-contact-actions">
+                      {foldedAttention && (
+                        <ConversationState
+                          provider={undefined}
+                          status={foldedAttention.status}
+                          unread={0}
+                          now={now}
+                        />
+                      )}
                       <Button
-                        className="conversation-toggle"
+                        className="conversation-create"
                         variant="ghost"
                         size="icon-small"
-                        aria-label={`${bot.name}的会话`}
-                        aria-expanded={open}
-                        aria-controls={open && !compact ? listId : undefined}
+                        aria-label={t("为 {0} 新建会话", [bot.name])}
+                        title={t("新建会话")}
+                        pending={action.busy}
+                        onClick={create}
                         tabIndex={compact ? -1 : undefined}
                         aria-hidden={compact || undefined}
-                        onClick={() => toggle(!open)}
-                        onKeyDown={(event) => {
+                      >
+                        <PlusIcon />
+                      </Button>
+                      {sessions.length > 0 && (
+                        <CollapsibleParts.Trigger
+                          render={<Button variant="ghost" size="icon-small" />}
+                          className="conversation-toggle"
+                          aria-label={t("{0}的会话", [bot.name])}
+                          aria-expanded={open}
+                          aria-controls={open && !compact ? listId : undefined}
+                          tabIndex={compact ? -1 : undefined}
+                          aria-hidden={compact || undefined}
+                          onKeyDown={(event) => {
+                            if (
+                              event.key !== "ArrowRight" &&
+                              event.key !== "ArrowLeft"
+                            )
+                              return;
+                            event.preventDefault();
+                            toggle(event.key === "ArrowRight");
+                          }}
+                        >
+                          <CaretDownIcon />
+                        </CollapsibleParts.Trigger>
+                      )}
+                    </div>
+                  </div>
+                  {visible.length > 0 && (
+                    <CollapsibleParts.Panel className="disclosure-panel conversation-panel">
+                      <nav
+                        id={listId}
+                        className="conversation-children"
+                        aria-label={t("{0}的会话列表", [bot.name])}
+                        inert={compact}
+                        onPointerEnter={(event) => {
+                          if (event.pointerType !== "touch")
+                            holdOrder(event.currentTarget);
+                        }}
+                        onPointerLeave={() => setHeldOrder(undefined)}
+                        onFocusCapture={(event) => {
+                          if (event.currentTarget.contains(event.target))
+                            holdOrder(event.currentTarget);
+                        }}
+                        onBlurCapture={(event) => {
                           if (
-                            event.key !== "ArrowRight" &&
-                            event.key !== "ArrowLeft"
+                            event.currentTarget.contains(event.target) &&
+                            !event.currentTarget.contains(event.relatedTarget)
                           )
-                            return;
-                          event.preventDefault();
-                          toggle(event.key === "ArrowRight");
+                            setHeldOrder(undefined);
                         }}
                       >
-                        <CaretDownIcon />
-                      </Button>
-                    )}
-                  </div>
-                  {open && visible.length > 0 && (
-                    <nav
-                      id={listId}
-                      className="conversation-children"
-                      aria-label={`${bot.name}的会话列表`}
-                      inert={compact}
-                    >
-                      {[...priority, ...(all ? idle : recent)].map(
-                        ({ item, status, unread }) => (
-                          <PanelDialog.Close
+                        {rows.map(({ item, status, unread }) => (
+                          <div
+                            className="conversation-item"
                             key={item.id}
-                            className="conversation-row"
-                            render={<a href={`#bot/${bot.id}/${item.id}`} />}
-                            onClick={onSelect}
-                            onPointerEnter={() => prefetchChat(item.id)}
-                            onFocus={() => prefetchChat(item.id)}
-                            aria-current={
-                              !compact && active && item.id === current
-                                ? "page"
-                                : undefined
-                            }
+                            data-conversation-id={item.id}
                           >
-                            <span className="conversation-row-title">
-                              {item.title}
-                            </span>
-                            <ConversationState
-                              provider={item.provider}
-                              status={status}
-                              updatedAt={item.updatedAt}
-                              unread={unread}
-                              now={now}
+                            <PanelDialog.Close
+                              className="conversation-row"
+                              render={<a href={`#bot/${bot.id}/${item.id}`} />}
+                              onClick={onSelect}
+                              {...prefetch(item.id)}
+                              title={item.title}
+                              aria-current={
+                                !compact && active && item.id === current
+                                  ? "page"
+                                  : undefined
+                              }
+                            >
+                              <span className="conversation-row-title">
+                                {item.title}
+                              </span>
+                              <ConversationState
+                                provider={item.provider}
+                                status={status}
+                                updatedAt={item.updatedAt}
+                                unread={unread}
+                                now={now}
+                              />
+                            </PanelDialog.Close>
+                            <ConversationActions
+                              botId={bot.id}
+                              item={item}
+                              onRename={() =>
+                                setBrowsing({
+                                  botId: bot.id,
+                                  conversation: item,
+                                })
+                              }
+                              trigger={
+                                <Button
+                                  className="conversation-actions"
+                                  variant="ghost"
+                                  size="icon-small"
+                                  aria-label={t("{0}的操作", [item.title])}
+                                >
+                                  <DotsThreeIcon />
+                                </Button>
+                              }
                             />
-                          </PanelDialog.Close>
-                        ),
-                      )}
-                      {extra > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="small"
-                          className="conversation-more"
-                          aria-expanded={Boolean(all)}
-                          onClick={() =>
-                            setShowAll({ ...showAll, [bot.id]: !all })
-                          }
-                        >
-                          {all ? "收起其余会话" : `展开其余 ${extra} 条`}
-                        </Button>
-                      )}
-                    </nav>
+                          </div>
+                        ))}
+                        {extra > 0 && (
+                          <Button
+                            variant="ghost"
+                            size="small"
+                            className="conversation-more"
+                            aria-expanded={Boolean(all)}
+                            onClick={() => {
+                              setHeldOrder(undefined);
+                              setShowAll({ ...showAll, [bot.id]: !all });
+                            }}
+                          >
+                            {all
+                              ? t("收起其余会话")
+                              : t("展开其余 {0} 条", [extra])}
+                          </Button>
+                        )}
+                      </nav>
+                    </CollapsibleParts.Panel>
                   )}
-                </div>
+                </CollapsibleParts.Root>
               );
             })
           ) : (
@@ -404,7 +527,9 @@ export function Sidebar({
               />
               <div className="chat-preview">
                 <strong>{team.name}</strong>
-                <span>{team.purpose || `${team.members.length} 位 Bot`}</span>
+                <span>
+                  {team.purpose || t("{0} 位 Bot", [team.members.length])}
+                </span>
               </div>
             </PanelDialog.Close>
           ))}
@@ -412,7 +537,9 @@ export function Sidebar({
       </ScrollArea>
       {browsingBot && (
         <ConversationsDialog
+          key={`${browsingBot.id}:${browsing?.conversation?.id ?? "list"}`}
           bot={browsingBot}
+          initialConversation={browsing?.conversation}
           current={
             browsingBot.id === selected.id
               ? conversationId

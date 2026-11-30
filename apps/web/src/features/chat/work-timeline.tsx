@@ -2,6 +2,8 @@ import { EngineMark } from "@domos/ui/avatar";
 import { Button } from "@domos/ui/controls";
 import { Disclosure } from "@domos/ui/disclosure";
 import { Loading } from "@domos/ui/loading";
+import { locale } from "@domos/ui/locale";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
 import { PauseIcon } from "@phosphor-icons/react/dist/csr/Pause";
@@ -50,12 +52,11 @@ import { workGroups } from "./work-state.ts";
 export function WorkNode({
   state,
   label,
-  variant = "status",
 }: {
   state: TimelineState;
   label: string;
-  variant?: "ring" | "status";
 }) {
+  useLocale();
   const Icon =
     state === "failed"
       ? XIcon
@@ -72,11 +73,10 @@ export function WorkNode({
     <span
       className="execution-node"
       data-state={state}
-      data-variant={variant}
       role="img"
       aria-label={label}
     >
-      {variant === "ring" ? null : state === "running" ? (
+      {state === "running" ? (
         <Loading label={label} inline />
       ) : (
         <Icon aria-hidden="true" />
@@ -86,6 +86,7 @@ export function WorkNode({
 }
 
 export function WorkModel({ run }: { run: TimelineRun }) {
+  useLocale();
   return (
     <span className="execution-model">
       {run.harness ? (
@@ -98,9 +99,9 @@ export function WorkModel({ run }: { run: TimelineRun }) {
           <EngineMark provider={run.harness} />
         </span>
       ) : (
-        <span>Harness 未记录 ·</span>
+        <span>{t("Harness 未记录 ·")}</span>
       )}
-      <span title={run.model}>{run.model ?? "模型未记录"}</span>
+      <span title={run.model}>{run.model ?? t("模型未记录")}</span>
     </span>
   );
 }
@@ -109,7 +110,7 @@ export function live(state: TimelineState) {
   return ["running", "waiting", "queued", "stopping"].includes(state);
 }
 export function timelineLabel(run: TimelineRun, connected: boolean) {
-  return !connected && live(run.state) ? "连接中断，状态待更新" : run.label;
+  return !connected && live(run.state) ? t("连接中断，状态待更新") : run.label;
 }
 export function WorkList({
   runs,
@@ -129,11 +130,14 @@ export function WorkList({
   onStop?: (id: string) => void;
   stopping?: boolean;
 }) {
+  useLocale();
   const label = (run: TimelineRun) => timelineLabel(run, connected);
   return (
     <>
       {!runs.length && (
-        <p className="execution-empty">开始对话后，这里会显示工作记录。</p>
+        <p className="execution-empty">
+          {t("开始对话后，这里会显示工作记录。")}
+        </p>
       )}
       {workGroups(runs, today).map(({ label: date, turns: records }) => (
         <section className="execution-group" key={date} aria-label={date}>
@@ -145,9 +149,6 @@ export function WorkList({
                 className="execution-run work-row"
                 data-active={live(run.state) || undefined}
                 data-run-id={run.id}
-                data-highlight={
-                  run.state !== "queued" && run.state !== "recorded"
-                }
               >
                 <Button
                   variant="ghost"
@@ -155,25 +156,9 @@ export function WorkList({
                   onClick={(event) => {
                     onOpen(run.id, event);
                   }}
-                  aria-label={`查看工作记录：${run.title}`}
+                  aria-label={t("查看工作记录：{0}", [run.title])}
                 >
-                  <time
-                    dateTime={
-                      run.startedAt === undefined
-                        ? undefined
-                        : new Date(run.startedAt).toISOString()
-                    }
-                  >
-                    {run.startedAt === undefined
-                      ? "—"
-                      : new Date(run.startedAt).toLocaleTimeString("zh-CN", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          hour12: false,
-                        })}
-                  </time>
                   <WorkNode
-                    variant="ring"
                     state={
                       !connected && live(run.state) ? "uncertain" : run.state
                     }
@@ -181,17 +166,28 @@ export function WorkList({
                   />
                   <span className="execution-copy">
                     <strong className="work-subject">{run.title}</strong>
-                    <WorkModel run={run} />
                     <span className="execution-meta">
                       <span data-state={run.state}>{label(run)}</span>
                       <span>· {run.duration}</span>
+                      {run.startedAt !== undefined && (
+                        <time dateTime={new Date(run.startedAt).toISOString()}>
+                          {new Date(run.startedAt).toLocaleTimeString(
+                            locale.language(),
+                            {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hour12: false,
+                            },
+                          )}
+                        </time>
+                      )}
                     </span>
                     {run.author && (
                       <span className="execution-meta">{run.author}</span>
                     )}
                     {!!run.toolFailures && (
                       <span className="execution-tool-issue">
-                        {run.toolFailures} 次工具调用失败
+                        {run.toolFailures} {t("次工具调用失败")}
                       </span>
                     )}
                   </span>
@@ -201,7 +197,7 @@ export function WorkList({
                     variant="ghost"
                     size="icon-small"
                     className="work-stop"
-                    aria-label="停止执行"
+                    aria-label={t("停止执行")}
                     disabled={!connected}
                     pending={stopping || run.state === "stopping"}
                     onClick={() => onStop(run.id)}
@@ -228,8 +224,9 @@ export function WorkSummary({
   onStop?: () => void;
   stopping?: boolean;
 }) {
+  useLocale();
   return (
-    <section className="execution-summary" aria-label="执行摘要">
+    <section className="execution-summary" aria-label={t("执行摘要")}>
       <h3>{run.title}</h3>
       <WorkModel run={run} />
       <div className="execution-meta">
@@ -243,12 +240,12 @@ export function WorkSummary({
           <Button
             variant="ghost"
             size="small"
-            aria-label="停止执行"
+            aria-label={t("停止执行")}
             disabled={!connected}
             pending={stopping || run.state === "stopping"}
             onClick={onStop}
           >
-            停止
+            {t("停止")}
           </Button>
         )}
       </div>
@@ -269,6 +266,7 @@ export function WorkStep({
   onToggle?: import("react").ToggleEventHandler<HTMLDetailsElement>;
   parentId?: string;
 }) {
+  useLocale();
   return (
     <li
       className="execution-step work-entry"
@@ -294,7 +292,7 @@ export function WorkStep({
             <span className="execution-meta">
               <span data-state={step.state}>
                 {!connected && step.state === "running"
-                  ? "状态待更新"
+                  ? t("状态待更新")
                   : step.label}
               </span>
               <span>· {step.duration}</span>

@@ -6,8 +6,10 @@ import {
 } from "@domos/agent/work/schedule-label";
 import { Button } from "@domos/ui/controls";
 import { TextField } from "@domos/ui/field";
+import { locale } from "@domos/ui/locale";
 import { ChoicePicker, SearchPicker } from "@domos/ui/picker";
 import { Popover } from "@domos/ui/popover";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { CalendarBlankIcon } from "@phosphor-icons/react/dist/csr/CalendarBlank";
 import { useState } from "react";
 
@@ -25,7 +27,7 @@ const zones = Intl.supportedValuesOf("timeZone");
 export function scheduleSummary(schedule: Schedule) {
   return schedule.type === "cron"
     ? routineTimeLabel(schedule.expression)
-    : new Date(schedule.at).toLocaleString("zh-CN", {
+    : new Date(schedule.at).toLocaleString(locale.language(), {
         timeZone: schedule.timeZone,
         month: "long",
         day: "numeric",
@@ -42,6 +44,7 @@ function Calendar({
   value: string;
   onChange: (value: string) => void;
 }) {
+  useLocale();
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(() => new Date(`${value}T12:00:00`));
   const year = month.getFullYear();
@@ -67,25 +70,36 @@ function Calendar({
               <Button
                 variant="ghost"
                 size="icon-small"
-                aria-label="上个月"
+                aria-label={t("上个月")}
                 onClick={() => setMonth(new Date(year, index - 1, 1))}
               >
                 ‹
               </Button>
               <Popover.Title>
-                {year}年{index + 1}月
+                {year}
+                {t("年")}
+                {index + 1}
+                {t("月")}
               </Popover.Title>
               <Button
                 variant="ghost"
                 size="icon-small"
-                aria-label="下个月"
+                aria-label={t("下个月")}
                 onClick={() => setMonth(new Date(year, index + 1, 1))}
               >
                 ›
               </Button>
             </div>
             <div className="schedule-calendar-days">
-              {["一", "二", "三", "四", "五", "六", "日"].map((day) => (
+              {[
+                t("一"),
+                t("二"),
+                t("三"),
+                t("四"),
+                t("五"),
+                t("六"),
+                t("日"),
+              ].map((day) => (
                 <span key={day}>{day}</span>
               ))}
             </div>
@@ -134,6 +148,7 @@ export function ScheduleEditor({
   value: Schedule;
   onChange: (schedule: Schedule) => void;
 }) {
+  useLocale();
   const match =
     value.type === "cron" ? expressionPattern.exec(value.expression) : null;
   const initial =
@@ -216,25 +231,25 @@ export function ScheduleEditor({
   return (
     <div className="schedule-editor">
       <div className="management-input">
-        <span>执行频率</span>
+        <span>{t("执行频率")}</span>
         <ChoicePicker
-          label="执行频率"
+          label={t("执行频率")}
           value={frequency}
           onValueChange={(frequency) => update({ frequency })}
           items={[
-            { value: "daily", label: "每天" },
-            { value: "weekdays", label: "工作日" },
-            { value: "weekly", label: "每周" },
-            { value: "once", label: "执行一次" },
-            { value: "custom", label: "自定义规则" },
+            { value: "daily", label: t("每天") },
+            { value: "weekdays", label: t("工作日") },
+            { value: "weekly", label: t("每周") },
+            { value: "once", label: t("执行一次") },
+            { value: "custom", label: t("自定义规则") },
           ]}
         />
       </div>
       {frequency === "weekly" && (
         <div className="management-input">
-          <span>星期</span>
+          <span>{t("星期")}</span>
           <ChoicePicker
-            label="星期"
+            label={t("星期")}
             value={day}
             onValueChange={(day) => update({ day })}
             items={days.map((label, index) => ({
@@ -246,23 +261,23 @@ export function ScheduleEditor({
       )}
       {frequency === "once" && (
         <div className="management-input">
-          <span>日期</span>
+          <span>{t("日期")}</span>
           <Calendar value={date} onChange={(date) => update({ date })} />
         </div>
       )}
       {frequency !== "custom" ? (
         <div className="management-input">
-          <span>执行时间</span>
+          <span>{t("执行时间")}</span>
           <div className="schedule-clock">
             <ChoicePicker
-              label="小时"
+              label={t("小时")}
               value={hour}
               onValueChange={(hour) => update({ hour })}
               items={hours}
             />
             <span>:</span>
             <ChoicePicker
-              label="分钟"
+              label={t("分钟")}
               value={minute}
               onValueChange={(minute) => update({ minute })}
               items={minutes}
@@ -271,7 +286,7 @@ export function ScheduleEditor({
         </div>
       ) : (
         <TextField
-          label="时间规则"
+          label={t("时间规则")}
           required
           maxLength={SCHEDULE_EXPRESSION_LENGTH}
           value={value.type === "cron" ? value.expression : ""}
@@ -281,21 +296,21 @@ export function ScheduleEditor({
         />
       )}
       <div className="management-input">
-        <span>{frequency === "once" ? "本机时区" : "时区"}</span>
+        <span>{frequency === "once" ? t("本机时区") : t("时区")}</span>
         {frequency === "once" ? (
           <span className="management-muted">{value.timeZone}</span>
         ) : (
           <SearchPicker
-            label="时区"
+            label={t("时区")}
             value={value.timeZone}
             onValueChange={(timeZone) => update({ timeZone })}
             items={[...new Set([value.timeZone, ...zones])].map((value) => ({
               value,
               label: value,
             }))}
-            placeholder="选择时区"
-            searchLabel="搜索时区"
-            emptyLabel="没有匹配时区"
+            placeholder={t("选择时区")}
+            searchLabel={t("搜索时区")}
+            emptyLabel={t("没有匹配时区")}
           />
         )}
       </div>

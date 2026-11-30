@@ -1,6 +1,7 @@
 import { Button } from "@domos/ui/controls";
 import { InlineNotice } from "@domos/ui/message";
 import { UnreadBadge } from "@domos/ui/unread-badge";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { GearSixIcon } from "@phosphor-icons/react/dist/csr/GearSix";
@@ -13,7 +14,12 @@ import { useErrorNotice } from "../notices.tsx";
 import { ComputerConnections } from "./computer-connections.tsx";
 import { SidebarMenu, SidebarMenuItem } from "./sidebar-menu.tsx";
 
-export function EnvironmentSwitcher() {
+export function EnvironmentSwitcher({
+  compact = false,
+}: {
+  compact?: boolean;
+}) {
+  useLocale();
   const desktop = window.domosDesktop;
   const [state, setState] = useState<DesktopState>();
   const [managing, setManaging] = useState(false);
@@ -31,12 +37,14 @@ export function EnvironmentSwitcher() {
       const result = await desktop?.state();
       if (!active.current || !result) return;
       if (!result.ok || !result.value)
-        throw new Error(result.error ?? "无法读取电脑连接。");
+        throw new Error(result.error ?? t("无法读取电脑连接。"));
       setState(result.value);
       setError("");
     } catch (cause) {
       if (active.current)
-        setError(cause instanceof Error ? cause.message : "无法读取电脑连接。");
+        setError(
+          cause instanceof Error ? cause.message : t("无法读取电脑连接。"),
+        );
     }
   }, []);
   useEffect(() => {
@@ -51,7 +59,8 @@ export function EnvironmentSwitcher() {
   }, [refresh]);
   if (!desktop) return null;
   const current = state?.instances.find((item) => item.id === state.selected);
-  const label = current?.mode === "local" ? "本机" : (current?.name ?? "电脑");
+  const label =
+    current?.mode === "local" ? t("本机") : (current?.name ?? t("电脑"));
   async function run(
     input: Parameters<NonNullable<typeof desktop>["connection"]>[0],
   ) {
@@ -66,17 +75,17 @@ export function EnvironmentSwitcher() {
     try {
       const result = await desktop.connection(input);
       if (id !== operation.current) return;
-      if (!result.ok) throw new Error(result.error ?? "操作未完成。");
+      if (!result.ok) throw new Error(result.error ?? t("操作未完成。"));
       if (input.action === "remove") {
         const next = await desktop.state();
         if (!next.ok || !next.value)
-          throw new Error(next.error ?? "无法读取电脑连接。");
+          throw new Error(next.error ?? t("无法读取电脑连接。"));
         setState(next.value);
       }
     } catch (cause) {
       if (id === operation.current)
         setError(
-          cause instanceof Error ? cause.message : "连接未完成。请重试。",
+          cause instanceof Error ? cause.message : t("连接未完成。请重试。"),
         );
     } finally {
       if (id === operation.current) setPending(undefined);
@@ -85,14 +94,15 @@ export function EnvironmentSwitcher() {
   return (
     <div className="environment-switcher">
       <SidebarMenu
-        label="切换电脑"
+        label={t("切换电脑")}
         trigger={
           <Button
             variant="ghost"
             size="small"
             className="environment-trigger"
-            aria-label={`切换电脑：${label}`}
+            aria-label={t("切换电脑：{0}", [label])}
             title={label}
+            hint={compact ? label : undefined}
           >
             <MonitorIcon aria-hidden="true" />
             <span>{label}</span>
@@ -107,13 +117,16 @@ export function EnvironmentSwitcher() {
         footer={
           <>
             <SidebarMenuItem
-              label="连接其他电脑…"
+              label={t("连接其他电脑…")}
               disabled={Boolean(pending)}
               onClick={() => void run({ action: "add" })}
             >
               <PlusIcon />
             </SidebarMenuItem>
-            <SidebarMenuItem label="管理连接" onClick={() => setManaging(true)}>
+            <SidebarMenuItem
+              label={t("管理连接")}
+              onClick={() => setManaging(true)}
+            >
               <GearSixIcon />
             </SidebarMenuItem>
           </>
@@ -124,7 +137,7 @@ export function EnvironmentSwitcher() {
             key={item.id}
             label={
               item.mode === "local" && item.name === "这台电脑"
-                ? "本机"
+                ? t("本机")
                 : item.name
             }
             current={item.id === state?.selected}
@@ -145,8 +158,10 @@ export function EnvironmentSwitcher() {
         <div className="environment-progress" role="status">
           <InlineNotice>
             {pending.action === "select"
-              ? `正在连接 ${state?.instances.find((item) => item.id === pending.id)?.name}`
-              : "正在移除连接…"}
+              ? t("正在连接 {0}", [
+                  state?.instances.find((item) => item.id === pending.id)?.name,
+                ])
+              : t("正在移除连接…")}
           </InlineNotice>
           {pending.action === "select" && (
             <Button
@@ -154,7 +169,7 @@ export function EnvironmentSwitcher() {
               size="small"
               onClick={() => void run({ action: "cancel" })}
             >
-              取消
+              {t("取消")}
             </Button>
           )}
         </div>

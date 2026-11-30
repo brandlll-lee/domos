@@ -447,6 +447,18 @@ export function useTranscript(
     atLatest: end === items.length,
     atBottom,
     unread,
+    keepPosition(node: HTMLElement) {
+      const element = viewport.current;
+      if (!element) return;
+      if (scrolling.current)
+        element.scrollTo({ top: element.scrollTop, behavior: "instant" });
+      scrolling.current = false;
+      following.current = false;
+      scrolled.current = false;
+      reply.current = null;
+      reading.current = { node, top: node.getBoundingClientRect().top };
+      schedule();
+    },
     onScroll() {
       if (scrolling.current) return;
       scrolled.current = true;

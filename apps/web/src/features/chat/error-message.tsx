@@ -1,5 +1,6 @@
 import { Button } from "@domos/ui/controls";
 import { MessageBubble } from "@domos/ui/message";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { WarningIcon } from "@phosphor-icons/react/dist/csr/Warning";
 
 export function ErrorMessage({
@@ -9,6 +10,7 @@ export function ErrorMessage({
   children: string;
   onInspect?: () => void;
 }) {
+  useLocale();
   return (
     <article className="message assistant message-error">
       <MessageBubble side="incoming">
@@ -18,7 +20,7 @@ export function ErrorMessage({
         </div>
         {onInspect && (
           <Button variant="ghost" size="small" onClick={onInspect}>
-            查看工作记录
+            {t("查看工作记录")}
           </Button>
         )}
       </MessageBubble>

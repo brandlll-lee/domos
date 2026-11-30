@@ -7,6 +7,7 @@ import {
 } from "@domos/ui/characters";
 import { ColorPicker } from "@domos/ui/color-picker";
 import { Tabs } from "@domos/ui/tabs";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useErrorNotice } from "../notices.tsx";
 import { userError } from "../user-error.ts";
@@ -20,12 +21,15 @@ export function useCharacterMedia(
   assetId: string | null | undefined,
   media?: CharacterMedia,
 ) {
+  useLocale();
   const { store, data, error } = useCharacters(botId);
-  useErrorNotice(error ? userError(error, "角色读取失败。") : undefined, () =>
-    store.load(true).then(
-      () => {},
-      () => {},
-    ),
+  useErrorNotice(
+    error ? userError(error, t("角色读取失败。")) : undefined,
+    () =>
+      store.load(true).then(
+        () => {},
+        () => {},
+      ),
   );
   const selected = data?.find((item) => item.id === assetId);
   const source = useMemo(() => {
@@ -48,20 +52,22 @@ export function IdentityPreview({
   media?: CharacterMedia;
   onEdit: () => void;
 }) {
+  useLocale();
   return (
     <button
       type="button"
       className="profile-identity"
-      aria-label="编辑外观"
+      aria-label={t("编辑外观")}
       onClick={onEdit}
     >
       <span className="profile-identity-avatar">
         <BotAvatar seed={avatar} media={media} size="large" interactive />
       </span>
       <span className="profile-identity-copy">
-        <strong>{name || "新伙伴"}</strong>
+        <strong>{name || t("新伙伴")}</strong>
         <span>
-          编辑外观 <span aria-hidden="true">›</span>
+          {t("编辑外观")}
+          <span aria-hidden="true">›</span>
         </span>
       </span>
     </button>
@@ -79,13 +85,13 @@ const ShapeGallery = memo(function ShapeGallery({
 }) {
   const identity = characterIdentity(value);
   return (
-    <fieldset className="profile-shapes" aria-label="内置角色">
+    <fieldset className="profile-shapes" aria-label={t("内置角色")}>
       {shapes.map((shape) => (
         <button
           type="button"
           className="profile-shape"
           key={shape}
-          aria-label={`外形：${characterNames[shape]}`}
+          aria-label={t("外形：{0}", [characterNames[shape]])}
           title={characterNames[shape]}
           aria-pressed={!custom && identity.shape === shape}
           onClick={() => onChange(characterSeed(shape, identity.color))}
@@ -121,6 +127,7 @@ export function AvatarEditor({
   colors: string[];
   onColorsChange: (colors: string[]) => void;
 }) {
+  useLocale();
   const identity = characterIdentity(value);
   const [preview, setPreview] = useState(identity.color);
   const selectShape = useCallback(
@@ -144,13 +151,13 @@ export function AvatarEditor({
       <Tabs.Root defaultValue={assetId ? "saved" : "builtin"}>
         <Tabs.List
           className="navigation-tabs profile-source-tabs"
-          aria-label="角色来源"
+          aria-label={t("角色来源")}
         >
           <Tabs.Tab className="navigation-tab" value="builtin">
-            内置角色
+            {t("内置角色")}
           </Tabs.Tab>
           <Tabs.Tab className="navigation-tab" value="saved">
-            我的角色
+            {t("我的角色")}
           </Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="builtin">
@@ -167,7 +174,7 @@ export function AvatarEditor({
                 type="button"
                 key={item.id}
                 className="profile-shape"
-                aria-label={`角色：${item.name}`}
+                aria-label={t("角色：{0}", [item.name])}
                 title={item.name}
                 aria-pressed={assetId === item.id}
                 onClick={() => onAssetChange(item.id)}
@@ -178,7 +185,7 @@ export function AvatarEditor({
           </div>
           {!characters?.length && (
             <p className="detail-note">
-              还没有保存的角色。聊天中创建的角色会显示在这里。
+              {t("还没有保存的角色。聊天中创建的角色会显示在这里。")}
             </p>
           )}
         </Tabs.Panel>
@@ -191,13 +198,16 @@ export function AvatarEditor({
           onPreview={setPreview}
           onChange={(color) => onChange(characterSeed(identity.shape, color))}
         />
-        <section className="profile-message-preview" aria-label="主题效果预览">
-          <span>为下一个好想法，留一点时间。</span>
+        <section
+          className="profile-message-preview"
+          aria-label={t("主题效果预览")}
+        >
+          <span>{t("为下一个好想法，留一点时间。")}</span>
           <span
             className="profile-message-bubble"
             style={{ background: preview, color: `contrast-color(${preview})` }}
           >
-            我们开始吧
+            {t("我们开始吧")}
           </span>
         </section>
         {source && (
@@ -206,7 +216,7 @@ export function AvatarEditor({
             className="profile-navigation"
             onClick={onEquipment}
           >
-            <span>调整耳机与电脑</span>
+            <span>{t("调整耳机与电脑")}</span>
             <span aria-hidden="true">›</span>
           </button>
         )}

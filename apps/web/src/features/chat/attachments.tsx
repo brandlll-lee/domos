@@ -6,6 +6,7 @@ import {
 } from "@domos/ui/attachment";
 import { Button } from "@domos/ui/controls";
 import { ActionMenu } from "@domos/ui/menu";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useState } from "react";
 import { fileAction, fileUrl } from "../files/actions.ts";
 import { InlineFile } from "../files/content.tsx";
@@ -28,6 +29,7 @@ export function Attachments({
   inline?: boolean;
   author?: "user" | { botId?: number; name: string; avatar: string };
 }) {
+  useLocale();
   const [error, setError] = useState(false);
   const preview = useFilePreview();
   const [downloading, setDownloading] = useState<string | null>(null);
@@ -50,7 +52,9 @@ export function Attachments({
     <section
       className="attachments"
       aria-label={
-        author === "user" ? "你的附件" : author && `${author.name} 的附件`
+        author === "user"
+          ? t("你的附件")
+          : author && t("{0} 的附件", [author.name])
       }
     >
       {images.length > 0 && (
@@ -93,6 +97,7 @@ function AttachmentCard({
   file: Attachment;
   onOpen: () => void;
 }) {
+  useLocale();
   const { element, summary } = useFileSummary(botId, file);
   const kind = filePreviewKind(file);
   const [pending, setPending] = useState(false);
@@ -103,34 +108,36 @@ function AttachmentCard({
     try {
       await fileAction(botId, file, value);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "文件操作未完成。");
+      setError(cause instanceof Error ? cause.message : t("文件操作未完成。"));
     } finally {
       setPending(false);
     }
   }
   const Icon = fileIcon(file);
   const details = summary?.pages
-    ? `${summary.pages} 页`
+    ? t("{0} 页", [summary.pages])
     : summary?.sheets
-      ? `${summary.sheets} 个工作表`
+      ? t("{0} 个工作表", [summary.sheets])
       : undefined;
   const menu = (
     <ActionMenu
-      label={`更多文件操作 ${file.name}`}
+      label={t("更多文件操作 {0}", [file.name])}
       disabled={pending}
       items={[
-        ...(kind === "audio" ? [{ label: "查看详情", onSelect: onOpen }] : []),
+        ...(kind === "audio"
+          ? [{ label: t("查看详情"), onSelect: onOpen }]
+          : []),
         ...(["audio", "video"].includes(kind)
-          ? [{ label: "另存为…", onSelect: () => void action("save") }]
+          ? [{ label: t("另存为…"), onSelect: () => void action("save") }]
           : []),
         ...(window.domosDesktop
           ? [
               {
-                label: "系统打开本地副本",
+                label: t("系统打开本地副本"),
                 onSelect: () => void action("open"),
               },
               {
-                label: "显示本地副本位置",
+                label: t("显示本地副本位置"),
                 onSelect: () => void action("reveal"),
               },
             ]
@@ -169,16 +176,16 @@ function AttachmentCard({
           footer={
             <>
               <Button variant="ghost" size="small" onClick={onOpen}>
-                查看
+                {t("查看")}
               </Button>
               <Button
                 variant="ghost"
                 size="small"
                 pending={pending}
-                aria-label={`另存为 ${file.name}`}
+                aria-label={t("另存为 {0}", [file.name])}
                 onClick={() => void action("save")}
               >
-                另存为…
+                {t("另存为…")}
               </Button>
             </>
           }

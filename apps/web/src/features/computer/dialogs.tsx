@@ -1,5 +1,6 @@
 import { Button } from "@domos/ui/controls";
 import { Dialog } from "@domos/ui/dialog";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useState } from "react";
 
 export function ConfirmComputerAction({
@@ -19,6 +20,7 @@ export function ConfirmComputerAction({
   onConfirm: () => Promise<boolean>;
   variant?: "primary" | "secondary";
 }) {
+  useLocale();
   const [open, setOpen] = useState(false);
   return (
     <Dialog
@@ -40,7 +42,7 @@ export function ConfirmComputerAction({
             disabled={busy}
             onClick={() => setOpen(false)}
           >
-            取消
+            {t("取消")}
           </Button>
           <Button
             disabled={busy}
@@ -48,7 +50,7 @@ export function ConfirmComputerAction({
               if (await onConfirm()) setOpen(false);
             }}
           >
-            {busy ? "正在处理…" : label}
+            {busy ? t("正在处理…") : label}
           </Button>
         </div>
       }

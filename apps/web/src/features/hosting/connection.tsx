@@ -4,8 +4,10 @@ import { Button, Switch } from "@domos/ui/controls";
 import { ConfirmDialog } from "@domos/ui/dialog";
 import { TextField } from "@domos/ui/field";
 import { Loading } from "@domos/ui/loading";
+import { locale } from "@domos/ui/locale";
 import { PanelCard } from "@domos/ui/panel";
 import { SettingRow } from "@domos/ui/setting-row";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { useEffect, useState } from "react";
 import { useErrorNotice } from "../notices.tsx";
@@ -14,10 +16,16 @@ import { hostingRequest } from "./api.ts";
 type Pairing = { code: string; expires: number; url: string };
 const methods = [
   { value: "tailscale", label: "Tailscale" },
-  { value: "https", label: "HTTPS 地址" },
+  {
+    value: "https",
+    get label() {
+      return t("HTTPS 地址");
+    },
+  },
 ] as const;
 
 export function DeviceConnection() {
+  useLocale();
   const [connection, setConnection] = useState<ConnectionStatus>();
   const [mode, setMode] = useState<"tailscale" | "https">("tailscale");
   const [url, setUrl] = useState("");
@@ -96,7 +104,7 @@ export function DeviceConnection() {
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "连接未完成。");
+      setError(cause instanceof Error ? cause.message : t("连接未完成。"));
     } finally {
       setBusy(false);
     }
@@ -115,7 +123,8 @@ export function DeviceConnection() {
       setUrl(result.url ?? "");
       setConfirm(false);
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "连接未完成。";
+      const message =
+        cause instanceof Error ? cause.message : t("连接未完成。");
       if (selected === "off") setError(message);
       else setFieldError(message);
     }
@@ -132,11 +141,11 @@ export function DeviceConnection() {
   return (
     <section
       className="settings-sections"
-      aria-label="连接新设备"
+      aria-label={t("连接新设备")}
       aria-busy={busy || (!connection && !error)}
     >
       <SegmentedControl
-        label="连接方式"
+        label={t("连接方式")}
         value={mode}
         options={methods}
         disabled={busy || !connection}
@@ -147,16 +156,16 @@ export function DeviceConnection() {
           setCopied("");
         }}
       />
-      {!connection && !error && <Loading label="正在检测连接" />}
+      {!connection && !error && <Loading label={t("正在检测连接")} />}
       {mode === "tailscale" && connection && (
         <PanelCard>
           <SettingRow
             title={
               tailnet?.state === "ready"
-                ? "Tailscale 已连接"
+                ? t("Tailscale 已连接")
                 : tailnet?.state === "missing"
-                  ? "Tailscale 未安装"
-                  : "连接 Tailscale"
+                  ? t("Tailscale 未安装")
+                  : t("连接 Tailscale")
             }
             description={tailnet?.message}
           >
@@ -172,7 +181,7 @@ export function DeviceConnection() {
                   )
                 }
               >
-                安装 Tailscale
+                {t("安装 Tailscale")}
               </Button>
             )}
             {["approval", "dns"].includes(tailnet?.state ?? "") && (
@@ -187,13 +196,13 @@ export function DeviceConnection() {
                   )
                 }
               >
-                打开管理台
+                {t("打开管理台")}
               </Button>
             )}
             <Button
               variant="ghost"
               size="icon-small"
-              aria-label="重新检测 Tailscale"
+              aria-label={t("重新检测 Tailscale")}
               pending={busy}
               onClick={() => void run(() => read())}
             >
@@ -202,7 +211,7 @@ export function DeviceConnection() {
           </SettingRow>
           {tailnet?.state === "ready" && (
             <SettingRow
-              title="连接地址"
+              title={t("连接地址")}
               description={tailnet.url}
               notice={fieldError || undefined}
             >
@@ -212,7 +221,7 @@ export function DeviceConnection() {
                 pending={busy}
                 onClick={() => void run(() => configure("tailscale"))}
               >
-                {accepted ? "已启用" : "启用连接"}
+                {accepted ? t("已启用") : t("启用连接")}
               </Button>
             </SettingRow>
           )}
@@ -221,11 +230,11 @@ export function DeviceConnection() {
       {mode === "https" && (
         <PanelCard>
           <SettingRow
-            title="服务器地址"
-            description="填写已转发到这台电脑的地址。保存时会验证连接。"
+            title={t("服务器地址")}
+            description={t("填写已转发到这台电脑的地址。保存时会验证连接。")}
           >
             <TextField
-              label="HTTPS 地址"
+              label={t("HTTPS 地址")}
               labelClassName="sr-only"
               value={url}
               onValueChange={(value) => {
@@ -244,20 +253,20 @@ export function DeviceConnection() {
               pending={busy}
               onClick={() => void run(() => configure("https"))}
             >
-              保存并检测
+              {t("保存并检测")}
             </Button>
           </SettingRow>
         </PanelCard>
       )}
       {connection?.state === "error" && (
         <PanelCard>
-          <SettingRow title="连接尚未就绪" description={connection.error}>
+          <SettingRow title={t("连接尚未就绪")} description={connection.error}>
             <Button
               variant="secondary"
               pending={busy}
               onClick={() => void run(() => read())}
             >
-              重新检测
+              {t("重新检测")}
             </Button>
           </SettingRow>
         </PanelCard>
@@ -268,11 +277,13 @@ export function DeviceConnection() {
             <>
               <PanelCard>
                 <SettingRow
-                  title="允许管理 Domos"
-                  description="默认仅可使用 Bot。管理权限包含设置与设备授权。"
+                  title={t("允许管理 Domos")}
+                  description={t(
+                    "默认仅可使用 Bot。管理权限包含设置与设备授权。",
+                  )}
                 >
                   <Switch
-                    label="允许管理 Domos"
+                    label={t("允许管理 Domos")}
                     checked={admin}
                     onCheckedChange={setAdmin}
                     disabled={busy}
@@ -293,7 +304,7 @@ export function DeviceConnection() {
                     })
                   }
                 >
-                  生成配对链接
+                  {t("生成配对链接")}
                 </Button>
               </div>
             </>
@@ -307,37 +318,42 @@ export function DeviceConnection() {
                     src={qr}
                     width={192}
                     height={192}
-                    alt="连接此 Domos 的二维码"
+                    alt={t("连接此 Domos 的二维码")}
                   />
                 )}
                 <div className="pairing-copy">
                   <p>
                     {mode === "tailscale"
-                      ? "另一台设备连接同一 Tailscale 网络后，扫码并确认连接。"
-                      : "在另一台设备扫码，或打开链接后确认连接。"}
+                      ? t(
+                          "另一台设备连接同一 Tailscale 网络后，扫码并确认连接。",
+                        )
+                      : t("在另一台设备扫码，或打开链接后确认连接。")}
                   </p>
                   <code className="pairing-code">{pairing.code}</code>
                   <p className="detail-note">
-                    有效至 {new Date(pairing.expires).toLocaleTimeString()}
-                    ，仅可使用一次。
-                    {admin ? "含管理员权限。" : "权限：使用 Bot。"}
+                    {t("有效至")}
+                    {new Date(pairing.expires).toLocaleTimeString(
+                      locale.language(),
+                    )}
+                    {t("，仅可使用一次。")}
+                    {admin ? t("含管理员权限。") : t("权限：使用 Bot。")}
                   </p>
                   <div className="form-actions">
                     <Button
                       variant="secondary"
                       onClick={() =>
-                        void run(() => copy(pairing.url, "链接已复制"))
+                        void run(() => copy(pairing.url, t("链接已复制")))
                       }
                     >
-                      复制链接
+                      {t("复制链接")}
                     </Button>
                     <Button
                       variant="ghost"
                       onClick={() =>
-                        void run(() => copy(pairing.code, "配对码已复制"))
+                        void run(() => copy(pairing.code, t("配对码已复制")))
                       }
                     >
-                      复制配对码
+                      {t("复制配对码")}
                     </Button>
                     <Button
                       variant="ghost"
@@ -347,7 +363,7 @@ export function DeviceConnection() {
                         setCopied("");
                       }}
                     >
-                      重新生成
+                      {t("重新生成")}
                     </Button>
                   </div>
                   <span role="status" className="detail-note">
@@ -358,7 +374,7 @@ export function DeviceConnection() {
             </PanelCard>
           )}
           <p className="detail-note">
-            这台电脑需保持开机，并运行 Domos。对方仍需确认配对才能访问。
+            {t("这台电脑需保持开机，并运行 Domos。对方仍需确认配对才能访问。")}
           </p>
         </>
       )}
@@ -369,16 +385,18 @@ export function DeviceConnection() {
             disabled={busy}
             onClick={() => setConfirm(true)}
           >
-            关闭设备连接入口
+            {t("关闭设备连接入口")}
           </Button>
         </div>
       )}
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
-        title="关闭设备连接入口？"
-        description="已配对设备的授权会保留。此操作不会关闭你自行配置的 HTTPS 代理。"
-        confirmLabel="关闭入口"
+        title={t("关闭设备连接入口？")}
+        description={t(
+          "已配对设备的授权会保留。此操作不会关闭你自行配置的 HTTPS 代理。",
+        )}
+        confirmLabel={t("关闭入口")}
         onConfirm={() => void run(() => configure("off"))}
       />
     </section>

@@ -3,6 +3,7 @@ import type { EngineAnswer, EngineApproval } from "@domos/agent/harness/types";
 import type { ChatMessage } from "@domos/agent/messages";
 import { Button } from "@domos/ui/controls";
 import { TextField } from "@domos/ui/field";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { CircleIcon } from "@phosphor-icons/react/dist/csr/Circle";
 import { type ReactNode, useState } from "react";
@@ -26,6 +27,7 @@ function QuestionReply({
   disabled?: boolean;
   onClick?: () => void;
 }) {
+  useLocale();
   const content = (
     <>
       <span className="question-reply-copy">{children}</span>
@@ -33,7 +35,7 @@ function QuestionReply({
         (selected ? (
           <CheckCircleIcon
             aria-hidden={!!onClick}
-            aria-label={onClick ? undefined : "已选择"}
+            aria-label={onClick ? undefined : t("已选择")}
           />
         ) : (
           <CircleIcon aria-hidden />
@@ -64,6 +66,7 @@ export function QuestionCard({
   botId: number;
   record: NonNullable<ChatMessage["approval"]>;
 }) {
+  useLocale();
   const preview = useFilePreview();
   const request = record.request;
   const pending = record.state === "pending";
@@ -101,10 +104,10 @@ export function QuestionCard({
   const single = questions.length === 1 && !questions[0]?.multiple;
   const status =
     record.state === "expired"
-      ? "已失效"
+      ? t("已失效")
       : record.state === "denied"
-        ? "已取消"
-        : "已回答";
+        ? t("已取消")
+        : t("已回答");
   function respond(answer: EngineAnswer) {
     void action.run(
       [request.id, answer],
@@ -198,7 +201,7 @@ export function QuestionCard({
                               <button
                                 type="button"
                                 key={file.id}
-                                aria-label={`预览 ${file.name}`}
+                                aria-label={t("预览 {0}", [file.name])}
                                 onClick={() => preview?.open(file, botId)}
                               >
                                 {file.mimeType?.startsWith("image/") ? (
@@ -269,13 +272,13 @@ export function QuestionCard({
                         }));
                     }}
                   >
-                    自己填写
+                    {t("自己填写")}
                   </Button>
                 </div>
               )}
             {pending && (!options.length || custom[question.id]) && (
               <TextField
-                label="你的回答"
+                label={t("你的回答")}
                 multiline={question.multiline}
                 disabled={disabled}
                 maxLength={16000}
@@ -324,7 +327,7 @@ export function QuestionCard({
             disabled={disabled}
             onClick={() => respond({ allow: false })}
           >
-            取消
+            {t("取消")}
           </Button>
           {(!single ||
             questions.some((q) => custom[q.id] || !q.options?.length)) && (
@@ -347,7 +350,7 @@ export function QuestionCard({
                 )
               }
             >
-              发送回答
+              {t("发送回答")}
             </Button>
           )}
         </footer>

@@ -2,6 +2,7 @@ import type { Attachment } from "@domos/agent/attachments";
 import { Button } from "@domos/ui/controls";
 import { Loading } from "@domos/ui/loading";
 import { InlineNotice } from "@domos/ui/message";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { CaretLeftIcon } from "@phosphor-icons/react/dist/csr/CaretLeft";
 import { CaretRightIcon } from "@phosphor-icons/react/dist/csr/CaretRight";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -20,6 +21,7 @@ export default function PdfPreview({
   botId?: number;
   file?: Attachment;
 }) {
+  useLocale();
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<
     import("pdfjs-dist/web/pdf_viewer.mjs").PDFViewer | null
@@ -131,7 +133,7 @@ export default function PdfPreview({
         setState({
           page: 1,
           total: 0,
-          error: "PDF 无法打开，可能已损坏或需要密码。你仍可下载原文件。",
+          error: t("PDF 无法打开，可能已损坏或需要密码。你仍可下载原文件。"),
         });
     });
     return () => {
@@ -148,13 +150,17 @@ export default function PdfPreview({
         </div>
       ) : (
         <>
-          <div className="file-toolbar" role="toolbar" aria-label="PDF 工具">
-            <fieldset className="file-toolbar-group" aria-label="翻页">
+          <div
+            className="file-toolbar"
+            role="toolbar"
+            aria-label={t("PDF 工具")}
+          >
+            <fieldset className="file-toolbar-group" aria-label={t("翻页")}>
               <Button
                 variant="ghost"
                 size="icon-small"
-                aria-label="上一页"
-                title="上一页"
+                aria-label={t("上一页")}
+                title={t("上一页")}
                 disabled={state.page <= 1}
                 onClick={() => {
                   if (viewer.current) viewer.current.currentPageNumber--;
@@ -166,14 +172,14 @@ export default function PdfPreview({
                 {state.total ? (
                   `${state.page} / ${state.total}`
                 ) : (
-                  <Loading label="正在读取 PDF" inline />
+                  <Loading label={t("正在读取 PDF")} inline />
                 )}
               </span>
               <Button
                 variant="ghost"
                 size="icon-small"
-                aria-label="下一页"
-                title="下一页"
+                aria-label={t("下一页")}
+                title={t("下一页")}
                 disabled={state.page >= state.total}
                 onClick={() => {
                   if (viewer.current) viewer.current.currentPageNumber++;
@@ -182,12 +188,12 @@ export default function PdfPreview({
                 <CaretRightIcon />
               </Button>
             </fieldset>
-            <fieldset className="file-toolbar-group" aria-label="缩放">
+            <fieldset className="file-toolbar-group" aria-label={t("缩放")}>
               <Button
                 variant="ghost"
                 size="icon-small"
-                aria-label="缩小"
-                title="缩小"
+                aria-label={t("缩小")}
+                title={t("缩小")}
                 disabled={!state.total}
                 onClick={() => viewer.current?.decreaseScale()}
               >
@@ -196,8 +202,8 @@ export default function PdfPreview({
               <Button
                 variant="ghost"
                 size="small"
-                aria-label="适应宽度"
-                title="适应宽度"
+                aria-label={t("适应宽度")}
+                title={t("适应宽度")}
                 disabled={!state.total}
                 onClick={() => {
                   if (viewer.current)
@@ -209,8 +215,8 @@ export default function PdfPreview({
               <Button
                 variant="ghost"
                 size="icon-small"
-                aria-label="放大"
-                title="放大"
+                aria-label={t("放大")}
+                title={t("放大")}
                 disabled={!state.total}
                 onClick={() => viewer.current?.increaseScale()}
               >

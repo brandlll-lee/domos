@@ -1,3 +1,5 @@
+import { t } from "@domos/ui/locale";
+
 const policy =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'";
 
@@ -12,7 +14,7 @@ new ResizeObserver(()=>parent.postMessage({type:'domos:file-height',height:docum
     .replaceAll("<", "\\u003c")
     .replaceAll("\u2028", "\\u2028")
     .replaceAll("\u2029", "\\u2029");
-  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src about:; form-action 'none'; base-uri 'none'"><style>html,body,iframe{width:100%;height:100%;margin:0;border:0}iframe{display:block}</style><iframe title="页面内容" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe><script>
+  return `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src about:; form-action 'none'; base-uri 'none'"><style>html,body,iframe{width:100%;height:100%;margin:0;border:0}iframe{display:block}</style><iframe title="${t("页面内容").replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")}" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe><script>
 const page=document.querySelector('iframe');
 page.srcdoc=${inner};
 let theme;

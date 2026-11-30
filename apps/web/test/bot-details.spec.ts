@@ -1019,7 +1019,7 @@ test("detail pages load their own data and isolate profile errors", async ({
   });
   await page.goto(service.url);
   const details = page.locator("#bot-details");
-  await details.getByRole("tab", { name: "Computer", exact: true }).click();
+  await details.getByRole("tab", { name: "电脑", exact: true }).click();
   await page.getByRole("button", { name: "电脑设置", exact: true }).click();
   await expect(
     details.getByRole("region", { name: "工作目录与权限", exact: true }),

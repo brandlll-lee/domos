@@ -1,3 +1,4 @@
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useSyncExternalStore } from "react";
 import { client } from "../../client.ts";
 
@@ -35,7 +36,9 @@ function createStore(botId: number) {
               ...state,
               pending: false,
               error:
-                error instanceof Error ? error.message : "图像服务读取失败。",
+                error instanceof Error
+                  ? error.message
+                  : t("图像服务读取失败。"),
             }),
         )
         .finally(() => {
@@ -52,6 +55,7 @@ export function invalidateImageSettings(botId: number) {
   stores.delete(botId);
 }
 export function useImageSettings(botId: number) {
+  useLocale();
   let store = stores.get(botId);
   if (!store) {
     store = createStore(botId);

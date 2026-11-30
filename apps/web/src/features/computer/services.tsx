@@ -2,6 +2,7 @@ import { Button, Switch } from "@domos/ui/controls";
 import { Dialog } from "@domos/ui/dialog";
 import { PanelGroup } from "@domos/ui/panel";
 import { SettingRow } from "@domos/ui/setting-row";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useState } from "react";
 import { ComputerDecision } from "./decision.tsx";
 import { useComputerServices } from "./use-services.ts";
@@ -17,6 +18,7 @@ export function ComputerServices({
   configuring: boolean;
   onConfigure: () => void;
 }) {
+  useLocale();
   const { state, busy, configure, changeMode } = useComputerServices(
     botId,
     !configuring,
@@ -25,13 +27,13 @@ export function ComputerServices({
   return (
     <>
       {!configuring && (
-        <PanelGroup title="电脑权限">
+        <PanelGroup title={t("电脑权限")}>
           <SettingRow
-            title="浏览器"
-            description={state?.browser.enabled ? "已允许" : "未允许"}
+            title={t("浏览器")}
+            description={state?.browser.enabled ? t("已允许") : t("未允许")}
           >
             <Switch
-              label="允许浏览器"
+              label={t("允许浏览器")}
               checked={state?.browser.enabled ?? false}
               disabled={!admin || Boolean(busy) || !state}
               onCheckedChange={(enabled) => void configure("browser", enabled)}
@@ -39,13 +41,13 @@ export function ComputerServices({
           </SettingRow>
           {state?.browser.enabled && (
             <SettingRow
-              title="浏览器模式"
+              title={t("浏览器模式")}
               description={
                 state.browser.mode === "headed"
-                  ? "有界面 · Agent 专用浏览器"
+                  ? t("有界面 · Agent 专用浏览器")
                   : state.browser.mode === "headless"
-                    ? "无界面 · Agent 专用浏览器"
-                    : "模式待确认"
+                    ? t("无界面 · Agent 专用浏览器")
+                    : t("模式待确认")
               }
             >
               <Button
@@ -59,17 +61,17 @@ export function ComputerServices({
                 }
               >
                 {state.browser.mode === "headed"
-                  ? "切换为无界面"
-                  : "尝试有界面模式"}
+                  ? t("切换为无界面")
+                  : t("尝试有界面模式")}
               </Button>
             </SettingRow>
           )}
           <SettingRow
-            title="桌面"
-            description={state?.desktop.enabled ? "已允许" : "未允许"}
+            title={t("桌面")}
+            description={state?.desktop.enabled ? t("已允许") : t("未允许")}
           >
             <Switch
-              label="允许桌面"
+              label={t("允许桌面")}
               checked={state?.desktop.enabled ?? false}
               disabled={!admin || Boolean(busy) || !state}
               onCheckedChange={(enabled) => void configure("desktop", enabled)}
@@ -82,8 +84,10 @@ export function ComputerServices({
         onOpenChange={(open) => {
           if (!busy && !open) setMode(undefined);
         }}
-        title="重启并切换浏览器？"
-        description="当前标签页和未提交的内容会关闭。保存的登录信息继续使用。请先结束电脑任务并交还控制权。有界面浏览器会在 Bot 的工作电脑上打开。切换不保证网站放行。"
+        title={t("重启并切换浏览器？")}
+        description={t(
+          "当前标签页和未提交的内容会关闭。保存的登录信息继续使用。请先结束电脑任务并交还控制权。有界面浏览器会在 Bot 的工作电脑上打开。切换不保证网站放行。",
+        )}
         footer={
           <div className="dialog-actions">
             <Button
@@ -91,7 +95,7 @@ export function ComputerServices({
               disabled={Boolean(busy)}
               onClick={() => setMode(undefined)}
             >
-              取消
+              {t("取消")}
             </Button>
             <Button
               pending={busy === "browser"}
@@ -102,7 +106,7 @@ export function ComputerServices({
                   });
               }}
             >
-              确认重启
+              {t("确认重启")}
             </Button>
           </div>
         }

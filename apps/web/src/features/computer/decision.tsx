@@ -5,6 +5,7 @@ import { Loading } from "@domos/ui/loading";
 import { InlineNotice } from "@domos/ui/message";
 import { PanelGroup } from "@domos/ui/panel";
 import { SettingRow } from "@domos/ui/setting-row";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useEffect, useState } from "react";
 import { client } from "../../client.ts";
 import { userError } from "../user-error.ts";
@@ -20,6 +21,7 @@ export function ComputerDecision({
   configuring: boolean;
   onConfigure: () => void;
 }) {
+  useLocale();
   const [state, setState] =
     useState<Awaited<ReturnType<typeof client.computer.assistant>>>();
   const [key, setKey] = useState("");
@@ -36,7 +38,7 @@ export function ComputerDecision({
       .then(setState)
       .catch((cause) => {
         if (!controller.signal.aborted)
-          setError(userError(cause, "无法读取辅助决策设置。"));
+          setError(userError(cause, t("无法读取辅助决策设置。")));
       });
     return () => controller.abort();
   }, [botId]);
@@ -53,7 +55,7 @@ export function ComputerDecision({
     try {
       await execute();
     } catch (cause) {
-      setError(userError(cause, "辅助决策设置未完成。"));
+      setError(userError(cause, t("辅助决策设置未完成。")));
     } finally {
       setAction(undefined);
     }
@@ -73,20 +75,20 @@ export function ComputerDecision({
   }
   return (
     <div className="panel-page" aria-busy={busy}>
-      {!state && !error && <Loading label="正在读取辅助操作" />}
+      {!state && !error && <Loading label={t("正在读取辅助操作")} />}
       {!configuring ? (
-        <PanelGroup title="辅助操作">
+        <PanelGroup title={t("辅助操作")}>
           <SettingRow
-            title="Jev 辅助操作"
+            title={t("Jev 辅助操作")}
             description={
               state
-                ? `${state.enabled ? "已启用" : "未启用"} · ${provider === "typesafe" ? "官方" : "OpenRouter"} · ${configured ? "已配置密钥" : "未配置密钥"}`
-                : "读取中"
+                ? `${state.enabled ? t("已启用") : t("未启用")} · ${provider === "typesafe" ? t("官方") : "OpenRouter"} · ${configured ? t("已配置密钥") : t("未配置密钥")}`
+                : t("读取中")
             }
             notice={
               state && !state.available
-                ? "当前服务未配置凭据存储。"
-                : "启用后，必要的界面文字或截图会发送至所选服务。"
+                ? t("当前服务未配置凭据存储。")
+                : t("启用后，必要的界面文字或截图会发送至所选服务。")
             }
           >
             <Button
@@ -95,10 +97,10 @@ export function ComputerDecision({
               disabled={busy}
               onClick={onConfigure}
             >
-              配置
+              {t("配置")}
             </Button>
             <Switch
-              label="启用辅助决策"
+              label={t("启用辅助决策")}
               checked={state?.enabled ?? false}
               disabled={disabled || (!configured && !state?.enabled)}
               onCheckedChange={(enabled) =>
@@ -109,17 +111,17 @@ export function ComputerDecision({
         </PanelGroup>
       ) : (
         <>
-          <PanelGroup title="服务">
+          <PanelGroup title={t("服务")}>
             <SettingRow
-              title="来源"
-              notice="启用后，必要的界面文字或截图会发送至所选服务。"
+              title={t("来源")}
+              notice={t("启用后，必要的界面文字或截图会发送至所选服务。")}
             >
               <SegmentedControl
-                label="Jev 来源"
+                label={t("Jev 来源")}
                 value={provider}
                 disabled={disabled}
                 options={[
-                  { value: "typesafe", label: "官方" },
+                  { value: "typesafe", label: t("官方") },
                   { value: "openrouter", label: "OpenRouter" },
                 ]}
                 onValueChange={(value) =>
@@ -127,14 +129,14 @@ export function ComputerDecision({
                 }
               />
             </SettingRow>
-            <SettingRow title="密钥状态">
+            <SettingRow title={t("密钥状态")}>
               <span className="status-label" role="status">
-                {state ? (configured ? "已配置" : "未配置") : "读取中"}
+                {state ? (configured ? t("已配置") : t("未配置")) : t("读取中")}
               </span>
             </SettingRow>
           </PanelGroup>
           {admin && state?.available && (
-            <PanelGroup title="凭据">
+            <PanelGroup title={t("凭据")}>
               <form
                 className="settings-form"
                 onSubmit={(event) => {
@@ -153,14 +155,16 @@ export function ComputerDecision({
                 }}
               >
                 <TextField
-                  label={`${provider === "typesafe" ? "TypeSafe" : "OpenRouter"} API 密钥`}
+                  label={t("{0} API 密钥", [
+                    provider === "typesafe" ? "TypeSafe" : "OpenRouter",
+                  ])}
                   type="password"
                   autoComplete="off"
                   maxLength={512}
                   value={key}
                   onValueChange={setKey}
-                  placeholder={configured ? "已保存" : "输入密钥"}
-                  description="密钥加密保存在此 Domos 服务中。"
+                  placeholder={configured ? t("已保存") : t("输入密钥")}
+                  description={t("密钥加密保存在此 Domos 服务中。")}
                   disabled={busy}
                 />
                 <div className="form-actions">
@@ -171,7 +175,7 @@ export function ComputerDecision({
                     pending={action === "save"}
                     disabled={busy || !key.trim()}
                   >
-                    保存密钥
+                    {t("保存密钥")}
                   </Button>
                   <Button
                     size="small"
@@ -185,11 +189,11 @@ export function ComputerDecision({
                           botId,
                           provider,
                         });
-                        setResult(`已连接 · ${test.milliseconds} ms`);
+                        setResult(t("已连接 · {0} ms", [test.milliseconds]));
                       })
                     }
                   >
-                    测试连接
+                    {t("测试连接")}
                   </Button>
                   {configured && (
                     <Button
@@ -210,7 +214,7 @@ export function ComputerDecision({
                         )
                       }
                     >
-                      移除密钥
+                      {t("移除密钥")}
                     </Button>
                   )}
                 </div>
@@ -223,7 +227,7 @@ export function ComputerDecision({
             </PanelGroup>
           )}
           {state && !state.available && (
-            <InlineNotice>当前服务未配置凭据存储。</InlineNotice>
+            <InlineNotice>{t("当前服务未配置凭据存储。")}</InlineNotice>
           )}
         </>
       )}

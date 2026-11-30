@@ -10,7 +10,8 @@ import {
 } from "@domos/ui/avatar";
 import { characterIdentity } from "@domos/ui/characters";
 import { metrics } from "@domos/ui/tokens";
-import { useEffect, useMemo, useState } from "react";
+import { t, useLocale } from "@domos/ui/use-locale";
+import { useEffect, useMemo } from "react";
 import { useCharacters } from "../bots/character-state.ts";
 import { useErrorNotice } from "../notices.tsx";
 
@@ -20,12 +21,7 @@ export function useWorkspaceAvatars(
   teams: Team[],
   selectedTeam: Team | undefined,
 ) {
-  const [entered, setEntered] = useState(false);
-  const [coverBudgetUsed, setCoverBudgetUsed] = useState(false);
-  useCharacters(selected?.id, entered && !!selected);
-  useEffect(() => {
-    if (entered) void prepareAvatarImages(characterPickerImages);
-  }, [entered]);
+  useLocale();
   const { bodies, covers } = useMemo(() => {
     if (!selected) return { bodies: [], covers: [] };
     const rem = Number.parseFloat(
@@ -64,29 +60,22 @@ export function useWorkspaceAvatars(
   }, [selected, items, teams, selectedTeam]);
   const bodyStatus = useAvatarImages(bodies);
   useAvatarImages(covers);
-  const coversPending = covers.some((url) => {
-    const status = avatarImageStatus(url);
-    return !status || status === "loading";
-  });
+  useCharacters(selected?.id, bodyStatus === "ready" && !!selected);
+  useEffect(() => {
+    if (selected && bodyStatus === "ready")
+      void prepareAvatarImages(characterPickerImages);
+  }, [selected, bodyStatus]);
+  useErrorNotice(
+    bodyStatus === "failed" ? t("头像暂时无法读取") : undefined,
+    () => {
+      void retryAvatarImages(bodies);
+    },
+  );
   const failedCover = covers.find((url) => avatarImageStatus(url) === "failed");
   useErrorNotice(
-    failedCover ? "自定义头像读取失败，已显示内置角色。" : undefined,
+    failedCover ? t("自定义头像读取失败，已显示内置角色。") : undefined,
     () => {
       if (failedCover) retryAvatarImages([failedCover]);
     },
   );
-  useEffect(() => {
-    if (entered || !coversPending || coverBudgetUsed) return;
-    const timer = window.setTimeout(() => setCoverBudgetUsed(true), 250);
-    return () => window.clearTimeout(timer);
-  }, [entered, coversPending, coverBudgetUsed]);
-  const ready = bodyStatus === "ready" && (!coversPending || coverBudgetUsed);
-  useEffect(() => {
-    if (selected && ready) setEntered(true);
-  }, [selected, ready]);
-  return {
-    waiting: !entered && !ready,
-    failed: !entered && bodyStatus === "failed",
-    retry: () => retryAvatarImages(bodies),
-  };
 }

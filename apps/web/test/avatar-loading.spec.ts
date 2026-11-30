@@ -9,6 +9,46 @@ const sharp = createRequire(
   new URL("../../../packages/agent/package.json", import.meta.url),
 )("sharp");
 
+test("the workspace stays usable while avatar images fail or remain pending", async ({
+  page,
+  service,
+}) => {
+  const release = Promise.withResolvers<void>();
+  let images = 0;
+  await page.route("**/*", async (route) => {
+    if (route.request().resourceType() !== "image") return route.continue();
+    images++;
+    if (images % 2) return route.abort("failed");
+    await release.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto(service.url, { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("button", { name: "用户菜单", exact: true }),
+    ).toBeVisible({ timeout: 5000 });
+    await expect(
+      page.locator(".chat-identity .character-placeholder"),
+    ).toBeVisible();
+    await expect(page.getByRole("textbox").first()).toBeVisible();
+    await page.getByRole("textbox").first().fill("Avatar startup check");
+    await expect(page.getByRole("textbox").first()).toHaveText(
+      "Avatar startup check",
+    );
+    await page.getByRole("tab", { name: "工作", exact: true }).click();
+    await expect(
+      page.getByText("开始对话后，这里会显示工作记录。", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("头像读取失败，重试", { exact: true }),
+    ).toHaveCount(0);
+    expect(images).toBeGreaterThan(0);
+  } finally {
+    release.resolve();
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+});
+
 test("avatar editors open with complete built-in and saved characters while full images prepare", async ({
   page,
   service,

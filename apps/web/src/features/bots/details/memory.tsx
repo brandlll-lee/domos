@@ -7,10 +7,12 @@ import { SegmentedControl } from "@domos/ui/choice";
 import { Button, Switch } from "@domos/ui/controls";
 import { ConfirmDialog, Dialog, DialogFooter } from "@domos/ui/dialog";
 import { Checkbox, SearchField, TextField } from "@domos/ui/field";
+import { locale } from "@domos/ui/locale";
 import { ActionMenu } from "@domos/ui/menu";
 import { InlineNotice } from "@domos/ui/message";
 import { ScrollArea } from "@domos/ui/scroll-area";
 import { SettingRow } from "@domos/ui/setting-row";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { GearSixIcon } from "@phosphor-icons/react/dist/csr/GearSix";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -28,8 +30,18 @@ type View =
   | { kind: "read"; id: string }
   | { kind: "edit"; entry: Entry | null };
 const categories = [
-  { value: "profile", label: "用户档案" },
-  { value: "work", label: "工作笔记" },
+  {
+    value: "profile",
+    get label() {
+      return t("用户档案");
+    },
+  },
+  {
+    value: "work",
+    get label() {
+      return t("工作笔记");
+    },
+  },
 ] as const;
 const limits = {
   profile: MEMORY_PROFILE_BYTES,
@@ -57,6 +69,7 @@ export function MemoryDialog({
     value: Awaited<ReturnType<typeof client.work.memory.evidence>>,
   ) => Promise<void>;
 }) {
+  useLocale();
   const [view, setView] = useState<View | null>(null);
   const [settings, setSettings] = useState(false);
   const [chosenCategory, setCategory] = useState<Category | null>(null);
@@ -122,11 +135,11 @@ export function MemoryDialog({
       title={
         editing
           ? view.entry
-            ? "编辑记忆"
-            : "添加记忆"
+            ? t("编辑记忆")
+            : t("添加记忆")
           : settings
-            ? "记忆设置"
-            : "记忆"
+            ? t("记忆设置")
+            : t("记忆")
       }
       onBack={view || settings ? back : undefined}
       backDisabled={action.busy}
@@ -136,8 +149,8 @@ export function MemoryDialog({
             <Button
               variant="ghost"
               size="icon-small"
-              aria-label="记忆设置"
-              title="记忆设置"
+              aria-label={t("记忆设置")}
+              title={t("记忆设置")}
               onClick={() => setSettings(true)}
             >
               <GearSixIcon />
@@ -148,7 +161,7 @@ export function MemoryDialog({
               onClick={() => navigate({ kind: "edit", entry: null })}
             >
               <PlusIcon />
-              添加记忆
+              {t("添加记忆")}
             </Button>
           </>
         ) : undefined
@@ -157,7 +170,7 @@ export function MemoryDialog({
         !editing && !settings ? (
           <div className="memory-toolbar">
             <SegmentedControl
-              label="记忆类别"
+              label={t("记忆类别")}
               value={category}
               options={categories}
               onValueChange={(value) => {
@@ -173,8 +186,8 @@ export function MemoryDialog({
                 setQuery(value);
                 setView(null);
               }}
-              aria-label="搜索记忆"
-              placeholder="搜索记忆"
+              aria-label={t("搜索记忆")}
+              placeholder={t("搜索记忆")}
             />
           </div>
         ) : undefined
@@ -204,11 +217,11 @@ export function MemoryDialog({
       ) : settings ? (
         <div className="form-fields">
           <SettingRow
-            title="后台回顾"
-            description="定期从对话中整理有依据的记忆。"
+            title={t("后台回顾")}
+            description={t("定期从对话中整理有依据的记忆。")}
           >
             <Switch
-              label="后台回顾"
+              label={t("后台回顾")}
               checked={reviewEnabled}
               disabled={action.busy}
               onCheckedChange={(enabled) =>
@@ -222,10 +235,10 @@ export function MemoryDialog({
             />
           </SettingRow>
           <p className="detail-note">
-            用户档案会进入每轮对话；工作笔记在需要时查找。
+            {t("用户档案会进入每轮对话；工作笔记在需要时查找。")}
           </p>
           {categories.map(({ value, label }) => (
-            <SettingRow key={value} title={`${label}容量`}>
+            <SettingRow key={value} title={t("{0}容量", [label])}>
               <span>
                 {(usage[value] / 1024).toFixed(1)} / {limits[value] / 1024} KiB
               </span>
@@ -234,10 +247,10 @@ export function MemoryDialog({
         </div>
       ) : (
         <div className="memory-layout" data-detail={view?.kind === "read"}>
-          <section className="memory-index" aria-label="记忆列表">
+          <section className="memory-index" aria-label={t("记忆列表")}>
             <ScrollArea viewportRef={viewport} className="memory-index-scroll">
               {usage[category] >= limits[category] * 0.9 && (
-                <InlineNotice>容量接近上限</InlineNotice>
+                <InlineNotice>{t("容量接近上限")}</InlineNotice>
               )}
               {matches.length ? (
                 <ul className="memory-list">
@@ -259,10 +272,11 @@ export function MemoryDialog({
                         <span>{entry.text}</span>
                         <small>
                           {new Date(entry.updatedAt).toLocaleDateString(
-                            "zh-CN",
+                            locale.language(),
                             { month: "long", day: "numeric" },
                           )}
-                          更新{entry.botId === null ? " · 已共享" : ""}
+                          {t("更新")}
+                          {entry.botId === null ? t(" · 已共享") : ""}
                         </small>
                       </button>
                     </li>
@@ -271,15 +285,17 @@ export function MemoryDialog({
               ) : (
                 <p className="detail-empty">
                   {query.trim()
-                    ? "未找到匹配的记忆"
-                    : `暂无${category === "profile" ? "用户档案" : "工作笔记"}`}
+                    ? t("未找到匹配的记忆")
+                    : t("暂无{0}", [
+                        category === "profile" ? t("用户档案") : t("工作笔记"),
+                      ])}
                 </p>
               )}
             </ScrollArea>
           </section>
           {current ? (
             <ScrollArea className="memory-reading-scroll">
-              <article className="memory-reading" aria-label="记忆正文">
+              <article className="memory-reading" aria-label={t("记忆正文")}>
                 <div className="memory-reading-actions">
                   <Button
                     variant="secondary"
@@ -287,14 +303,14 @@ export function MemoryDialog({
                     disabled={action.busy}
                     onClick={() => navigate({ kind: "edit", entry: current })}
                   >
-                    编辑
+                    {t("编辑")}
                   </Button>
                   <ActionMenu
-                    label="记忆操作"
+                    label={t("记忆操作")}
                     disabled={action.busy}
                     items={[
                       {
-                        label: "删除",
+                        label: t("删除"),
                         tone: "danger",
                         onSelect: () => setDeleting(current),
                       },
@@ -305,22 +321,25 @@ export function MemoryDialog({
                 <div className="memory-metadata">
                   <span>
                     {current.origin === "user"
-                      ? "用户原话"
+                      ? t("用户原话")
                       : current.origin === "tool"
-                        ? "工具观察"
+                        ? t("工具观察")
                         : current.origin === "inference"
-                          ? "模型推断"
+                          ? t("模型推断")
                           : current.source.startsWith("bot:")
-                            ? "Bot 记录"
-                            : "你添加"}
+                            ? t("Bot 记录")
+                            : t("你添加")}
                   </span>
-                  {current.botId === null && <span>共享给所有 Bot</span>}
+                  {current.botId === null && <span>{t("共享给所有 Bot")}</span>}
                   <time dateTime={new Date(current.updatedAt).toISOString()}>
-                    {new Date(current.updatedAt).toLocaleString()} 更新
+                    {new Date(current.updatedAt).toLocaleString(
+                      locale.language(),
+                    )}{" "}
+                    {t("更新")}
                   </time>
                 </div>
                 {current.evidence?.length ? (
-                  <nav className="memory-evidence" aria-label="原始出处">
+                  <nav className="memory-evidence" aria-label={t("原始出处")}>
                     {current.evidence.map((ref, index) => (
                       <Button
                         key={`${ref.entryId}:${ref.quote}`}
@@ -343,7 +362,7 @@ export function MemoryDialog({
                           )
                         }
                       >
-                        查看出处
+                        {t("查看出处")}
                         {(current.evidence?.length ?? 0) > 1
                           ? ` ${index + 1}`
                           : ""}
@@ -351,7 +370,7 @@ export function MemoryDialog({
                     ))}
                   </nav>
                 ) : current.source.startsWith("bot:") ? (
-                  <span className="memory-metadata">未记录原始出处</span>
+                  <span className="memory-metadata">{t("未记录原始出处")}</span>
                 ) : null}
               </article>
             </ScrollArea>
@@ -363,8 +382,10 @@ export function MemoryDialog({
       <ConfirmDialog
         open={Boolean(deleting)}
         onOpenChange={(next) => !next && setDeleting(null)}
-        title="删除这条记忆？"
-        description="从保存的记忆中删除。原始聊天和当前模型上下文仍会保留。"
+        title={t("删除这条记忆？")}
+        description={t(
+          "从保存的记忆中删除。原始聊天和当前模型上下文仍会保留。",
+        )}
         onConfirm={() => {
           const entry = deleting;
           setDeleting(null);
@@ -400,6 +421,7 @@ function MemoryEditor({
   action: WorkAction;
   onDone: (category?: Category) => void;
 }) {
+  useLocale();
   const [id] = useState(() => entry?.id ?? crypto.randomUUID());
   const [text, setText] = useState(entry?.text ?? "");
   const [category, setCategory] = useState<Category>(
@@ -432,9 +454,9 @@ function MemoryEditor({
       }}
     >
       <TextField
-        label="内容"
+        label={t("内容")}
         labelClassName="sr-only"
-        placeholder="写下希望 Bot 记住的内容…"
+        placeholder={t("写下希望 Bot 记住的内容…")}
         value={text}
         onValueChange={setText}
         multiline
@@ -445,14 +467,14 @@ function MemoryEditor({
       />
       <div className="memory-editor-options">
         <SegmentedControl
-          label="记忆类别"
+          label={t("记忆类别")}
           value={category}
           onValueChange={setCategory}
           options={categories}
           disabled={action.busy}
         />
         <Checkbox
-          label="共享给所有 Bot"
+          label={t("共享给所有 Bot")}
           checked={shared}
           onCheckedChange={setShared}
           disabled={action.busy}
@@ -467,7 +489,7 @@ function MemoryEditor({
             onClick={() => onDone()}
             disabled={action.busy}
           >
-            取消
+            {t("取消")}
           </Button>
           <Button
             type="submit"
@@ -476,7 +498,7 @@ function MemoryEditor({
             pending={action.busy}
             disabled={!text.trim()}
           >
-            保存
+            {t("保存")}
           </Button>
         </div>
       </DialogFooter>

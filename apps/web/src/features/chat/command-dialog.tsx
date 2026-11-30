@@ -2,6 +2,7 @@ import { Button } from "@domos/ui/controls";
 import { Dialog } from "@domos/ui/dialog";
 import { SearchField } from "@domos/ui/field";
 import { Tabs } from "@domos/ui/tabs";
+import { t, useLocale } from "@domos/ui/use-locale";
 import type { ComponentProps, ReactNode } from "react";
 import type { useCommandSelection } from "./use-command-selection.ts";
 import "./command-dialog.css";
@@ -10,7 +11,9 @@ export function ChatCommandDialog({
   className,
   search,
   tabs,
-  footer = <span className="command-hint">↑↓ 选择　Enter 打开　Esc 关闭</span>,
+  footer = (
+    <span className="command-hint">{t("↑↓ 选择　Enter 打开　Esc 关闭")}</span>
+  ),
   ...props
 }: Omit<ComponentProps<typeof Dialog>, "subheader"> & {
   search?: ComponentProps<typeof SearchField>;
@@ -21,6 +24,7 @@ export function ChatCommandDialog({
     items: { value: string; label: string }[];
   };
 }) {
+  useLocale();
   return (
     <Dialog
       {...props}
@@ -75,6 +79,7 @@ export function CommandRow({
   children: ReactNode;
   actions?: ReactNode;
 }) {
+  useLocale();
   return (
     <tr className="command-row" {...command.rowProps(id)}>
       <td className="command-main-cell">

@@ -1,5 +1,6 @@
 import type { Bot } from "@domos/agent/bots";
 import { Button } from "@domos/ui/controls";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { DesktopIcon } from "@phosphor-icons/react/dist/csr/Desktop";
 import { GearSixIcon } from "@phosphor-icons/react/dist/csr/GearSix";
 import { GlobeIcon } from "@phosphor-icons/react/dist/csr/Globe";
@@ -32,6 +33,7 @@ export function ComputerWorkspace({
   onSettings: () => void;
   takeoverId?: string;
 }) {
+  useLocale();
   const status = computer.status;
   const { state, busy, error, configure } = useComputerServices(
     bot.id,
@@ -41,7 +43,10 @@ export function ComputerWorkspace({
   const label = serviceLabels[service];
   const viewing = status?.authorized && item?.enabled;
   return (
-    <section className="computer-workspace" aria-label={`${bot.name}的电脑`}>
+    <section
+      className="computer-workspace"
+      aria-label={t("{0}的电脑", [bot.name])}
+    >
       <div className="computer-workspace-stage">
         {viewing ? (
           <ComputerViewer
@@ -69,12 +74,12 @@ export function ComputerWorkspace({
                 )}
                 <h3>
                   {!status
-                    ? "允许机器人访问此电脑"
+                    ? t("允许机器人访问此电脑")
                     : !status.authorized
-                      ? "电脑需要授权"
+                      ? t("电脑需要授权")
                       : error
-                        ? "电脑暂时无法连接"
-                        : "正在连接电脑…"}
+                        ? t("电脑暂时无法连接")
+                        : t("正在连接电脑…")}
                 </h3>
               </>
             )}
@@ -83,7 +88,7 @@ export function ComputerWorkspace({
             )}
             {!status?.authorized ? (
               <Button size="small" variant="secondary" onClick={onSettings}>
-                设置访问权限
+                {t("设置访问权限")}
               </Button>
             ) : (
               state &&
@@ -95,17 +100,23 @@ export function ComputerWorkspace({
                   disabled={Boolean(busy)}
                   onClick={() => void configure(service, true)}
                 >
-                  启用{label}
+                  {t("启用")}
+                  {label}
                 </Button>
               )
             )}
-            {state && !admin && <p>请联系管理员启用{label}。</p>}
+            {state && !admin && (
+              <p>
+                {t("请联系管理员启用")}
+                {label}。
+              </p>
+            )}
             <div className="computer-empty-controls">
               <Button
                 variant="ghost"
                 size="icon-small"
-                aria-label="电脑设置"
-                title="电脑设置"
+                aria-label={t("电脑设置")}
+                title={t("电脑设置")}
                 onClick={onSettings}
               >
                 <GearSixIcon />

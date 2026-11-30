@@ -35,6 +35,9 @@ test("connection center opens Discover apps and preserves chat work", async ({
     page.getByRole("button", { name: "停止生成", exact: true }),
   ).toBeVisible();
   await page.getByLabel("消息", { exact: true }).fill("保留这段草稿");
+  await expect(
+    page.getByRole("button", { name: "发送", exact: true }),
+  ).toBeEnabled();
   const details = await openDetails(page);
   await page.getByRole("button", { name: "应用连接", exact: true }).click();
   const center = page.getByRole("region", { name: "连接中心", exact: true });
@@ -795,8 +798,9 @@ test("material pickers show native sources and keep MCP references separate from
     page.getByRole("status").filter({ hasText: "原生技能目录读取失败" }),
   ).toBeVisible();
   await native.click();
-  await page.reload();
   const input = page.getByLabel("消息", { exact: true });
+  await expect(input.locator("[data-inline-token]")).toHaveText(["report"]);
+  await page.reload();
   await expect(input.locator("[data-inline-token]")).toHaveText(["report"]);
   await input.press("End");
   await input.press("Backspace");
@@ -817,6 +821,7 @@ test("material pickers show native sources and keep MCP references separate from
     "Domos · 未授权或已停用",
   );
   await page.getByRole("button", { name: "Docs", exact: true }).click();
+  await expect(input.locator("[data-inline-token]")).toHaveText(["Docs"]);
   await page.reload();
   await expect(input.locator("[data-inline-token]")).toHaveText(["Docs"]);
   await service.control({ content: "已收到服务引用。" });
@@ -869,6 +874,7 @@ test("material pickers show native sources and keep MCP references separate from
     path: test.info().outputPath("material-mcp-sources.png"),
   });
   await sources.last().click();
+  await expect(input.locator("[data-inline-token]")).toHaveText(["Docs"]);
   await page.reload();
   await expect(input.locator("[data-inline-token]")).toHaveText(["Docs"]);
 });

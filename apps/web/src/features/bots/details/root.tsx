@@ -2,6 +2,7 @@ import type { Bot } from "@domos/agent/bots";
 import type { ChatView } from "@domos/agent/view";
 import { PanelGroup, PanelRow } from "@domos/ui/panel";
 import { SettingRow } from "@domos/ui/setting-row";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { BrainIcon } from "@phosphor-icons/react/dist/csr/Brain";
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
 import { CpuIcon } from "@phosphor-icons/react/dist/csr/Cpu";
@@ -37,6 +38,7 @@ export function RootPanel({
   onNavigate: (view: BotPanelView) => void;
   onOpenMemory: () => void;
 }) {
+  useLocale();
   const memory = data?.memory.length ?? 0;
   const skills = new Set([
     ...(data?.nativeSkills?.map((item) => item.name) ?? []),
@@ -54,14 +56,14 @@ export function RootPanel({
         </p>
       )}
 
-      <PanelGroup title="运行">
+      <PanelGroup title={t("运行")}>
         <div className="engine-choices">
           <ModelSetting
             botId={sessionId}
             connected={chat.connected}
             disabled={computer.busy || chat.busy}
           />
-          <SettingRow title="上下文">{context}</SettingRow>
+          <SettingRow title={t("上下文")}>{context}</SettingRow>
           <ApprovalSetting
             botId={sessionId}
             disabled={
@@ -74,44 +76,44 @@ export function RootPanel({
         </div>
         <PanelRow
           icon={<CpuIcon />}
-          title="模型与账号"
+          title={t("模型与账号")}
           onClick={() => onNavigate("engine")}
         />
         <PanelRow
           icon={<FolderIcon />}
-          title="工作目录与权限"
+          title={t("工作目录与权限")}
           onClick={() => onNavigate("computer")}
         />
       </PanelGroup>
 
-      <PanelGroup title="能力">
+      <PanelGroup title={t("能力")}>
         <PanelRow
           icon={<FilesIcon />}
-          title="文件与媒体"
+          title={t("文件与媒体")}
           onClick={() => onNavigate("files")}
         />
         <PanelRow
           icon={<BrainIcon />}
-          title="记忆"
-          value={data ? `${memory} 条` : "读取中"}
+          title={t("记忆")}
+          value={data ? t("{0} 条", [memory]) : t("读取中")}
           onClick={onOpenMemory}
         />
         <PanelRow
           icon={<LightningIcon />}
-          title="技能"
-          value={data ? `${skills} 个启用` : "读取中"}
+          title={t("技能")}
+          value={data ? t("{0} 个启用", [skills]) : t("读取中")}
           onClick={() => onNavigate("skills")}
         />
         <PanelRow
           icon={<ClockIcon />}
-          title="定时"
-          value={data ? `${routines} 个已启用` : "读取中"}
+          title={t("定时")}
+          value={data ? t("{0} 个已启用", [routines]) : t("读取中")}
           onClick={() => onNavigate("routines")}
         />
         <PanelRow
           icon={<TerminalWindowIcon />}
-          title="提示词"
-          value="只读"
+          title={t("提示词")}
+          value={t("只读")}
           onClick={() => onNavigate("prompt")}
         />
       </PanelGroup>

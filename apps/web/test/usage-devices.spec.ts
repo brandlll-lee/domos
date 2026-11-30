@@ -352,7 +352,7 @@ test("usage overview keeps the hero visible and reads details on demand", async 
   await dialog.getByRole("button", { name: "关闭弹窗" }).click();
   await usage.getByRole("radio", { name: "订阅额度", exact: true }).click();
   const quota = usage.getByRole("region", { name: "订阅额度", exact: true });
-  await expect(quota).toContainText("剩余 0.0%");
+  await expect(quota).toContainText("剩余0.0%");
   await expect(quota).toContainText("pe•••@example.com · Pro");
   await expect(quota.getByRole("combobox")).toHaveCount(0);
   await expect(
@@ -412,7 +412,7 @@ test("usage overview keeps the hero visible and reads details on demand", async 
   await expect(usage.locator(".number-ticker")).toHaveAccessibleName("US$6.78");
   const reads = quotaReads;
   await usage.getByRole("radio", { name: "订阅额度", exact: true }).click();
-  await expect(quota).toContainText("剩余 0.0%");
+  await expect(quota).toContainText("剩余0.0%");
   expect(quotaReads).toBe(reads);
   await page.setViewportSize({ width: 1360, height: 650 });
   await page.mouse.move(1000, 500);
@@ -671,12 +671,12 @@ test("usage numbers roll in either direction and settle at their formatted value
     await settle(text);
   }
   await usage.getByRole("radio", { name: "Token", exact: true }).click();
-  await settle("1.4K");
+  await settle("1350");
   for (const value of [2_000_000, 980, 12_000]) {
     input = value;
     await usage.getByRole("button", { name: "刷新用量" }).click();
     await expect(ticker).toHaveAccessibleName(
-      new Intl.NumberFormat("en", {
+      new Intl.NumberFormat("zh-CN", {
         notation: "compact",
         maximumFractionDigits: 1,
       }).format(value + 150),
@@ -687,14 +687,14 @@ test("usage numbers roll in either direction and settle at their formatted value
       ),
     ).toBeLessThanOrEqual(await ticker.locator(".number-ticker-digit").count());
   }
-  await settle("12.2K");
+  await settle("1.2万");
   for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.setViewportSize({ width: 390, height: 844 });
     input += 100;
     await usage.getByRole("button", { name: "刷新用量" }).click();
     await settle(
-      new Intl.NumberFormat("en", {
+      new Intl.NumberFormat("zh-CN", {
         notation: "compact",
         maximumFractionDigits: 1,
       }).format(input + 150),
@@ -752,7 +752,7 @@ test("usage curves grow on accepted data and retain their state during pending r
   ).toBeVisible();
   release();
   pending = undefined;
-  await expect(ticker).toHaveAccessibleName("1.2K");
+  await expect(ticker).toHaveAccessibleName("1150");
   expect(
     await curves.evaluate((element) => element.getAnimations().length),
   ).toBe(1);
@@ -794,7 +794,7 @@ test("usage curves grow on accepted data and retain their state during pending r
     .getByRole("button", { name: "关闭弹窗", exact: true })
     .click();
   await usage.getByRole("combobox", { name: "日期范围" }).click();
-  await page.getByRole("option", { name: "近 30 天", exact: true }).click();
+  await page.getByRole("option", { name: "近 90 天", exact: true }).click();
   await expect(usage.getByRole("button", { name: "刷新用量" })).toBeEnabled();
   expect(
     await curves.evaluate((element) => element.getAnimations().length),

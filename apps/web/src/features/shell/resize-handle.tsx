@@ -1,4 +1,5 @@
 import { layout } from "@domos/ui/tokens";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useCallback, useEffect, useRef } from "react";
 
 export function ResizeHandle({
@@ -20,6 +21,7 @@ export function ResizeHandle({
   onToggle?: () => void;
   onDragChange: (dragging: boolean) => void;
 }) {
+  useLocale();
   const drag = useRef<{
     x: number;
     width: number;
@@ -68,7 +70,7 @@ export function ResizeHandle({
       className="panel-resizer"
       data-side={side}
       tabIndex={0}
-      aria-label={side === "sidebar" ? "调整联系人宽度" : "调整详情宽度"}
+      aria-label={side === "sidebar" ? t("调整联系人宽度") : t("调整详情宽度")}
       aria-orientation="vertical"
       aria-valuemin={min}
       aria-valuemax={max}

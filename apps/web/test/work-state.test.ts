@@ -2,17 +2,102 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { EngineRun } from "@domos/agent/harness/types";
 import type { ChatMessage } from "@domos/agent/messages";
+import { chatTranscript } from "@domos/agent/transcript";
 import type { ChatView } from "@domos/agent/view";
 import { expect, test } from "vitest";
 import {
   chatActivity,
   executionActivity,
 } from "../src/features/chat/activity-state.ts";
+import { agentTimeline } from "../src/features/chat/agent-timeline.ts";
+import { workPresentation } from "../src/features/chat/work-presentation.ts";
 import {
   workGroups,
+  workSubagents,
   workTime,
   workTurns,
 } from "../src/features/chat/work-state.ts";
+
+test.each([
+  [
+    "read_file",
+    { path: "C:\\private\\report.md" },
+    "read",
+    "读取「report.md」",
+  ],
+  ["write_file", { path: "report.md" }, "edit", "写入「report.md」"],
+  [
+    "agent_browser_open",
+    { url: "https://example.com/private?token=secret" },
+    "browser",
+    "打开 example.com",
+  ],
+  ["domos_conversation_read", {}, "chat", "查阅聊天记录"],
+  ["mcp__domos__memory_list", {}, "memory", "查看记忆"],
+  ["launch_app", {}, "computer", "打开应用"],
+  ["read_page", {}, "browser", "读取网页"],
+  ["powershell", { command: "Get-Content secret.txt" }, "terminal", "运行命令"],
+  ["custom_tool", {}, "tool", "custom_tool"],
+])(
+  "Agent tool %s uses its meaning and a bounded label",
+  (name, input, kind, label) => {
+    const item = workTurns(toolView(name, input))[0]?.items[0];
+    assert(item);
+    expect(workPresentation(item)).toEqual({ kind, label });
+  },
+);
+
+test("native subagent projection retains identity, unknown metadata and latest status", () => {
+  const { view, run } = running();
+  const message = (
+    id: string,
+    native: Record<string, unknown>,
+  ): ChatMessage => ({
+    id,
+    turnId: "turn",
+    role: "assistant",
+    stopped: false,
+    native,
+    content: [
+      { type: "toolCall", key: id, id, name: "spawnAgent", arguments: {} },
+    ],
+  });
+  view.messages = [
+    message("spawn", {
+      receiverThreadIds: ["child", "unreported"],
+      agentsStates: { child: { status: "running", title: "布局检查" } },
+    }),
+    message("wait", {
+      agentsStates: {
+        child: { status: "completed", message: "已检查", durationMs: 1200 },
+      },
+    }),
+    message("acp", {
+      sessionUpdate: "subagent_update",
+      sessionId: "acp-child",
+      title: "运行测试",
+      state: { state: "busy" },
+    }),
+  ];
+  const activeTurn = workTurns(view)[0];
+  assert(activeTurn);
+  const active = workSubagents(activeTurn);
+  expect(active).toMatchObject([
+    {
+      id: "child",
+      title: "布局检查",
+      status: "completed",
+      detail: "已检查",
+      duration: 1200,
+    },
+    { id: "unreported", status: "unknown", duration: undefined },
+    { id: "acp-child", title: "运行测试", status: "busy", duration: undefined },
+  ]);
+  run.status = "stopped";
+  const stoppedTurn = workTurns(view)[0];
+  assert(stoppedTurn);
+  expect(workSubagents(stoppedTurn).at(-1)?.status).toBe("uncertain");
+});
 
 test("Work retains each queued recipient after the shared user message is deduplicated", () => {
   const view: ChatView = {
@@ -82,6 +167,167 @@ function running() {
   };
   return { view, run, activity };
 }
+
+test("Agent work keeps tool groups at delivered card boundaries", () => {
+  const { view, run } = running();
+  const tool = (id: string): ChatMessage => ({
+    id,
+    turnId: "turn",
+    role: "assistant",
+    stopped: false,
+    content: [
+      { type: "toolCall", key: "call", id, name: "read_file", arguments: {} },
+    ],
+  });
+  const reply = (id: string): ChatMessage => ({
+    id,
+    turnId: "turn",
+    role: "assistant",
+    stopped: false,
+    content: [{ type: "text", key: id, text: id }],
+  });
+  view.messages = [
+    tool("first"),
+    {
+      ...reply("card"),
+      content: [],
+      link: { url: "https://example.com", label: "结果", body: "检查结果" },
+    },
+    tool("second"),
+    {
+      id: "files",
+      turnId: "turn",
+      role: "toolResult",
+      stopped: false,
+      content: [],
+      attachments: [
+        { id: "report", name: "report.txt", path: "report.txt", size: 12 },
+      ],
+    },
+    reply("progress"),
+    reply("final"),
+  ];
+  const timeline = () => agentTimeline(view, chatTranscript(view));
+  expect(
+    timeline()
+      .groups.get("message:card")?.[0]
+      ?.items.map((item) => item.message.id),
+  ).toEqual(["first"]);
+  expect(
+    timeline()
+      .groups.get("attachments:files")?.[0]
+      ?.items.map((item) => item.message.id),
+  ).toEqual(["second"]);
+  expect([...timeline().final]).toEqual([]);
+  run.status = "ended";
+  expect([...timeline().final]).toEqual(["final"]);
+  expect(
+    new Set([...timeline().groups.values()].flat().map((group) => group.id))
+      .size,
+  ).toBe(2);
+});
+
+test("Agent history keeps unanchored old work outside the live tail", () => {
+  const { view, run } = running();
+  run.status = "ended";
+  view.messages = [
+    {
+      id: "old-tool",
+      turnId: "old",
+      role: "assistant",
+      stopped: true,
+      content: [
+        {
+          type: "toolCall",
+          key: "old-call",
+          id: "old-call",
+          name: "read_file",
+          arguments: {},
+        },
+      ],
+    },
+    {
+      id: "user",
+      turnId: "turn",
+      role: "user",
+      stopped: false,
+      content: [{ type: "text", key: "user", text: "Question" }],
+    },
+    {
+      id: "answer",
+      turnId: "turn",
+      role: "assistant",
+      stopped: false,
+      content: [{ type: "text", key: "answer", text: "Answer" }],
+    },
+  ];
+  expect(agentTimeline(view, chatTranscript(view)).trailing).toEqual([]);
+  view.messages.unshift({
+    id: "old-user",
+    turnId: "old",
+    role: "user",
+    stopped: false,
+    content: [{ type: "text", key: "old-user", text: "Old question" }],
+  });
+  expect(
+    agentTimeline(view, chatTranscript(view)).groups.get(
+      "message:old-user",
+    )?.[0]?.turn.status,
+  ).toBe("stopped");
+  view.messages = view.messages.slice(1, 2);
+  view.activeTurnId = "old";
+  expect(agentTimeline(view, chatTranscript(view)).trailing[0]?.turn.id).toBe(
+    "old",
+  );
+});
+
+test("Agent summary identity survives the first tool and text", () => {
+  const { view } = running();
+  view.messages = [
+    {
+      id: "user",
+      turnId: "turn",
+      role: "user",
+      stopped: false,
+      content: [{ type: "text", key: "user", text: "Question" }],
+    },
+  ];
+  const first = agentTimeline(view, chatTranscript(view)).groups.get(
+    "message:user",
+  )?.[0]?.id;
+  view.messages.push({
+    id: "tool",
+    turnId: "turn",
+    role: "assistant",
+    stopped: false,
+    content: [
+      {
+        type: "toolCall",
+        key: "call",
+        id: "call",
+        name: "read_file",
+        arguments: {},
+      },
+    ],
+  });
+  expect(
+    agentTimeline(view, chatTranscript(view)).groups.get("message:user")?.[0]
+      ?.id,
+  ).toBe(first);
+  view.messages.push({
+    id: "answer",
+    turnId: "turn",
+    role: "assistant",
+    pending: true,
+    stopped: false,
+    content: [{ type: "text", key: "answer", text: "Answer" }],
+  });
+  expect(
+    agentTimeline(view, chatTranscript(view, { streaming: true })).groups.get(
+      "message:answer",
+    )?.[0]?.id,
+  ).toBe(first);
+});
 
 test("Work identifies an execution by the first input line and retains additional input in its detail", () => {
   const { view, run } = running();

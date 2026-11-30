@@ -3,6 +3,7 @@ import { SearchField } from "@domos/ui/field";
 import { Loading } from "@domos/ui/loading";
 import { InlineNotice } from "@domos/ui/message";
 import { Tabs } from "@domos/ui/tabs";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { CaretRightIcon } from "@phosphor-icons/react/dist/csr/CaretRight";
@@ -35,10 +36,11 @@ export function ConnectionSurface({
   children: ReactNode;
   detail?: boolean;
 }) {
+  useLocale();
   return (
     <section className="connection-surface" aria-label={title}>
       <div className="connection-page" data-detail={detail || undefined}>
-        <nav className="connection-path" aria-label="页面路径">
+        <nav className="connection-path" aria-label={t("页面路径")}>
           <Button variant="ghost" size="small" onClick={onBack}>
             <ArrowLeftIcon />
             {backLabel}
@@ -114,6 +116,7 @@ export function ConnectionPage({
   error?: string;
   onRefresh: () => void;
 }) {
+  useLocale();
   const categories = [...new Set(catalog.map((app) => app.category))];
   const matches = (value: string) =>
     value.toLowerCase().includes(query.trim().toLowerCase());
@@ -127,22 +130,22 @@ export function ConnectionPage({
   );
   return (
     <ConnectionSurface
-      title="连接中心"
+      title={t("连接中心")}
       onBack={onExit}
-      backLabel="返回聊天"
-      caption="连接应用，让伙伴使用你的工具。"
+      backLabel={t("返回聊天")}
+      caption={t("连接应用，让伙伴使用你的工具。")}
       actions={
         <>
           <SearchField
-            aria-label={view === "connected" ? "搜索连接" : "搜索应用"}
-            placeholder={view === "connected" ? "搜索连接" : "搜索应用"}
+            aria-label={view === "connected" ? t("搜索连接") : t("搜索应用")}
+            placeholder={view === "connected" ? t("搜索连接") : t("搜索应用")}
             value={query}
             onValueChange={onQuery}
           />
           <Button
             variant="ghost"
             size="icon-small"
-            aria-label="原生连接设置"
+            aria-label={t("原生连接设置")}
             onClick={onSettings}
           >
             <GearSixIcon />
@@ -150,7 +153,7 @@ export function ConnectionPage({
           <Button
             variant="ghost"
             size="icon-small"
-            aria-label="刷新连接"
+            aria-label={t("刷新连接")}
             disabled={loading}
             pending={refreshing}
             onClick={onRefresh}
@@ -159,7 +162,7 @@ export function ConnectionPage({
           </Button>
           <Button size="small" className="connection-add" onClick={onAdd}>
             <PlusIcon />
-            添加 MCP
+            {t("添加 MCP")}
           </Button>
         </>
       }
@@ -169,12 +172,12 @@ export function ConnectionPage({
           value={view}
           onValueChange={(next) => onView(next as typeof view)}
         >
-          <Tabs.List className="navigation-tabs" aria-label="连接页面">
+          <Tabs.List className="navigation-tabs" aria-label={t("连接页面")}>
             <Tabs.Tab className="navigation-tab" value="connected">
-              我的连接
+              {t("我的连接")}
             </Tabs.Tab>
             <Tabs.Tab className="navigation-tab" value="apps">
-              发现应用
+              {t("发现应用")}
             </Tabs.Tab>
           </Tabs.List>
         </Tabs.Root>
@@ -183,13 +186,13 @@ export function ConnectionPage({
         <div role="alert" className="connection-read-notice">
           <InlineNotice>{error}</InlineNotice>
           <Button variant="ghost" size="small" onClick={onRefresh}>
-            重新读取
+            {t("重新读取")}
           </Button>
         </div>
       )}
       {loading ? (
         <div className="connection-empty">
-          <Loading label="正在读取连接" />
+          <Loading label={t("正在读取连接")} />
         </div>
       ) : view === "connected" ? (
         <>
@@ -200,10 +203,14 @@ export function ConnectionPage({
                 <section
                   className="connection-section"
                   key={kind}
-                  aria-label={kind === "managed" ? "Domos 管理" : "引擎原生"}
+                  aria-label={
+                    kind === "managed" ? t("Domos 管理") : t("引擎原生")
+                  }
                 >
                   <div className="connection-section-heading">
-                    <h2>{kind === "managed" ? "Domos 管理" : "引擎原生"}</h2>
+                    <h2>
+                      {kind === "managed" ? t("Domos 管理") : t("引擎原生")}
+                    </h2>
                   </div>
                   <div className="connection-list">
                     {group.map((item) => (
@@ -255,18 +262,18 @@ export function ConnectionPage({
           {rows.length === 0 && !error && (
             <div className="connection-empty">
               <PlugIcon aria-hidden="true" />
-              <h2>{query ? "没有找到匹配的连接" : "还没有应用连接"}</h2>
+              <h2>{query ? t("没有找到匹配的连接") : t("还没有应用连接")}</h2>
               <p>
                 {query
-                  ? "试试其他名称，或清除搜索条件。"
-                  : "连接应用后，伙伴就可以使用你授权的工具。"}
+                  ? t("试试其他名称，或清除搜索条件。")
+                  : t("连接应用后，伙伴就可以使用你授权的工具。")}
               </p>
               <Button
                 size="small"
                 variant="secondary"
                 onClick={query ? () => onQuery("") : () => onView("apps")}
               >
-                {query ? "清除搜索" : "发现应用"}
+                {query ? t("清除搜索") : t("发现应用")}
               </Button>
             </div>
           )}
@@ -274,16 +281,16 @@ export function ConnectionPage({
       ) : (
         <>
           <Tabs.Root value={category} onValueChange={onCategory}>
-            <Tabs.List className="navigation-tabs" aria-label="应用分类">
+            <Tabs.List className="navigation-tabs" aria-label={t("应用分类")}>
               {["", ...categories].map((name) => (
                 <Tabs.Tab className="navigation-tab" key={name} value={name}>
-                  {name || "全部"}
+                  {name || t("全部")}
                 </Tabs.Tab>
               ))}
             </Tabs.List>
           </Tabs.Root>
-          <section className="connection-section" aria-label="应用目录">
-            <h2>可连接的应用</h2>
+          <section className="connection-section" aria-label={t("应用目录")}>
+            <h2>{t("可连接的应用")}</h2>
             <div className="connection-catalog">
               {apps.map((app) => (
                 <article className="connection-catalog-row" key={app.id}>
@@ -304,7 +311,7 @@ export function ConnectionPage({
                   <Button
                     variant="ghost"
                     size="icon-small"
-                    aria-label={`查看 ${app.name}`}
+                    aria-label={t("查看 {0}", [app.name])}
                     onClick={() => onConnect(app.id)}
                   >
                     <PlusIcon />
@@ -315,7 +322,9 @@ export function ConnectionPage({
           </section>
           {apps.length === 0 && !error && (
             <div className="connection-empty">
-              <h2>{catalog.length ? "没有找到匹配的应用" : "暂无可用应用"}</h2>
+              <h2>
+                {catalog.length ? t("没有找到匹配的应用") : t("暂无可用应用")}
+              </h2>
               <Button
                 variant="ghost"
                 onClick={() => {
@@ -323,7 +332,7 @@ export function ConnectionPage({
                   onCategory("");
                 }}
               >
-                清除筛选
+                {t("清除筛选")}
               </Button>
             </div>
           )}

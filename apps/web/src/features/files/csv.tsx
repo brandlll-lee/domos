@@ -1,7 +1,9 @@
 import { Loading } from "@domos/ui/loading";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useEffect, useState } from "react";
 
 export default function CsvPreview({ blob }: { blob: Blob }) {
+  useLocale();
   const [state, setState] = useState<{
     rows: string[][];
     truncated: boolean;
@@ -22,13 +24,15 @@ export default function CsvPreview({ blob }: { blob: Blob }) {
     worker.postMessage(blob);
     return () => worker.terminate();
   }, [blob]);
-  if (!state) return <Loading label="正在读取表格" />;
+  if (!state) return <Loading label={t("正在读取表格")} />;
   return (
     <div className="file-document">
-      {state.error && <p role="alert">{state.error}</p>}
-      {state.truncated && <p>仅预览前 500 行、50 列。下载可查看完整内容。</p>}
+      {state.error && <p role="alert">{t(state.error)}</p>}
+      {state.truncated && (
+        <p>{t("仅预览前 500 行、50 列。下载可查看完整内容。")}</p>
+      )}
       <div className="file-table">
-        <table aria-label="CSV 内容">
+        <table aria-label={t("CSV 内容")}>
           <tbody>
             {state.rows.map((row, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: CSV coordinates stay fixed within this file.

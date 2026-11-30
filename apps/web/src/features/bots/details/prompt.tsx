@@ -1,5 +1,6 @@
 import { ActivityDetails } from "@domos/ui/activity";
 import { Button } from "@domos/ui/controls";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useState } from "react";
 import { client } from "../../../client.ts";
 import type { WorkAction } from "./use-bot-work.ts";
@@ -11,19 +12,20 @@ export function PromptPanel({
   botId: number;
   action: WorkAction;
 }) {
+  useLocale();
   const [prompt, setPrompt] = useState<Awaited<
     ReturnType<typeof client.work.prompt>
   > | null>(null);
   return (
-    <section className="detail-page" aria-label="提示词">
+    <section className="detail-page" aria-label={t("提示词")}>
       <div className="detail-card detail-prompt-action">
         <div>
-          <strong>实际提示词</strong>
+          <strong>{t("实际提示词")}</strong>
         </div>
         <Button
           variant="secondary"
           size="small"
-          aria-label="读取实际提示词"
+          aria-label={t("读取实际提示词")}
           disabled={action.busy}
           pending={action.busy}
           onClick={() =>
@@ -34,7 +36,7 @@ export function PromptPanel({
             )
           }
         >
-          读取
+          {t("读取")}
         </Button>
       </div>
 
@@ -42,7 +44,7 @@ export function PromptPanel({
         prompt.prepared ? (
           <>
             <div className="item-meta prompt-tools">
-              <span>工具</span>
+              <span>{t("工具")}</span>
               {prompt.tools.length ? (
                 prompt.tools.map((tool) => (
                   <span key={tool} className="item-tag">
@@ -50,7 +52,7 @@ export function PromptPanel({
                   </span>
                 ))
               ) : (
-                <span>无</span>
+                <span>{t("无")}</span>
               )}
             </div>
             <div className="prompt-sections">
@@ -59,13 +61,15 @@ export function PromptPanel({
                   <pre className="detail-prompt">{text}</pre>
                 </ActivityDetails>
               ))}
-              <ActivityDetails label="完整提示词" status="">
+              <ActivityDetails label={t("完整提示词")} status="">
                 <pre className="detail-prompt">{prompt.text}</pre>
               </ActivityDetails>
             </div>
           </>
         ) : (
-          <p className="detail-empty">尚无提示词请求记录。先与此 Bot 对话。</p>
+          <p className="detail-empty">
+            {t("尚无提示词请求记录。先与此 Bot 对话。")}
+          </p>
         )
       ) : null}
     </section>

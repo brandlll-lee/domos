@@ -1,4 +1,5 @@
 import type { Attachment } from "@domos/agent/attachments";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useEffect, useRef, useState } from "react";
 import { fileUrl } from "./actions.ts";
 import { fileSummary } from "./file-state.ts";
@@ -12,6 +13,7 @@ export default function MediaPreview({
   file: Attachment;
   kind: "audio" | "video";
 }) {
+  useLocale();
   const player = useRef<HTMLMediaElement | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -58,7 +60,7 @@ export default function MediaPreview({
       )}
       {error && (
         <p role="alert">
-          此文件的编码无法在当前播放器中播放。请另存为或使用系统打开。
+          {t("此文件的编码无法在当前播放器中播放。请另存为或使用系统打开。")}
         </p>
       )}
     </div>

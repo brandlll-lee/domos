@@ -1,9 +1,6 @@
 import type { Bot } from "@domos/agent/bots";
-import {
-  avatarImageStatus,
-  characterPickerImages,
-  retryAvatarImages,
-} from "@domos/ui/avatar";
+import { characterPickerImages, retryAvatarImages } from "@domos/ui/avatar";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { client } from "../../client.ts";
 import { createReadState, useReadState } from "../read-state.ts";
 
@@ -15,10 +12,10 @@ function make(botId?: number) {
       ...characterPickerImages,
       ...data.map((item) => item.media.thumbnail ?? item.media.cover),
     ];
-    await retryAvatarImages(images);
+    const statuses = await retryAvatarImages(images);
     signal.throwIfAborted();
-    if (images.some((url) => avatarImageStatus(url) !== "ready"))
-      throw new Error("角色图片读取失败，请重试。");
+    if (statuses.some((status) => status !== "ready"))
+      throw new Error(t("角色图片读取失败，请重试。"));
     return data;
   });
 }
@@ -39,6 +36,7 @@ export function invalidateCharacters(botId: number) {
   stores.get(botId)?.clear();
 }
 export function useCharacters(botId?: number, active = true) {
+  useLocale();
   const store = charactersFor(botId);
   return { store, ...useReadState(store, active) };
 }

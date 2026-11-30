@@ -1,6 +1,7 @@
 import type { Bot } from "@domos/agent/bots";
 import { type McpConfig, parseMcp } from "@domos/agent/mcp/config";
 import { characterIdentity } from "@domos/ui/characters";
+import { t, useLocale } from "@domos/ui/use-locale";
 import {
   useCallback,
   useEffect,
@@ -60,6 +61,7 @@ export function ConnectionCenter({
   computers: { id: string; name: string }[];
   defaultComputerId: string | null;
 }) {
+  useLocale();
   const computerId =
     defaultComputerId ??
     (computers.length === 1 ? computers[0]?.id : undefined) ??
@@ -130,7 +132,9 @@ export function ConnectionCenter({
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "操作失败。请重试。");
+      setError(
+        cause instanceof Error ? cause.message : t("操作失败。请重试。"),
+      );
     } finally {
       managedConnections.invalidate();
       await managedConnections.load().catch(() => {});
@@ -180,11 +184,11 @@ export function ConnectionCenter({
       const parsed = parseMcp(form.paste);
       const entry = parsed[0];
       if (parsed.length !== 1 || !entry)
-        throw new Error("请一次粘贴一个 MCP 配置。");
+        throw new Error(t("请一次粘贴一个 MCP 配置。"));
       setConfig(entry.name, entry.config);
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "配置无效。");
+      setError(cause instanceof Error ? cause.message : t("配置无效。"));
     }
   };
   const testConnection = async (id: string) => {
@@ -226,7 +230,7 @@ export function ConnectionCenter({
         name: item.name,
         kind: "managed",
         icon: catalog.find((app) => app.name === item.name)?.icon,
-        description: `${computerName(item.computerId)} · ${item.transport === "http" ? "HTTP" : "本地命令"}`,
+        description: `${computerName(item.computerId)} · ${item.transport === "http" ? "HTTP" : t("本地命令")}`,
         membersLabel: item.grants.length
           ? item.grants
               .map(
@@ -235,13 +239,13 @@ export function ConnectionCenter({
                   String(grant.botId),
               )
               .join("、")
-          : "尚未授权伙伴",
+          : t("尚未授权伙伴"),
         status,
         statusLabel:
           checking === item.id
-            ? "检查中…"
+            ? t("检查中…")
             : status === "disabled"
-              ? "已禁用"
+              ? t("已禁用")
               : appsCopy.status[status],
         sources: [],
         tools: item.tools,
@@ -251,9 +255,9 @@ export function ConnectionCenter({
         capabilities:
           (item.capabilities &&
             [
-              item.capabilities.tools && "工具",
-              item.capabilities.resources && "资源",
-              item.capabilities.prompts && "提示词",
+              item.capabilities.tools && t("工具"),
+              item.capabilities.resources && t("资源"),
+              item.capabilities.prompts && t("提示词"),
             ]
               .filter(Boolean)
               .join(" · ")) ||

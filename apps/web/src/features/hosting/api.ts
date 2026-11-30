@@ -1,3 +1,4 @@
+import { t } from "@domos/ui/use-locale";
 export async function hostingRequest<T>(
   path: string,
   input?: unknown,
@@ -18,7 +19,7 @@ export async function hostingRequest<T>(
   if (!response.ok) {
     if (response.status === 401) window.dispatchEvent(new Event("domos:pair"));
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.error ?? "连接未完成。请重试。");
+    throw new Error(body.error ?? t("连接未完成。请重试。"));
   }
   return response.json();
 }

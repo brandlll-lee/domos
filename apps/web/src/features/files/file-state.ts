@@ -1,6 +1,7 @@
 import type { Attachment, FileCategory } from "@domos/agent/attachments";
 import type { SpreadsheetPreview } from "@domos/agent/files";
 import type { ChatMessage } from "@domos/agent/messages";
+import { t } from "@domos/ui/use-locale";
 import { client } from "../../client.ts";
 import { createReadState } from "../read-state.ts";
 
@@ -57,9 +58,9 @@ function createFile(botId: number, id: string) {
     const response = await fetch(`/files/${botId}/${id}?download=1`, {
       signal,
     }).catch((cause) => {
-      throw new Error("文件读取失败，请重试。", { cause });
+      throw new Error(t("文件读取失败，请重试。"), { cause });
     });
-    if (!response.ok) throw new Error("文件读取失败，请重试。");
+    if (!response.ok) throw new Error(t("文件读取失败，请重试。"));
     const blob = await response.blob();
     retained.delete(store);
     retained.set(store, blob.size);

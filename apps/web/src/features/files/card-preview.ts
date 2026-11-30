@@ -1,11 +1,12 @@
 import { type Attachment, filePreviewKind } from "@domos/agent/attachments";
+import { t } from "@domos/ui/use-locale";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { fileUrl } from "./actions.ts";
 import type { FileSummary } from "./file-state.ts";
 
 async function readAudioWaveform(url: string, signal: AbortSignal) {
   const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error("无法读取音频波形。");
+  if (!response.ok) throw new Error(t("无法读取音频波形。"));
   const bytes = await response.arrayBuffer();
   signal.throwIfAborted();
   const decoder = new OfflineAudioContext(1, 1, 8000);
@@ -46,7 +47,7 @@ export async function readCardPreview(
         signal,
       },
     );
-    if (!response.ok) throw new Error("无法读取图片缩略图。");
+    if (!response.ok) throw new Error(t("无法读取图片缩略图。"));
     return response.json();
   }
   if (kind === "pdf") {
@@ -98,7 +99,7 @@ export async function readCardPreview(
     signal.addEventListener("abort", cancel, { once: true });
     media.muted = true;
     media.preload = kind === "audio" ? "metadata" : "auto";
-    media.onerror = () => finish(new Error("无法读取媒体预览。"));
+    media.onerror = () => finish(new Error(t("无法读取媒体预览。")));
     media.onloadedmetadata = () => {
       if (kind === "audio") finish(undefined, { duration: media.duration });
     };

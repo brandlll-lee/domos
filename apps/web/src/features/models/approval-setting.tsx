@@ -6,6 +6,7 @@ import {
 import { InlineNotice } from "@domos/ui/message";
 import { ChoicePicker } from "@domos/ui/picker";
 import { SettingRow } from "@domos/ui/setting-row";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useModelSettings } from "./model-state.ts";
 
 export function ApprovalSetting({
@@ -15,6 +16,7 @@ export function ApprovalSetting({
   botId: number;
   disabled: boolean;
 }) {
+  useLocale();
   const { store, profile, selected, saving } = useModelSettings(botId);
   const config = selected ?? profile?.config;
   const modes =
@@ -23,13 +25,13 @@ export function ApprovalSetting({
   const notice = profile?.runtime?.notices?.permissions;
   return (
     <SettingRow
-      title="操作审批"
+      title={t("操作审批")}
       notice={
         automatic || notice ? (
           <>
             {automatic && (
               <InlineNotice>
-                已保留旧版自动批准。选择权限模式后，将使用新设置。
+                {t("已保留旧版自动批准。选择权限模式后，将使用新设置。")}
               </InlineNotice>
             )}
             {notice && <InlineNotice>{notice}</InlineNotice>}
@@ -38,12 +40,12 @@ export function ApprovalSetting({
       }
     >
       <ChoicePicker
-        label="操作审批"
+        label={t("操作审批")}
         size="small"
         value={automatic ? "" : (config?.approvalMode ?? "ask")}
         disabled={disabled || saving || !config}
         items={[
-          ...(automatic ? [{ value: "", label: "旧版自动批准" }] : []),
+          ...(automatic ? [{ value: "", label: t("旧版自动批准") }] : []),
           ...modes.map((value) => ({ value, label: approvalLabels[value] })),
         ]}
         onValueChange={(value) => {

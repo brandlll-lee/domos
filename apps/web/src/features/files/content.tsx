@@ -2,6 +2,7 @@ import { type Attachment, filePreviewKind } from "@domos/agent/attachments";
 import { Button } from "@domos/ui/controls";
 import { Loading } from "@domos/ui/loading";
 import { MessageMarkdown } from "@domos/ui/markdown";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useFilePreview } from "./context.tsx";
 import { HtmlPreview } from "./html.tsx";
@@ -23,6 +24,7 @@ export function FileContent({
   inline?: boolean;
   botId?: number;
 }) {
+  useLocale();
   const preview = useFilePreview();
   const kind = filePreviewKind({
     ...file,
@@ -50,17 +52,18 @@ export function FileContent({
       active = false;
     };
   }, [blob, kind]);
-  if (error) return <p role="alert">无法读取文件内容。你仍可下载原文件。</p>;
+  if (error)
+    return <p role="alert">{t("无法读取文件内容。你仍可下载原文件。")}</p>;
   if (kind === "xlsx" && botId === undefined)
-    return <p className="file-empty">此预览需要打开文件所属 Bot。</p>;
+    return <p className="file-empty">{t("此预览需要打开文件所属 Bot。")}</p>;
   if (kind === "download")
     return (
       <p className="file-empty">
-        此格式暂不支持预览，请下载后使用本机应用打开。
+        {t("此格式暂不支持预览，请下载后使用本机应用打开。")}
       </p>
     );
   return (
-    <Suspense fallback={<Loading label="正在打开文件" />}>
+    <Suspense fallback={<Loading label={t("正在打开文件")} />}>
       {kind === "pdf" && botId !== undefined && (
         <PdfPreview
           source={`/files/${botId}/${file.id}`}
@@ -76,7 +79,7 @@ export function FileContent({
         <MediaPreview botId={botId} file={file} kind={kind} />
       )}
       {["text", "markdown", "html"].includes(kind) && text === undefined && (
-        <Loading label="正在读取内容" />
+        <Loading label={t("正在读取内容")} />
       )}
       {text !== undefined && kind === "html" && (
         <HtmlPreview
@@ -92,7 +95,7 @@ export function FileContent({
         <div className="file-document">
           <MessageMarkdown>{text.slice(0, 200_000)}</MessageMarkdown>
           {text.length > 200_000 && (
-            <p>仅预览前 200,000 个字符。下载可查看完整内容。</p>
+            <p>{t("仅预览前 200,000 个字符。下载可查看完整内容。")}</p>
           )}
         </div>
       )}
@@ -108,11 +111,11 @@ export function FileContent({
                 .catch(() => setCopied(false));
             }}
           >
-            {copied ? "已复制" : "复制"}
+            {copied ? t("已复制") : t("复制")}
           </Button>
           <pre className="file-source">{text.slice(0, 200_000)}</pre>
           {text.length > 200_000 && (
-            <p>仅预览前 200,000 个字符。下载可查看完整内容。</p>
+            <p>{t("仅预览前 200,000 个字符。下载可查看完整内容。")}</p>
           )}
         </div>
       )}
@@ -127,6 +130,7 @@ export function InlineFile({
   botId: number;
   file: Attachment;
 }) {
+  useLocale();
   const preview = useFilePreview();
   const register = preview?.register;
   useEffect(() => {
@@ -149,11 +153,11 @@ export function InlineFile({
         <p role="alert">
           {data.error}
           <Button variant="ghost" size="small" onClick={data.retry}>
-            重试
+            {t("重试")}
           </Button>
         </p>
       )}
-      {!data.blob && !data.error && <Loading label="正在打开页面" />}
+      {!data.blob && !data.error && <Loading label={t("正在打开页面")} />}
     </div>
   );
 }
