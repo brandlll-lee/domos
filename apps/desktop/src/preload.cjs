@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("domosWindow", require("./window-preload.cjs"));
 contextBridge.exposeInMainWorld("domosDesktop", {
   platform: process.platform,
+  language: (preference) => ipcRenderer.invoke("desktop:language", preference),
   appearance: (theme) => ipcRenderer.invoke("desktop:appearance", theme),
   menu: (scope) => ipcRenderer.invoke("desktop:menu", scope),
   prepare: () => ipcRenderer.invoke("desktop:prepare"),
@@ -20,6 +21,11 @@ contextBridge.exposeInMainWorld("domosDesktop", {
     ipcRenderer.invoke("desktop:maintain", { action, password }),
   file: (input) => ipcRenderer.invoke("desktop:file", input),
   fileCache: (action) => ipcRenderer.invoke("desktop:file-cache", action),
+});
+ipcRenderer.on("desktop:language", (_event, preference) => {
+  window.dispatchEvent(
+    new CustomEvent("domos:language", { detail: preference }),
+  );
 });
 ipcRenderer.on("desktop:chat-target", (_event, target) => {
   window.dispatchEvent(

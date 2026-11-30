@@ -4,12 +4,20 @@ import { Button } from "@domos/ui/controls";
 import { ActionMenu, Caret } from "@domos/ui/menu";
 import { type StartupPage, StartupPages } from "@domos/ui/startup";
 import { initializeTheme, ThemeProvider } from "@domos/ui/theme";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useEffect, useEffectEvent, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/geist/wght.css";
 import "@fontsource-variable/noto-sans-sc/wght.css";
 import "@domos/ui/style.css";
 import "./setup.css";
+import {
+  activateLanguage,
+  type Language,
+  languagePreference,
+  locale,
+  resolveLanguage,
+} from "@domos/ui/locale";
 
 type Runtime = "native" | "docker";
 type Input =
@@ -25,6 +33,7 @@ declare global {
         error: string;
         prepare: boolean;
         remote: boolean;
+        language: Language;
       }>;
       submit: (input: Input) => Promise<{
         ok: boolean;
@@ -39,14 +48,16 @@ declare global {
   }
 }
 const bridge = window.domosSetup;
+const setupRead = bridge.state();
 document.documentElement.dataset.platform = bridge.platform;
 
 function Welcome() {
+  useLocale();
   const [page, setPage] = useState<StartupPage>("preparing");
   const [runtime, setRuntime] = useState<Runtime>("native");
   const [connections, setConnections] = useState<Instance[]>([]);
   const [url, setUrl] = useState("");
-  const [name, setName] = useState("我的 Domos");
+  const [name, setName] = useState(t("我的 Domos"));
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<InstallProgress>();
   const [docker, setDocker] = useState<string>();
@@ -59,18 +70,21 @@ function Welcome() {
     if (input.mode === "local") setPage("preparing");
     setPhase({
       phase: "starting",
-      message: input.mode === "local" ? "正在启动本机服务…" : "正在连接电脑…",
+      message:
+        input.mode === "local" ? t("正在启动本机服务…") : t("正在连接电脑…"),
     });
     try {
       const result = await bridge.submit(input);
-      if (result.cancelled) setError("准备已取消。可以重试。");
+      if (result.cancelled) setError(t("准备已取消。可以重试。"));
       else if (!result.ok) {
-        setError(result.error ?? "连接未完成。请重试。");
+        setError(result.error ?? t("连接未完成。请重试。"));
         setDocker(result.docker);
       }
       if (!result.ok) setPage(input.mode === "local" ? "failure" : "remote");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "连接未完成。请重试。");
+      setError(
+        cause instanceof Error ? cause.message : t("连接未完成。请重试。"),
+      );
       setPage(input.mode === "local" ? "failure" : "remote");
     } finally {
       setBusy(false);
@@ -79,7 +93,7 @@ function Welcome() {
   const resume = useEffectEvent(submit);
   useEffect(() => {
     bridge.progress(setPhase);
-    void bridge.state().then(
+    void setupRead.then(
       (state) => {
         setConnections(
           state.instances.filter((item) => item.mode === "existing"),
@@ -104,16 +118,30 @@ function Welcome() {
       },
     );
   }, []);
+  useEffect(() => {
+    const sync = (event: Event) => {
+      void activateLanguage(
+        resolveLanguage(
+          languagePreference((event as CustomEvent).detail),
+          navigator.languages,
+        ),
+      ).then(() => {
+        document.documentElement.lang = locale.language();
+      });
+    };
+    window.addEventListener("domos:language", sync);
+    return () => window.removeEventListener("domos:language", sync);
+  }, []);
   return (
     <StartupPages
       page={page}
       busy={busy}
-      status={phase?.message ?? "正在读取本机配置…"}
+      status={phase?.message ?? t("正在读取本机配置…")}
       error={error}
       address={url}
       onAddress={(value) => {
         setUrl(value);
-        setName("我的 Domos");
+        setName(t("我的 Domos"));
       }}
       onAction={(action) => {
         if (action === "start" || action === "retry")
@@ -133,24 +161,27 @@ function Welcome() {
         <div className="setup-options">
           {busy ? (
             <Button variant="ghost" onClick={() => void bridge.cancel()}>
-              取消准备
+              {t("取消准备")}
             </Button>
           ) : (
             <>
               {page === "welcome" && (
                 <ActionMenu
-                  label="高级"
+                  label={t("高级")}
                   side="top"
                   trigger={
                     <Button variant="ghost">
-                      {runtime === "docker" ? "高级 · Docker" : "高级"}
+                      {runtime === "docker" ? t("高级 · Docker") : t("高级")}
                       <Caret />
                     </Button>
                   }
                   items={[
-                    { label: "直接运行", onSelect: () => setRuntime("native") },
                     {
-                      label: "在 Docker 中运行",
+                      label: t("直接运行"),
+                      onSelect: () => setRuntime("native"),
+                    },
+                    {
+                      label: t("在 Docker 中运行"),
                       onSelect: () => setRuntime("docker"),
                     },
                   ]}
@@ -158,11 +189,11 @@ function Welcome() {
               )}
               {page === "remote" && connections.length > 0 && (
                 <ActionMenu
-                  label="已保存的连接"
+                  label={t("已保存的连接")}
                   side="top"
                   trigger={
                     <Button variant="ghost">
-                      已保存的连接
+                      {t("已保存的连接")}
                       <Caret />
                     </Button>
                   }
@@ -180,7 +211,7 @@ function Welcome() {
                   variant="secondary"
                   onClick={() => void bridge.docker()}
                 >
-                  安装 Docker Desktop
+                  {t("安装 Docker Desktop")}
                 </Button>
               )}
               {runtime === "docker" &&
@@ -192,7 +223,7 @@ function Welcome() {
                       void submit({ mode: "local", runtime, startDocker: true })
                     }
                   >
-                    启动 Docker Desktop 并继续
+                    {t("启动 Docker Desktop 并继续")}
                   </Button>
                 )}
             </>
@@ -202,6 +233,10 @@ function Welcome() {
     />
   );
 }
+const setupState = await setupRead.catch(() => undefined);
+await activateLanguage(setupState?.language ?? "zh-CN");
+document.documentElement.lang = locale.language();
+document.documentElement.dir = "ltr";
 createRoot(document.body).render(
   <ThemeProvider initialPreference={initializeTheme()}>
     <Welcome />

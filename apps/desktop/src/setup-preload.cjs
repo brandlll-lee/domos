@@ -1,4 +1,7 @@
 const { contextBridge, ipcRenderer } = require("electron");
+ipcRenderer.on("desktop:language", (_event, value) => {
+  window.dispatchEvent(new CustomEvent("domos:language", { detail: value }));
+});
 contextBridge.exposeInMainWorld("domosWindow", require("./window-preload.cjs"));
 contextBridge.exposeInMainWorld("domosSetup", {
   platform: process.platform,

@@ -5,10 +5,32 @@ import {
   startDocker,
 } from "@domos/hosting/install";
 import type { Instance } from "@domos/hosting/instance";
+import { locale, t } from "@domos/ui/locale";
 import { themes, windowOverlay } from "@domos/ui/tokens";
 import { type BrowserWindow, ipcMain, nativeTheme, shell } from "electron";
 import { z } from "zod";
 import { createWindow } from "./windows.ts";
+
+const inputSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("local"),
+    runtime: z.enum(["native", "docker"]),
+    startDocker: z.boolean().optional(),
+  }),
+  z.object({
+    mode: z.literal("existing"),
+    url: z.string().min(1),
+    name: z.string().trim().min(1).max(80),
+  }),
+]);
+type SetupResult =
+  | { ok: true }
+  | {
+      ok: false;
+      error: string;
+      cancelled?: boolean;
+      docker?: DockerError["code"];
+    };
 
 export class ConnectionSetup {
   private window?: BrowserWindow;
@@ -19,6 +41,10 @@ export class ConnectionSetup {
   private prepare = false;
   private remote = false;
   private readonly url = new URL("./setup.html", import.meta.url);
+  private readonly submit: (
+    input: z.infer<typeof inputSchema>,
+  ) => Promise<SetupResult>;
+  private startup?: Promise<SetupResult>;
 
   constructor(
     private readonly options: {
@@ -35,6 +61,7 @@ export class ConnectionSetup {
     ipcMain.handle("setup:state", (event) => {
       this.check(event);
       return {
+        language: locale.language(),
         instances: this.options.instances(),
         selected: this.options.selected(),
         error: this.error,
@@ -42,23 +69,8 @@ export class ConnectionSetup {
         remote: this.remote,
       };
     });
-    ipcMain.handle("setup:submit", async (event, value) => {
-      this.check(event);
-      if (this.busy) return { ok: false, error: "请等待当前连接完成。" };
-      const input = z
-        .discriminatedUnion("mode", [
-          z.object({
-            mode: z.literal("local"),
-            runtime: z.enum(["native", "docker"]),
-            startDocker: z.boolean().optional(),
-          }),
-          z.object({
-            mode: z.literal("existing"),
-            url: z.string().min(1),
-            name: z.string().trim().min(1).max(80),
-          }),
-        ])
-        .parse(value);
+    this.submit = async (input) => {
+      if (this.busy) return { ok: false, error: t("请等待当前连接完成。") };
       this.busy = true;
       const controller = new AbortController();
       this.controller = controller;
@@ -72,7 +84,7 @@ export class ConnectionSetup {
           };
           if (input.startDocker) {
             if (process.platform !== "win32" || input.runtime !== "docker")
-              throw new Error("此操作需要 Windows Docker Desktop。");
+              throw new Error(t("此操作需要 Windows Docker Desktop。"));
             await startDocker(controller.signal, progress);
           }
           await this.options.local(input.runtime, progress, controller.signal);
@@ -91,12 +103,22 @@ export class ConnectionSetup {
           cancelled: controller.signal.aborted,
           docker: error instanceof DockerError ? error.code : undefined,
           error:
-            error instanceof Error ? error.message : "连接未完成。请重试。",
+            error instanceof Error ? error.message : t("连接未完成。请重试。"),
         };
       } finally {
         this.busy = false;
         this.controller = undefined;
       }
+    };
+    ipcMain.handle("setup:submit", (event, value) => {
+      this.check(event);
+      const input = inputSchema.parse(value);
+      if (this.startup) {
+        const startup = this.startup;
+        this.startup = undefined;
+        return startup;
+      }
+      return this.submit(input);
     });
     ipcMain.handle("setup:cancel", (event) => {
       this.check(event);
@@ -117,7 +139,7 @@ export class ConnectionSetup {
       event.senderFrame !== this.window.webContents.mainFrame ||
       event.senderFrame.url !== this.url.href
     )
-      throw new Error("请求来源无效。");
+      throw new Error(t("请求来源无效。"));
   }
 
   private setLoadingAppearance(loading: boolean) {
@@ -163,5 +185,11 @@ export class ConnectionSetup {
     this.window = window;
     this.setLoadingAppearance(prepare);
     void window.loadFile(fileURLToPath(this.url));
+    this.startup = prepare
+      ? this.submit({
+          mode: "local",
+          runtime: this.options.selected()?.runtime ?? "native",
+        })
+      : undefined;
   }
 }

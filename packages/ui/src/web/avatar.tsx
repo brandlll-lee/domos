@@ -5,7 +5,7 @@ import {
   characterIdentity,
   characterNames,
 } from "../characters.ts";
-import { avatarImageStatus, prepareAvatarImages } from "./avatar-images.ts";
+import { prepareAvatarImages } from "./avatar-images.ts";
 import { Character, characterImages } from "./character.tsx";
 import { animateCharacter } from "./character-motion.ts";
 import type { CharacterWork } from "./character-work.tsx";
@@ -40,12 +40,12 @@ export async function prepareBotAvatar(
 ) {
   if (media) {
     const cover = thumbnail ? (media.thumbnail ?? media.cover) : media.cover;
-    await prepareAvatarImages([cover]);
-    if (avatarImageStatus(cover) === "ready") return true;
+    const [status] = await prepareAvatarImages([cover]);
+    if (status === "ready") return true;
   }
   const urls = characterImages(characterIdentity(seed).shape, thumbnail);
-  await prepareAvatarImages(urls);
-  return urls.every((url) => avatarImageStatus(url) === "ready");
+  const statuses = await prepareAvatarImages(urls);
+  return statuses.every((status) => status === "ready");
 }
 
 type Motion = "idle" | "running";

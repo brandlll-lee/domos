@@ -1,4 +1,5 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import { t, useLocale } from "@domos/ui/use-locale";
 import {
   createContext,
   type ReactElement,
@@ -17,6 +18,7 @@ export { BaseDialog as PanelDialog };
 const FooterContext = createContext<HTMLElement | null | undefined>(undefined);
 
 export function DialogFooter({ children }: { children: ReactNode }) {
+  useLocale();
   const target = useContext(FooterContext);
   return target === undefined
     ? children
@@ -60,6 +62,7 @@ export function Dialog({
   backDisabled?: boolean;
   layout?: "window" | "task";
 }) {
+  useLocale();
   const internalBody = useRef<HTMLDivElement>(null);
   const body = viewportRef ?? internalBody;
   const [footerTarget, setFooterTarget] = useState<HTMLElement | null>(null);
@@ -98,7 +101,7 @@ export function Dialog({
               <Button
                 variant="ghost"
                 size="icon-small"
-                aria-label="返回"
+                aria-label={t("返回")}
                 disabled={backDisabled}
                 onClick={onBack}
               >
@@ -114,7 +117,7 @@ export function Dialog({
               <div className="dialog-header-actions">{headerActions}</div>
             )}
             <BaseDialog.Close
-              aria-label="关闭弹窗"
+              aria-label={t("关闭弹窗")}
               render={<Button variant="ghost" size="icon-small" />}
             >
               <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -147,7 +150,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "删除",
+  confirmLabel = t("删除"),
   onConfirm,
 }: {
   open: boolean;
@@ -157,6 +160,7 @@ export function ConfirmDialog({
   confirmLabel?: string;
   onConfirm: () => void;
 }) {
+  useLocale();
   return (
     <Dialog
       open={open}
@@ -166,7 +170,7 @@ export function ConfirmDialog({
       footer={
         <div className="dialog-actions">
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            取消
+            {t("取消")}
           </Button>
           <Button
             onClick={() => {

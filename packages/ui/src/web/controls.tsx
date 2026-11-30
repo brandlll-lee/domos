@@ -1,4 +1,5 @@
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
+import { Tooltip } from "@base-ui/react/tooltip";
 import type { ComponentProps } from "react";
 
 export function Button({
@@ -8,13 +9,15 @@ export function Button({
   pending = false,
   disabled,
   children,
+  hint,
   ...props
 }: ComponentProps<"button"> & {
   variant?: "primary" | "secondary" | "ghost";
   size?: "default" | "small" | "icon" | "icon-small";
   pending?: boolean;
+  hint?: string;
 }) {
-  return (
+  const button = (
     <button
       className={`button ${className}`}
       data-variant={variant}
@@ -26,6 +29,23 @@ export function Button({
       {pending && <span className="button-spinner" aria-hidden="true" />}
       {pending ? <span className="button-content">{children}</span> : children}
     </button>
+  );
+  return hint ? (
+    <Tooltip.Root>
+      <Tooltip.Trigger render={button} />
+      <Tooltip.Portal>
+        <Tooltip.Positioner
+          className="tooltip-positioner"
+          side="inline-end"
+          sideOffset={8}
+          collisionPadding={8}
+        >
+          <Tooltip.Popup className="tooltip-surface">{hint}</Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  ) : (
+    button
   );
 }
 

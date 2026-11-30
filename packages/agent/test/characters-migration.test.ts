@@ -1,7 +1,25 @@
 import sharp from "sharp";
-import { expect, onTestFinished, test } from "vitest";
-import { BotDirectory } from "../src/bots.ts";
+import { expect, onTestFinished, test, vi } from "vitest";
+import { BotDirectory, Bots } from "../src/bots.ts";
 import { context, setup } from "./fixtures/work.ts";
+
+test("reopening initializes identities without projecting contact history", async () => {
+  const fixture = await setup();
+  const initial = await fixture.open();
+  await initial.harness.close(context);
+  const list = vi.spyOn(Bots.prototype, "list");
+  let runtime: Awaited<ReturnType<typeof fixture.open>> | undefined;
+  try {
+    runtime = await fixture.open();
+    expect(list).not.toHaveBeenCalled();
+    expect(
+      (await runtime.harness.snapshot(BotDirectory, context))?.items,
+    ).toHaveLength(1);
+  } finally {
+    list.mockRestore();
+    await runtime?.harness.close(context);
+  }
+});
 
 test("existing custom characters migrate without changing theme, instructions or equipment", async () => {
   const fixture = await setup();

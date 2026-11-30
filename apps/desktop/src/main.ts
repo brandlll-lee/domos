@@ -13,10 +13,27 @@ import {
   probeInstance,
 } from "@domos/hosting/instance";
 import { LocalStack } from "@domos/hosting/stack";
+import {
+  activateLanguage,
+  type LanguagePreference,
+  languagePreference,
+  languages,
+  resolveLanguage,
+  t,
+} from "@domos/ui/locale";
 import { themes, windowOverlay } from "@domos/ui/tokens";
-import { app, type BrowserWindow, dialog, ipcMain, Menu, Tray } from "electron";
+import {
+  app,
+  type BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  Tray,
+  webContents,
+} from "electron";
 import { z } from "zod";
 import { ConnectionSetup } from "./connection.ts";
+import { diagnostics } from "./diagnostics.ts";
 import { desktopFile, desktopFileCache } from "./files.ts";
 import { LocalHost, type ServiceState } from "./host.ts";
 import { applicationIcon, applicationId } from "./icons.ts";
@@ -40,6 +57,7 @@ let switching: AbortController | undefined;
 let transition: Promise<void> = Promise.resolve();
 let unread: Record<string, number> = {};
 let attentionSave: Promise<unknown> = Promise.resolve();
+let language: LanguagePreference = "system";
 
 function serviceState(state: ServiceState = host.state) {
   const instance = instances.find((item) => item.id === selected);
@@ -63,8 +81,11 @@ function updateMenu() {
       {
         label: "Domos",
         submenu: [
-          { label: "打开本机 Domos", click: () => void local().catch(failure) },
-          { label: "连接其他电脑…", click: () => connection.open() },
+          {
+            label: t("打开本机 Domos"),
+            click: () => void local().catch(failure),
+          },
+          { label: t("连接其他电脑…"), click: () => connection.open() },
           ...instances.map((instance) => ({
             label: instance.name,
             type: "radio" as const,
@@ -72,18 +93,54 @@ function updateMenu() {
             click: () => void connect(instance).catch(failure),
           })),
           { type: "separator" as const },
-          { label: "退出 Domos", click: () => app.quit() },
+          { label: t("退出 Domos"), click: () => app.quit() },
         ],
       },
-      { role: "editMenu" },
-      { role: "viewMenu" },
+      {
+        label: t("编辑"),
+        submenu: [
+          { role: "undo", label: t("撤销") },
+          { role: "redo", label: t("重做") },
+          { type: "separator" },
+          { role: "cut", label: t("剪切") },
+          { role: "copy", label: t("复制") },
+          { role: "paste", label: t("粘贴") },
+          { role: "selectAll", label: t("全选") },
+        ],
+      },
+      {
+        label: t("视图"),
+        submenu: [
+          { role: "reload", label: t("重新加载") },
+          { role: "toggleDevTools", label: t("开发者工具") },
+          { type: "separator" },
+          { role: "resetZoom", label: t("实际大小") },
+          { role: "zoomIn", label: t("放大") },
+          { role: "zoomOut", label: t("缩小") },
+          { role: "togglefullscreen", label: t("全屏") },
+        ],
+      },
+    ]),
+  );
+  tray?.setContextMenu(
+    Menu.buildFromTemplate([
+      {
+        label: t("打开 Domos"),
+        click: () => {
+          if (current) {
+            current.show();
+            current.focus();
+          } else connection.open();
+        },
+      },
+      { label: t("退出并停止托管"), click: () => app.quit() },
     ]),
   );
 }
 
 function failure(error: unknown) {
   const message =
-    error instanceof Error ? error.message : "连接未完成。请重试。";
+    error instanceof Error ? error.message : t("连接未完成。请重试。");
   if (!active) {
     connection.open(message);
     return;
@@ -100,8 +157,8 @@ function connect(
   signal = new AbortController().signal,
   code?: string,
 ) {
-  if (busy) return Promise.reject(new Error("请等待当前操作结束。"));
-  switching?.abort(new Error("已选择另一台电脑。"));
+  if (busy) return Promise.reject(new Error(t("请等待当前操作结束。")));
+  switching?.abort(new Error(t("已选择另一台电脑。")));
   const controller = new AbortController();
   switching = controller;
   const pending = transition
@@ -130,6 +187,7 @@ async function openWorkspace(
   signal: AbortSignal,
   code?: string,
 ) {
+  const started = performance.now();
   signal.throwIfAborted();
   if (active && selected === instance.id) {
     if (
@@ -153,7 +211,7 @@ async function openWorkspace(
   if (!current) {
     current = createWindow("./preload.cjs", undefined, false);
     current.on("closed", () => {
-      switching?.abort(new Error("窗口已关闭。"));
+      switching?.abort(new Error(t("窗口已关闭。")));
       active?.dispose();
       active = undefined;
       current = undefined;
@@ -169,6 +227,11 @@ async function openWorkspace(
     signal,
     () => connection.hide(),
   );
+  diagnostics(hostingDirectory)({
+    event: "startup",
+    stage: "workspace-authorized",
+    elapsedMs: Math.round(performance.now() - started),
+  });
   try {
     const saved = { ...instance, url };
     const nextInstances = instances.some((item) => item.id === instance.id)
@@ -231,7 +294,7 @@ async function local(
   if (!instance) {
     instance = {
       id: crypto.randomUUID(),
-      name: runtime === "native" ? "这台电脑" : "这台电脑 · Docker",
+      name: runtime === "native" ? t("这台电脑") : t("这台电脑 · Docker"),
       mode: "local",
       runtime,
       url: "http://127.0.0.1",
@@ -311,6 +374,7 @@ async function main() {
         ),
       );
     instances = stored.instances;
+    language = "zh-CN";
     selected = stored.selected;
     hostingDirectory = stored.hostingDirectory ?? hostingDirectory;
     containerDirectory = stored.containerDirectory ?? containerDirectory;
@@ -318,9 +382,24 @@ async function main() {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT")
       await dialog.showMessageBox({
         type: "warning",
-        message: "连接配置无法读取。请重新连接。",
+        message: t("连接配置无法读取。请重新连接。"),
       });
   }
+  try {
+    const stored = JSON.parse(
+      await readFile(join(app.getPath("userData"), "language.json"), "utf8"),
+    );
+    language = languagePreference(stored.preference);
+  } catch {
+    await writeConfiguration(join(app.getPath("userData"), "language.json"), {
+      preference: language,
+    }).catch((error) =>
+      console.warn("Could not save application language", error),
+    );
+  }
+  await activateLanguage(
+    resolveLanguage(language, app.getPreferredSystemLanguages()),
+  );
   host = new LocalHost(hostingDirectory, release, runtime, serviceState);
   stack = new LocalStack(containerDirectory, release);
   connection = new ConnectionSetup({
@@ -337,12 +416,6 @@ async function main() {
       current.focus();
     } else connection.open();
   };
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: "打开 Domos", click: restore },
-      { label: "退出并停止托管", click: () => app.quit() },
-    ]),
-  );
   tray.on("click", restore);
   const handle = (
     name: string,
@@ -351,9 +424,11 @@ async function main() {
   ) =>
     ipcMain.handle(name, async (event, input) => {
       const instance = instances.find((item) => item.id === selected);
-      if (name === "desktop:appearance" && workspaceSource(event)) {
-        await run(input);
-        return { ok: true };
+      if (
+        (name === "desktop:appearance" || name === "desktop:language") &&
+        workspaceSource(event)
+      ) {
+        return { ok: true, value: await run(input) };
       }
       if (
         !instance ||
@@ -362,26 +437,56 @@ async function main() {
         event.senderFrame !== active.view.webContents.mainFrame ||
         new URL(event.senderFrame.url).origin !== new URL(instance.url).origin
       )
-        throw new Error("请求来源无效。");
+        throw new Error(t("请求来源无效。"));
       if (
         (name === "desktop:prepare" || name === "desktop:maintain") &&
         instance.mode !== "local"
       )
-        return { ok: false, error: "请先打开本机 Domos，再管理本机托管。" };
+        return { ok: false, error: t("请先打开本机 Domos，再管理本机托管。") };
       if (exclusive && (busy || switching))
-        return { ok: false, error: "请等待当前操作结束。" };
+        return { ok: false, error: t("请等待当前操作结束。") };
       if (exclusive) busy = true;
       try {
         return { ok: true, value: await run(input) };
       } catch (error) {
         return {
           ok: false,
-          error: error instanceof Error ? error.message : "操作未完成。",
+          error: error instanceof Error ? error.message : t("操作未完成。"),
         };
       } finally {
         if (exclusive) busy = false;
       }
     });
+  handle(
+    "desktop:language",
+    async (input) => {
+      if (input !== undefined) {
+        const preference = z
+          .enum(["system", ...languages.map((item) => item.id)])
+          .parse(input);
+        await activateLanguage(
+          resolveLanguage(preference, app.getPreferredSystemLanguages()),
+        );
+        try {
+          await writeConfiguration(
+            join(app.getPath("userData"), "language.json"),
+            { preference },
+          );
+        } catch (error) {
+          await activateLanguage(
+            resolveLanguage(language, app.getPreferredSystemLanguages()),
+          );
+          throw error;
+        }
+        language = preference;
+        updateMenu();
+        for (const contents of webContents.getAllWebContents())
+          contents.send("desktop:language", language);
+      }
+      return { preference: language };
+    },
+    false,
+  );
   handle(
     "desktop:appearance",
     async (input) => {
@@ -413,7 +518,7 @@ async function main() {
     "desktop:file",
     async (input) => {
       const instance = instances.find((item) => item.id === selected);
-      if (!current || !instance) throw new Error("窗口不可用。");
+      if (!current || !instance) throw new Error(t("窗口不可用。"));
       return desktopFile(
         current,
         instance.url,
@@ -426,12 +531,12 @@ async function main() {
   handle("desktop:file-cache", async (input) => {
     const action = z.enum(["usage", "clear"]).parse(input);
     const instance = instances.find((item) => item.id === selected);
-    if (!instance) throw new Error("电脑不可用。");
+    if (!instance) throw new Error(t("电脑不可用。"));
     return desktopFileCache(instance.url, action);
   });
   handle("desktop:prepare", async () => {
     if (!release.workImage)
-      throw new Error("此开发包未包含 Docker 发布清单。请使用正式发布包。");
+      throw new Error(t("此开发包未包含 Docker 发布清单。请使用正式发布包。"));
     return { image: release.workImage, proxyImage: release.proxyImage };
   });
   handle(
@@ -469,7 +574,7 @@ async function main() {
         .nonnegative()
         .max(1_000_000_000)
         .parse(input);
-      if (!selected) throw new Error("工作区不可用。");
+      if (!selected) throw new Error(t("工作区不可用。"));
       unread[selected] = count;
       app.setBadgeCount(
         Object.entries(unread)
@@ -493,13 +598,13 @@ async function main() {
     async (input) => {
       const value = notificationSchema.parse(input);
       const instance = instances.find((item) => item.id === selected);
-      if (!instance) throw new Error("工作区不可用。");
+      if (!instance) throw new Error(t("工作区不可用。"));
       if (current?.isFocused() && current.isVisible() && !current.isMinimized())
         return { shown: false };
       return notify(instance.id, value, () => {
         void (async () => {
           const saved = instances.find((item) => item.id === instance.id);
-          if (!saved) throw new Error("电脑连接已移除。");
+          if (!saved) throw new Error(t("电脑连接已移除。"));
           await connect(saved);
           current?.show();
           current?.focus();
@@ -523,15 +628,15 @@ async function main() {
         .parse(input);
       if (value.action === "add") return connection.open("", false, true);
       if (value.action === "cancel")
-        return switching?.abort(new Error("连接已取消。"));
+        return switching?.abort(new Error(t("连接已取消。")));
       if (value.action === "recover") {
         const current = instances.find((item) => item.id === selected);
         if (
           current?.mode !== "local" ||
           (current.runtime ?? "native") !== "native"
         )
-          throw new Error("当前工作区不使用本机服务。");
-        if (busy || switching) throw new Error("请等待当前操作结束。");
+          throw new Error(t("当前工作区不使用本机服务。"));
+        if (busy || switching) throw new Error(t("请等待当前操作结束。"));
         busy = true;
         try {
           await host.start(() => {}, AbortSignal.timeout(90_000));
@@ -541,19 +646,19 @@ async function main() {
         return;
       }
       const instance = instances.find((item) => item.id === value.id);
-      if (!instance) throw new Error("连接不存在。请刷新后重试。");
+      if (!instance) throw new Error(t("连接不存在。请刷新后重试。"));
       if (value.action === "select") return connect(instance);
-      if (instance.id === selected) throw new Error("请先切换到其他电脑。");
-      if (instance.mode === "local") throw new Error("本机连接需要保留。");
-      if (switching || busy) throw new Error("请等待当前操作结束。");
-      if (!current) throw new Error("窗口不可用。");
+      if (instance.id === selected) throw new Error(t("请先切换到其他电脑。"));
+      if (instance.mode === "local") throw new Error(t("本机连接需要保留。"));
+      if (switching || busy) throw new Error(t("请等待当前操作结束。"));
+      if (!current) throw new Error(t("窗口不可用。"));
       busy = true;
       try {
         const confirmed = await dialog.showMessageBox(current, {
           type: "question",
-          message: `移除“${instance.name}”的连接？`,
-          detail: "这不会删除该电脑上的 Bot、聊天或文件。",
-          buttons: ["取消", "移除连接"],
+          message: t("移除“{0}”的连接？", [instance.name]),
+          detail: t("这不会删除该电脑上的 Bot、聊天或文件。"),
+          buttons: [t("取消"), t("移除连接")],
           defaultId: 0,
           cancelId: 0,
           noLink: true,
@@ -616,6 +721,6 @@ async function main() {
 }
 
 main().catch(() => {
-  dialog.showErrorBox("Domos 启动失败", "请检查安装文件和目录权限。");
+  dialog.showErrorBox(t("Domos 启动失败"), t("请检查安装文件和目录权限。"));
   app.quit();
 });

@@ -123,6 +123,7 @@
 .file-open:focus-visible,
 .inline-notice-content:focus-visible,
 .picker-trigger:focus-visible,
+.disclosure-heading:focus-visible,
 a:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--color-focus);
@@ -332,10 +333,13 @@ button.inline-notice-content:hover {
   min-height: var(--control-small);
   padding-block: var(--space-2);
   border-radius: var(--radius-control);
+  border: 0;
+  background: transparent;
   color: var(--color-muted);
   font-size: var(--text-label);
   line-height: var(--leading-control);
   list-style: none;
+  text-align: start;
   cursor: pointer;
 }
 .disclosure-heading::-webkit-details-marker {
@@ -355,14 +359,41 @@ button.inline-notice-content:hover {
 .disclosure-heading > .control-caret {
   transition: transform var(--motion-feedback);
 }
+.collapsible > .disclosure-heading > .control-caret {
+  transition: transform 220ms ease-out;
+}
 .disclosure[open] > .disclosure-heading {
   margin-bottom: var(--space-2);
 }
 .disclosure[open] > .disclosure-heading > .control-caret {
   transform: rotate(180deg);
 }
+.disclosure[data-open] > .disclosure-heading > .control-caret {
+  transform: rotate(180deg);
+}
+.disclosure-panel {
+  height: var(--collapsible-panel-height);
+  overflow: hidden;
+  opacity: 1;
+  transition:
+    height 220ms ease-out,
+    opacity 220ms ease-out;
+}
+.disclosure-panel[data-starting-style],
+.disclosure-panel[data-ending-style] {
+  height: 0;
+  opacity: 0;
+}
+.disclosure-panel[data-open][data-ending-style] {
+  height: var(--collapsible-panel-height);
+  opacity: 1;
+}
 @media (prefers-reduced-motion: reduce) {
-  .disclosure-heading > .control-caret {
+  .disclosure-panel {
+    transition: none;
+  }
+  .disclosure-heading > .control-caret,
+  .collapsible > .disclosure-heading > .control-caret {
     transition: none;
   }
 }

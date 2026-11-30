@@ -1,10 +1,12 @@
 import { brandCharacter } from "@domos/ui/characters";
 import { Loading } from "@domos/ui/loading";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { Character } from "../character.tsx";
 import { ComputerIllustration } from "./computer-illustration.tsx";
 import "./preparing-computer.css";
 
 export function PreparingComputer() {
+  useLocale();
   return (
     <div aria-hidden="true">
       <ComputerIllustration className="preparing-computer">
@@ -14,7 +16,7 @@ export function PreparingComputer() {
           </div>
         </div>
         <div className="preparing-loading">
-          <Loading label="正在准备电脑" inline />
+          <Loading label={t("正在准备电脑")} inline />
         </div>
       </ComputerIllustration>
     </div>

@@ -10,6 +10,7 @@ import {
   workComputer,
   writeConfiguration,
 } from "@domos/hosting/install";
+import { t } from "@domos/ui/locale";
 import { type UtilityProcess, utilityProcess } from "electron";
 import { z } from "zod";
 import { diagnostics, errorTrace } from "./diagnostics.ts";
@@ -100,6 +101,7 @@ export class LocalHost {
     progress: (value: InstallProgress) => void,
     signal: AbortSignal,
   ) {
+    const started = performance.now();
     await this.pending;
     signal.throwIfAborted();
     const prepared = await prepareLocalInstallation(
@@ -109,7 +111,7 @@ export class LocalHost {
     const config = parseConfig(prepared.config, prepared.configFile);
     this.dataDirectory = config.dataDir;
     if (config.host !== "127.0.0.1")
-      throw new Error("桌面本机后台必须仅监听回环地址。");
+      throw new Error(t("桌面本机后台必须仅监听回环地址。"));
     if (config.staticDir !== this.release.staticDir || !config.workComputer) {
       const { configFile: _configFile, ...value } = config;
       await writeConfiguration(prepared.configFile, {
@@ -119,10 +121,15 @@ export class LocalHost {
       });
     }
     const origin = `http://${config.host}:${config.port}`;
+    this.record({
+      event: "startup",
+      stage: "configuration",
+      elapsedMs: Math.round(performance.now() - started),
+    });
     if (!this.running) {
       await this.stopChildren();
       signal.throwIfAborted();
-      progress({ phase: "starting", message: "正在启动本机后台…" });
+      progress({ phase: "starting", message: t("正在启动本机后台…") });
       const childEnv: NodeJS.ProcessEnv = {
         ...process.env,
         DOMOS_CONFIG: prepared.configFile,
@@ -157,7 +164,12 @@ export class LocalHost {
         });
         child.once("spawn", () => {
           pid = child.pid;
-          this.record({ event: "spawn", entry, pid });
+          this.record({
+            event: "spawn",
+            entry,
+            pid,
+            elapsedMs: Math.round(performance.now() - started),
+          });
         });
         child.on("error", (type, location) =>
           this.record({ event: "fatal", entry, type, location }),
@@ -175,7 +187,7 @@ export class LocalHost {
           if (index >= 0) this.children.splice(index, 1);
           if (this.server === child) this.server = undefined;
           if (this.stoppingChildren || !this.wanted) return;
-          this.operation?.abort(new Error("本机服务进程已退出。"));
+          this.operation?.abort(new Error(t("本机服务进程已退出。")));
           if (this.state === "ready") {
             if (!this.recoveryEnabled) {
               this.publish("stopped");
@@ -203,9 +215,14 @@ export class LocalHost {
       }
     }
     signal.throwIfAborted();
-    progress({ phase: "ready", message: "本机后台已启动。" });
+    progress({ phase: "ready", message: t("本机后台已启动。") });
     this.endpoint = { origin, url: origin };
     this.publish("ready");
+    this.record({
+      event: "startup",
+      stage: "ready",
+      elapsedMs: Math.round(performance.now() - started),
+    });
     return this.endpoint;
   }
 
@@ -250,7 +267,7 @@ export class LocalHost {
   }
   private request(input: Record<string, unknown>) {
     const server = this.server;
-    if (!server) throw new Error("本机后台未启动。");
+    if (!server) throw new Error(t("本机后台未启动。"));
     const id = randomUUID();
     return new Promise<unknown>((resolve, reject) => {
       const cleanup = () => {
@@ -260,7 +277,7 @@ export class LocalHost {
       };
       const failed = () => {
         cleanup();
-        reject(new Error("本机后台请求未完成。"));
+        reject(new Error(t("本机后台请求未完成。")));
       };
       const receive = (message: {
         type?: string;
@@ -286,8 +303,8 @@ export class LocalHost {
 
   stop() {
     this.wanted = false;
-    this.startup?.abort(new Error("本机服务已停止。"));
-    this.operation?.abort(new Error("本机服务已停止。"));
+    this.startup?.abort(new Error(t("本机服务已停止。")));
+    this.operation?.abort(new Error(t("本机服务已停止。")));
     const starting = this.starting;
     const recovery = this.recovery;
     this.pending = this.pending

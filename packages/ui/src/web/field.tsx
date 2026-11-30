@@ -1,5 +1,6 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { Field } from "@base-ui/react/field";
+import { t, useLocale } from "@domos/ui/use-locale";
 import {
   type ComponentProps,
   type ReactNode,
@@ -22,6 +23,7 @@ export function SearchField({
   inputRef?: RefObject<HTMLInputElement | null>;
   variant?: "default" | "quiet";
 }) {
+  useLocale();
   const local = useRef<HTMLInputElement>(null);
   const ref = inputRef ?? local;
   return (
@@ -47,7 +49,7 @@ export function SearchField({
           variant="ghost"
           size="icon-small"
           disabled={props.disabled || props.readOnly}
-          aria-label={`清除${props["aria-label"] ?? "搜索"}`}
+          aria-label={t("清除{0}", [props["aria-label"] ?? t("搜索")])}
           onClick={() => {
             onValueChange("");
             ref.current?.focus();
@@ -98,6 +100,7 @@ export function TextField({
   | "inputMode"
   | "onKeyDown"
 >) {
+  useLocale();
   return (
     <Field.Root className="field" invalid={Boolean(error) || undefined}>
       <Field.Label className={`field-label ${labelClassName}`}>
@@ -137,6 +140,7 @@ export function Checkbox({
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
 }) {
+  useLocale();
   return (
     <Field.Root disabled={disabled}>
       <Field.Label className="checkbox-field">

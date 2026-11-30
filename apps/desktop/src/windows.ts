@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { t } from "@domos/ui/locale";
 import { themes, windowOverlay } from "@domos/ui/tokens";
 import {
   app,
@@ -17,7 +18,7 @@ import {
 
 ipcMain.handle("desktop:window", (event, action: unknown) => {
   if (event.senderFrame !== event.sender.mainFrame)
-    throw new Error("请求来源无效。");
+    throw new Error(t("请求来源无效。"));
   const window =
     BrowserWindow.fromWebContents(event.sender) ??
     BrowserWindow.getAllWindows().find((window) =>
@@ -29,13 +30,13 @@ ipcMain.handle("desktop:window", (event, action: unknown) => {
   const setup =
     event.sender.getURL() === new URL("./setup.html", import.meta.url).href;
   if (!window || (!setup && !workspaceSource(event)))
-    throw new Error("请求来源无效。");
+    throw new Error(t("请求来源无效。"));
   if (action === "minimize") window.minimize();
   else if (action === "maximize") {
     if (window.isMaximized()) window.unmaximize();
     else window.maximize();
   } else if (action === "close") window.close();
-  else if (action !== "state") throw new Error("窗口操作无效。");
+  else if (action !== "state") throw new Error(t("窗口操作无效。"));
   return { maximized: !window.isDestroyed() && window.isMaximized() };
 });
 
@@ -101,7 +102,7 @@ export async function prepareInstance(
         redirect: "error",
       })
       .then(async (response) => {
-        if (!response.ok) throw new Error("目标电脑尚未授权。");
+        if (!response.ok) throw new Error(t("目标电脑尚未授权。"));
         await response.body?.cancel();
         authorized.resolve();
       })
@@ -113,7 +114,7 @@ export async function prepareInstance(
     pairing();
   };
   const cancel = (event: Electron.IpcMainEvent) => {
-    if (check(event)) authorized.reject(new Error("连接已取消。"));
+    if (check(event)) authorized.reject(new Error(t("连接已取消。")));
   };
   const abort = () => authorized.reject(signal.reason);
   ipcMain.on("desktop:connected", ready);
@@ -121,7 +122,7 @@ export async function prepareInstance(
   ipcMain.on("desktop:cancel", cancel);
   signal.addEventListener("abort", abort, { once: true });
   window.on("resize", resize);
-  const closed = () => authorized.reject(new Error("窗口已关闭。"));
+  const closed = () => authorized.reject(new Error(t("窗口已关闭。")));
   window.once("closed", closed);
   const guard = (event: Electron.Event, target: string) => {
     try {

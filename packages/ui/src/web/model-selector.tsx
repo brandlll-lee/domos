@@ -1,5 +1,6 @@
 import { Popover } from "@base-ui/react/popover";
 import { Tabs } from "@base-ui/react/tabs";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { type ReactNode, useRef, useState } from "react";
 import { Button } from "./controls.tsx";
 import { SearchField } from "./field.tsx";
@@ -52,6 +53,7 @@ export function ModelSelector({
   onSelect: (id: string) => void;
   onConfigure?: () => void;
 }) {
+  useLocale();
   const [query, setQuery] = useState("");
   const popup = useRef<HTMLDivElement>(null);
   const selected = providers.find((item) => item.id === provider);
@@ -74,7 +76,7 @@ export function ModelSelector({
             variant="ghost"
             size="small"
             className="model-selector-trigger"
-            aria-label="模型"
+            aria-label={t("模型")}
             role="combobox"
             disabled={disabled}
           />
@@ -108,7 +110,7 @@ export function ModelSelector({
                 : true
             }
           >
-            <Popover.Title className="sr-only">选择模型</Popover.Title>
+            <Popover.Title className="sr-only">{t("选择模型")}</Popover.Title>
             <Tabs.Root
               value={provider}
               orientation="vertical"
@@ -120,7 +122,7 @@ export function ModelSelector({
             >
               <Tabs.List
                 className="model-selector-rail"
-                aria-label="模型提供方"
+                aria-label={t("模型提供方")}
               >
                 {providers.map((item) => (
                   <Tabs.Tab
@@ -128,7 +130,7 @@ export function ModelSelector({
                     value={item.id}
                     className="model-selector-provider"
                     aria-label={item.name}
-                    title={`${item.name} · ${item.configured ? "已连接" : "未连接"}`}
+                    title={`${item.name} · ${item.configured ? t("已连接") : t("未连接")}`}
                     data-connected={item.configured || undefined}
                     disabled={busy}
                   >
@@ -140,8 +142,8 @@ export function ModelSelector({
                     variant="ghost"
                     size="icon-small"
                     className="model-selector-config"
-                    aria-label="连接与账号设置"
-                    title="连接与账号设置"
+                    aria-label={t("连接与账号设置")}
+                    title={t("连接与账号设置")}
                     disabled={busy || disabled}
                     onClick={onConfigure}
                   >
@@ -157,7 +159,7 @@ export function ModelSelector({
                     <div>
                       <strong>{selected?.name}</strong>{" "}
                       <span className="harness-version">
-                        {version ? `v${version}` : "版本未提供"}
+                        {version ? `v${version}` : t("版本未提供")}
                       </span>
                     </div>
                     {status && <span title={status}>{status}</span>}
@@ -168,9 +170,11 @@ export function ModelSelector({
                     {notice}
                     <div className="model-selector-search">
                       <SearchField
-                        aria-label="搜索模型…"
+                        aria-label={t("搜索模型…")}
                         placeholder={
-                          selected?.name ? `搜索 ${selected.name}` : "搜索模型"
+                          selected?.name
+                            ? t("搜索 {0}", [selected.name])
+                            : t("搜索模型")
                         }
                         value={query}
                         onValueChange={setQuery}
@@ -186,7 +190,7 @@ export function ModelSelector({
                         }}
                       />
                       <Popover.Close
-                        aria-label="关闭模型选择"
+                        aria-label={t("关闭模型选择")}
                         render={<Button variant="ghost" size="icon-small" />}
                       >
                         <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -198,7 +202,7 @@ export function ModelSelector({
                       <div
                         className="model-selector-options"
                         role="listbox"
-                        aria-label="可用模型"
+                        aria-label={t("可用模型")}
                         onKeyDown={(event) => {
                           if (
                             !["ArrowDown", "ArrowUp", "Home", "End"].includes(
@@ -232,7 +236,7 @@ export function ModelSelector({
                         }}
                       >
                         {loading ? (
-                          <Loading label="正在读取模型" />
+                          <Loading label={t("正在读取模型")} />
                         ) : (
                           matches.map((item, index) => (
                             <div key={item.id}>
@@ -267,13 +271,17 @@ export function ModelSelector({
                         )}
                         {!loading && !matches.length && (
                           <p>
-                            {models.length ? "没有找到模型" : "暂无可用模型"}
+                            {models.length
+                              ? t("没有找到模型")
+                              : t("暂无可用模型")}
                           </p>
                         )}
                       </div>
                     </ScrollArea>
                     {busy && !loading && (
-                      <p className="model-selector-note">工作结束后可切换</p>
+                      <p className="model-selector-note">
+                        {t("工作结束后可切换")}
+                      </p>
                     )}
                     {effort}
                   </>

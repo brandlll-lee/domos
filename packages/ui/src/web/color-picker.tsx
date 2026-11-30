@@ -1,6 +1,7 @@
 import { characterColors } from "@domos/ui/characters";
 import { Button } from "@domos/ui/controls";
 import { Popover } from "@domos/ui/popover";
+import { t, useLocale } from "@domos/ui/use-locale";
 import {
   type CSSProperties,
   type PointerEvent,
@@ -12,6 +13,7 @@ import { type Hsv, hexOf, hsvHex, hsvOf, rgbOf } from "../color.ts";
 import "./color-picker.css";
 
 function CloseMark() {
+  useLocale();
   return (
     <svg
       viewBox="0 0 24 24"
@@ -36,6 +38,7 @@ function Swatch({
   onClick: () => void;
   label: string;
 }) {
+  useLocale();
   return (
     <button
       type="button"
@@ -61,8 +64,9 @@ function CustomColors({
   onPick: (color: string) => void;
   onAdd: (index: number) => void;
 }) {
+  useLocale();
   return (
-    <fieldset className="color-swatches" aria-label="自定义颜色">
+    <fieldset className="color-swatches" aria-label={t("自定义颜色")}>
       {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map(
         (slot) => {
           const index = Number(slot) - 1;
@@ -73,8 +77,8 @@ function CustomColors({
               selected={colors[index] === selected}
               label={
                 colors[index]
-                  ? `自定义色 ${colors[index]}`
-                  : `保存当前颜色到位置 ${index + 1}`
+                  ? t("自定义色 {0}", [colors[index]])
+                  : t("保存当前颜色到位置 {0}", [index + 1])
               }
               onClick={() =>
                 colors[index] ? onPick(colors[index]) : onAdd(index)
@@ -100,6 +104,7 @@ function ColorEditor({
   onPreview: (value: string) => void;
   onChange: (value: string) => void;
 }) {
+  useLocale();
   const [hsv, setHsv] = useState(() => hsvOf(value));
   const [text, setText] = useState(value.slice(1).toUpperCase());
   const [channels, setChannels] = useState(() => rgbOf(value).map(String));
@@ -172,13 +177,13 @@ function ColorEditor({
   return (
     <>
       <header className="color-card-heading">
-        <h3>自定义颜色</h3>
+        <h3>{t("自定义颜色")}</h3>
         <Popover.Close
           render={
             <Button
               variant="ghost"
               size="icon-small"
-              aria-label="关闭自定义颜色"
+              aria-label={t("关闭自定义颜色")}
             />
           }
         >
@@ -196,11 +201,14 @@ function ColorEditor({
           className="color-plane"
           role="slider"
           tabIndex={0}
-          aria-label="饱和度与亮度"
+          aria-label={t("饱和度与亮度")}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(hsv.s * 100)}
-          aria-valuetext={`饱和度 ${Math.round(hsv.s * 100)}%，亮度 ${Math.round(hsv.v * 100)}%`}
+          aria-valuetext={t("饱和度 {0}%，亮度 {1}%", [
+            Math.round(hsv.s * 100),
+            Math.round(hsv.v * 100),
+          ])}
           style={
             { "--hue-color": hsvHex({ h: hsv.h, s: 1, v: 1 }) } as CSSProperties
           }
@@ -293,7 +301,7 @@ function ColorEditor({
         className="color-hue"
         role="slider"
         tabIndex={0}
-        aria-label="色相"
+        aria-label={t("色相")}
         aria-valuemin={0}
         aria-valuemax={360}
         aria-valuenow={Math.round(hsv.h)}
@@ -376,6 +384,7 @@ export function ColorPicker({
   onPreview: (color: string) => void;
   onChange: (color: string) => void;
 }) {
+  useLocale();
   const add = (color: string, index: number) => {
     const next = [...colors];
     next[index] = color;
@@ -387,7 +396,7 @@ export function ColorPicker({
         render={<button type="button" className="profile-color-trigger" />}
       >
         <span className="profile-color-chip" style={{ background: value }} />
-        <span>主题色</span>
+        <span>{t("主题色")}</span>
         <span className="profile-color-value">{value.toUpperCase()}</span>
         <span aria-hidden="true">⌄</span>
       </Popover.Trigger>
@@ -402,17 +411,17 @@ export function ColorPicker({
         >
           <Popover.Popup
             className="color-card color-palette"
-            aria-label="主题色"
+            aria-label={t("主题色")}
             initialFocus={false}
           >
             <header className="color-card-heading">
-              <h3>主题色</h3>
+              <h3>{t("主题色")}</h3>
               <Popover.Close
                 render={
                   <Button
                     variant="ghost"
                     size="icon-small"
-                    aria-label="关闭主题色"
+                    aria-label={t("关闭主题色")}
                   />
                 }
               >
@@ -421,14 +430,14 @@ export function ColorPicker({
             </header>
             <fieldset
               className="color-swatches color-preset-grid"
-              aria-label="预设颜色"
+              aria-label={t("预设颜色")}
             >
               {characterColors.map(({ color, name }) => (
                 <Swatch
                   key={color}
                   color={color}
                   selected={value === color}
-                  label={`颜色：${name}`}
+                  label={t("颜色：{0}", [name])}
                   onClick={() => {
                     onPreview(color);
                     onChange(color);
@@ -437,14 +446,14 @@ export function ColorPicker({
               ))}
             </fieldset>
             <div className="color-custom-heading">
-              <h4>自定义颜色</h4>
+              <h4>{t("自定义颜色")}</h4>
               <Popover.Root>
                 <Popover.Trigger
                   render={
                     <Button
                       variant="ghost"
                       size="icon-small"
-                      aria-label="编辑自定义颜色"
+                      aria-label={t("编辑自定义颜色")}
                     />
                   }
                 >
@@ -470,7 +479,7 @@ export function ColorPicker({
                   >
                     <Popover.Popup
                       className="color-card color-editor"
-                      aria-label="自定义颜色"
+                      aria-label={t("自定义颜色")}
                       initialFocus={(type) =>
                         type === "keyboard"
                           ? document.querySelector<HTMLElement>(

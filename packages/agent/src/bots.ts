@@ -146,7 +146,8 @@ export class Bots {
   }
   async migrateCharacters(context: Context, onlyBotId?: number) {
     if (!this.files) return;
-    for (const bot of await this.list(context)) {
+    for (const bot of (await this.harness.snapshot(BotDirectory, context))
+      ?.items ?? []) {
       if (
         (onlyBotId !== undefined && bot.id !== onlyBotId) ||
         !bot.avatarMedia ||

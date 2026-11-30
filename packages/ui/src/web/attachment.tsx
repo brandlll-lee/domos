@@ -1,3 +1,4 @@
+import { t, useLocale } from "@domos/ui/use-locale";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "./controls.tsx";
 
@@ -18,6 +19,7 @@ export function AudioAttachment({
   waveform?: number[];
   action?: ReactNode;
 }) {
+  useLocale();
   const id = useId();
   const player = useRef<HTMLAudioElement>(null);
   const [started, setStarted] = useState(false);
@@ -57,7 +59,7 @@ export function AudioAttachment({
   return (
     <fieldset
       className="media-attachment media-attachment-audio"
-      aria-label={`音频 ${name}`}
+      aria-label={t("音频 {0}", [name])}
     >
       {/* biome-ignore lint/a11y/useMediaCaption: Uploaded audio does not include a subtitle track. */}
       <audio
@@ -81,7 +83,7 @@ export function AudioAttachment({
         size="icon"
         className="audio-play"
         type="button"
-        aria-label={`${playing ? "暂停" : "播放"} ${name}`}
+        aria-label={`${playing ? t("暂停") : t("播放")} ${name}`}
         onClick={() => void toggle()}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -133,7 +135,7 @@ export function AudioAttachment({
           step="any"
           value={position}
           disabled={!started || !length}
-          aria-label={`播放进度 ${name}`}
+          aria-label={t("播放进度 {0}", [name])}
           aria-valuetext={`${mediaTime(position)} / ${mediaTime(length)}`}
           onChange={(event) => {
             const value = Number(event.target.value);
@@ -144,14 +146,14 @@ export function AudioAttachment({
       </div>
       <span
         className="media-attachment-duration"
-        title={length ? `总时长 ${mediaTime(length)}` : undefined}
+        title={length ? t("总时长 {0}", [mediaTime(length)]) : undefined}
       >
         {mediaTime(position)}
       </span>
       {action}
       {error && (
         <p role="alert" className="audio-error">
-          音频无法播放。请重试、另存为或使用系统打开。
+          {t("音频无法播放。请重试、另存为或使用系统打开。")}
         </p>
       )}
     </fieldset>
@@ -171,6 +173,7 @@ export function VideoAttachment({
   onOpen: () => void;
   action: ReactNode;
 }) {
+  useLocale();
   const time =
     duration !== undefined && Number.isFinite(duration)
       ? mediaTime(duration)
@@ -181,9 +184,9 @@ export function VideoAttachment({
         type="button"
         className="media-attachment-preview"
         onClick={onOpen}
-        aria-label={`预览 ${name}`}
+        aria-label={t("预览 {0}", [name])}
       >
-        {thumbnail && <img src={thumbnail} alt={`${name} 视频封面`} />}
+        {thumbnail && <img src={thumbnail} alt={t("{0} 视频封面", [name])} />}
         <span className="media-attachment-play" aria-hidden="true">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="m9 5 11 7-11 7Z" fill="currentColor" />
@@ -224,6 +227,7 @@ export function FileAttachment({
   thumbnail?: string;
   details?: string;
 }) {
+  useLocale();
   const [failed, setFailed] = useState(false);
   if (preview && !failed)
     return (
@@ -253,9 +257,9 @@ export function FileAttachment({
           type="button"
           className="file-card-thumbnail"
           onClick={onOpen}
-          aria-label={`查看 ${name} 的预览`}
+          aria-label={t("查看 {0} 的预览", [name])}
         >
-          <img src={thumbnail} alt="文件首页预览" />
+          <img src={thumbnail} alt={t("文件首页预览")} />
         </button>
       )}
       <div className="file-attachment">
@@ -273,7 +277,7 @@ export function FileAttachment({
           className="file-caption"
           type={onOpen ? "button" : undefined}
           onClick={onOpen}
-          aria-label={onOpen ? `预览 ${name}` : undefined}
+          aria-label={onOpen ? t("预览 {0}", [name]) : undefined}
         >
           <strong title={name}>{name}</strong>
           <span>

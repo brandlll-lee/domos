@@ -1,7 +1,12 @@
 import { stat } from "node:fs/promises";
 import { backup, DatabaseSync } from "node:sqlite";
 import type { Context } from "@earendil-works/chord/context";
-import type { Cursor, Storage, StorageWrite } from "@earendil-works/pi-durable";
+import type {
+  Cursor,
+  DocumentId,
+  Storage,
+  StorageWrite,
+} from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { EngineDoc, engineCheckpointInterval } from "../harness/state.ts";
 
@@ -9,6 +14,11 @@ export async function checkpointEngineState(
   storage: Storage,
   context: Context,
 ) {
+  const marker = {
+    kind: "domos.engine-checkpoint",
+    scope: { kind: "session" as const },
+  };
+  if (await storage.findDocument(marker, "current", context)) return;
   let cursor: Cursor | undefined;
   do {
     const page = await storage.scanConversations({}, 64, cursor, context);
@@ -34,6 +44,16 @@ export async function checkpointEngineState(
     if (writes.length) await storage.commit(writes, context);
     cursor = page.next;
   } while (cursor);
+  await storage.commit(
+    [
+      {
+        type: "document.create",
+        record: { ...marker, id: await storage.mintId<DocumentId>() },
+        content: { kind: "base", version: 1, value: { complete: true } },
+      },
+    ],
+    context,
+  );
 }
 
 export async function openStorage(path: string) {

@@ -77,6 +77,68 @@ test("link cards retain their authored content and position during active work",
   );
 });
 
+test("Agent mode streams active text while IM waits for confirmed messages", () => {
+  const partial = message(
+    "assistant",
+    "turn",
+    [
+      { type: "text", text: "Checking the" },
+      { type: "thinking", thinking: "Private reasoning" },
+    ],
+    { pending: true, id: "partial" },
+  );
+  const state = view([partial], {
+    busy: true,
+    activeTurnId: "turn",
+    runs: [
+      {
+        turnId: "turn",
+        provider: "pi",
+        model: "test",
+        startedAt: 1,
+        status: "running",
+      },
+    ],
+  });
+  expect(chatTranscript(state)).toEqual([]);
+  expect(chatTranscript(state, { streaming: true })).toMatchObject([
+    {
+      id: "partial",
+      message: {
+        pending: true,
+        content: [{ type: "text", text: "Checking the" }],
+      },
+    },
+  ]);
+  expect(
+    chatTranscript(
+      { ...state, messages: [], draft: partial },
+      { streaming: true },
+    ),
+  ).toHaveLength(1);
+  expect(
+    chatTranscript({ ...state, draft: partial }, { streaming: true }),
+  ).toHaveLength(1);
+  expect(
+    chatTranscript(
+      { ...state, activeTurnId: null, busy: false, runs: [] },
+      { streaming: true },
+    ),
+  ).toEqual([]);
+  expect(
+    chatTranscript(
+      { ...state, messages: [{ ...partial, hidden: true }] },
+      { streaming: true },
+    ),
+  ).toEqual([]);
+  expect(
+    chatTranscript(
+      { ...state, messages: [{ ...partial, parentId: "child" }] },
+      { streaming: true },
+    ),
+  ).toEqual([]);
+});
+
 test("complete replies arrive during work while partial text and tools stay private", () => {
   const messages = [
     message("user", "turn", [{ type: "text", text: "Prepare a report" }]),

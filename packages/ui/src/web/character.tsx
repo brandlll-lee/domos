@@ -300,6 +300,14 @@ export function Character({
         ))}
       </defs>
       <g
+        visibility={visibleMedia || builtInReady ? "hidden" : undefined}
+        className="character-placeholder"
+      >
+        <circle cx="50" cy="50" r="30" fill={color} opacity="0.2" />
+        <circle cx="41" cy="47" r="3" fill={color} />
+        <circle cx="59" cy="47" r="3" fill={color} />
+      </g>
+      <g
         className="character-work-arrival"
         visibility={visibleMedia || builtInReady ? undefined : "hidden"}
       >

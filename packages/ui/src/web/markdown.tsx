@@ -1,8 +1,10 @@
 import type { Paragraph, Root, RootContent } from "mdast";
 import { gfmAutolinkLiteralFromMarkdown } from "mdast-util-gfm-autolink-literal";
-import { type ComponentProps, memo, type ReactNode } from "react";
+import { type ComponentProps, Fragment, memo, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
 import { markdownPlugins } from "../markdown-plugins.ts";
+import { markdownBlocks } from "./markdown-blocks.ts";
+import { useStreamText } from "./stream-text.ts";
 
 const autolinks = gfmAutolinkLiteralFromMarkdown();
 function MessageLink({ href, title, children }: ComponentProps<"a">) {
@@ -85,12 +87,15 @@ export const MessageText = memo(function MessageText({
   });
 });
 
-export const MessageMarkdown = memo(function MessageMarkdown({
+type MarkdownReference = { id: string; label: string; content: ReactNode };
+const emptyReferences: MarkdownReference[] = [];
+
+const MarkdownBlock = memo(function MarkdownBlock({
   children,
-  references = [],
+  references,
 }: {
   children: string;
-  references?: { id: string; label: string; content: ReactNode }[];
+  references: MarkdownReference[];
 }) {
   const referenceLinks = new Map(
     references.map((item) => [`#bot/${item.id}`, item.content]),
@@ -150,20 +155,45 @@ export const MessageMarkdown = memo(function MessageMarkdown({
     walk(tree);
   };
   return (
-    <div className="markdown">
-      <Markdown
-        remarkPlugins={
-          references.length ? [...markdownPlugins, mentions] : markdownPlugins
-        }
-        skipHtml
-        components={{
-          ...components,
-          a: (props) =>
-            referenceLinks.get(props.href ?? "") ?? <MessageLink {...props} />,
-        }}
-      >
-        {children}
-      </Markdown>
+    <Markdown
+      remarkPlugins={
+        references.length ? [...markdownPlugins, mentions] : markdownPlugins
+      }
+      skipHtml
+      components={{
+        ...components,
+        a: (props) =>
+          referenceLinks.get(props.href ?? "") ?? <MessageLink {...props} />,
+      }}
+    >
+      {children}
+    </Markdown>
+  );
+});
+
+export const MessageMarkdown = memo(function MessageMarkdown({
+  children,
+  references = emptyReferences,
+  streaming = false,
+}: {
+  children: string;
+  references?: MarkdownReference[];
+  streaming?: boolean;
+}) {
+  const shown = useStreamText(children, streaming);
+  let offset = 0;
+  return (
+    <div className="markdown" data-streaming={streaming || undefined}>
+      {markdownBlocks(shown).map((text) => {
+        const start = offset;
+        offset += text.length;
+        return (
+          <Fragment key={start}>
+            {start > 0 && "\n"}
+            <MarkdownBlock references={references}>{text}</MarkdownBlock>
+          </Fragment>
+        );
+      })}
     </div>
   );
 });

@@ -21,9 +21,27 @@ export type TranscriptItem =
       author?: ChatMessage["author"];
     };
 
-export function chatTranscript(view: ChatView): TranscriptItem[] {
+export function chatTranscript(
+  view: ChatView,
+  { streaming = false }: { streaming?: boolean } = {},
+): TranscriptItem[] {
   let receivedAt = Number.NEGATIVE_INFINITY;
-  const messages = view.messages
+  const active = new Set([
+    ...(view.activeTurnId ? [view.activeTurnId] : []),
+    ...(view.runs ?? []).flatMap((run) =>
+      run.status === "running" || run.status === "stopping"
+        ? [run.turnId, ...(run.inputTurns ?? [])]
+        : [],
+    ),
+  ]);
+  const messages = [
+    ...view.messages,
+    ...(streaming &&
+    view.draft &&
+    !view.messages.some((message) => message.id === view.draft?.id)
+      ? [{ ...view.draft, pending: true }]
+      : []),
+  ]
     .map((message) => {
       // Untimed records stay with the preceding timed record.
       receivedAt = message.receivedAt ?? message.timestamp ?? receivedAt;
@@ -133,7 +151,10 @@ export function chatTranscript(view: ChatView): TranscriptItem[] {
       message.takeover ||
       message.approval ||
       message.link ||
-      (!message.pending && !message.stopped && message.stopReason !== "error")
+      ((!message.pending ||
+        (streaming && active.has(message.turnId ?? message.id))) &&
+        !message.stopped &&
+        message.stopReason !== "error")
     ) {
       const content = message.content.filter(
         (part) =>

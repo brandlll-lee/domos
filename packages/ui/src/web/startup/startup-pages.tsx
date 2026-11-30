@@ -4,6 +4,7 @@ import { TextField } from "@domos/ui/field";
 import { InlineNotice } from "@domos/ui/message";
 import { ChoicePicker } from "@domos/ui/picker";
 import { DesktopTitlebar } from "@domos/ui/titlebar";
+import { t, useLocale } from "@domos/ui/use-locale";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -62,29 +63,41 @@ export type StartupProps = {
   footer?: ReactNode;
 };
 
-const headings: Record<StartupPage, [string, string]> = {
-  welcome: [
-    "认识你的 AI 伙伴",
-    "有记忆，也有自己的工作空间。陪你聊天，帮你把事情做完。",
-  ],
-  preparing: ["正在准备这台电脑", "为你的伙伴准备一个可以安心工作的地方。"],
-  failure: ["电脑还没有准备好", "检查下方原因，然后继续。你的选择会保留。"],
-  access: [
-    "让伙伴在这台电脑工作",
-    "Bot、记忆和文件都属于这台电脑。你决定它可以做什么。",
-  ],
-  ai: ["接入你使用的 AI", "使用这台电脑上的原生 AI 服务。稍后也可以更换。"],
-  connection: ["连接 AI 服务", "在原生服务中完成登录，再回来继续。"],
-  model: [
-    "选择第一个模型",
-    "模型用于你的第一位伙伴。以后可以在伙伴设置中修改。",
-  ],
-  remote: ["连接另一台 Domos 电脑", "访问那台电脑上的伙伴、记忆和文件。"],
-  pair: ["确认要连接的电脑", "核对电脑名称和配对码，再允许这次连接。"],
-  ready: ["你的伙伴准备好了", "从一段对话开始，一起完成第一件事。"],
-};
-
 export function StartupPages(input: StartupProps) {
+  useLocale();
+  const headings: Record<StartupPage, [string, string]> = {
+    welcome: [
+      t("认识你的 AI 伙伴"),
+      t("有记忆，也有自己的工作空间。陪你聊天，帮你把事情做完。"),
+    ],
+    preparing: [
+      t("正在准备这台电脑"),
+      t("为你的伙伴准备一个可以安心工作的地方。"),
+    ],
+    failure: [
+      t("电脑还没有准备好"),
+      t("检查下方原因，然后继续。你的选择会保留。"),
+    ],
+    access: [
+      t("让伙伴在这台电脑工作"),
+      t("Bot、记忆和文件都属于这台电脑。你决定它可以做什么。"),
+    ],
+    ai: [
+      t("接入你使用的 AI"),
+      t("使用这台电脑上的原生 AI 服务。稍后也可以更换。"),
+    ],
+    connection: [t("连接 AI 服务"), t("在原生服务中完成登录，再回来继续。")],
+    model: [
+      t("选择第一个模型"),
+      t("模型用于你的第一位伙伴。以后可以在伙伴设置中修改。"),
+    ],
+    remote: [
+      t("连接另一台 Domos 电脑"),
+      t("访问那台电脑上的伙伴、记忆和文件。"),
+    ],
+    pair: [t("确认要连接的电脑"), t("核对电脑名称和配对码，再允许这次连接。")],
+    ready: [t("你的伙伴准备好了"), t("从一段对话开始，一起完成第一件事。")],
+  };
   const props = {
     computer: "",
     bot: "Domos",
@@ -92,7 +105,7 @@ export function StartupPages(input: StartupProps) {
     error: "",
     busy: false,
     providers: [],
-    provider: { id: "", name: "待设置", status: "" },
+    provider: { id: "", name: t("待设置"), status: "" },
     models: [],
     model: "",
     address: "",
@@ -119,7 +132,7 @@ export function StartupPages(input: StartupProps) {
   return (
     <div className="startup-pages" data-page={page}>
       <DesktopTitlebar />
-      <nav className="startup-navigation" aria-label="入门导航">
+      <nav className="startup-navigation" aria-label={t("入门导航")}>
         {!welcome && page !== "preparing" && page !== "ready" && (
           <Button
             variant="ghost"
@@ -128,10 +141,15 @@ export function StartupPages(input: StartupProps) {
             disabled={busy}
           >
             <ArrowLeftIcon />
-            返回
+            {t("返回")}
           </Button>
         )}
-        {step && <span className="startup-step">设置伙伴 · {step} / 3</span>}
+        {step && (
+          <span className="startup-step">
+            {t("设置伙伴 · ")}
+            {step} / 3
+          </span>
+        )}
       </nav>
       <main className="startup-main">
         {page === "ai" && <HarnessConstellation />}
@@ -182,9 +200,9 @@ export function StartupPages(input: StartupProps) {
           <div className="startup-body">
             {page === "welcome" && (
               <div className="startup-actions">
-                <Button onClick={action("start")}>在这台电脑开始</Button>
+                <Button onClick={action("start")}>{t("在这台电脑开始")}</Button>
                 <Button variant="ghost" onClick={action("remote")}>
-                  连接另一台电脑
+                  {t("连接另一台电脑")}
                 </Button>
               </div>
             )}
@@ -201,7 +219,7 @@ export function StartupPages(input: StartupProps) {
                   </InlineNotice>
                 </div>
                 <div className="startup-actions">
-                  <Button onClick={action("retry")}>重试</Button>
+                  <Button onClick={action("retry")}>{t("重试")}</Button>
                 </div>
               </>
             )}
@@ -209,28 +227,28 @@ export function StartupPages(input: StartupProps) {
               <>
                 <dl className="startup-facts">
                   <div>
-                    <dt>工作电脑</dt>
+                    <dt>{t("工作电脑")}</dt>
                     <dd>{props.computer}</dd>
                   </div>
                   <div>
-                    <dt>工作空间</dt>
-                    <dd>每位伙伴有独立的个人目录</dd>
+                    <dt>{t("工作空间")}</dt>
+                    <dd>{t("每位伙伴有独立的个人目录")}</dd>
                   </div>
                   <div>
-                    <dt>工具权限</dt>
-                    <dd>需要操作电脑时，按你的授权执行</dd>
+                    <dt>{t("工具权限")}</dt>
+                    <dd>{t("需要操作电脑时，按你的授权执行")}</dd>
                   </div>
                 </dl>
                 <div className="startup-actions">
                   <Button onClick={action("allow")} pending={busy}>
-                    授权并继续
+                    {t("授权并继续")}
                   </Button>
                   <Button
                     variant="ghost"
                     onClick={action("defer")}
                     disabled={busy}
                   >
-                    稍后设置
+                    {t("稍后设置")}
                   </Button>
                 </div>
               </>
@@ -255,7 +273,7 @@ export function StartupPages(input: StartupProps) {
                   ))}
                 </div>
                 <Button variant="ghost" onClick={action("defer")}>
-                  稍后设置 AI
+                  {t("稍后设置 AI")}
                 </Button>
               </>
             )}
@@ -269,14 +287,14 @@ export function StartupPages(input: StartupProps) {
                 {props.connectionActions ?? (
                   <div className="startup-actions">
                     <Button onClick={action("connect")} pending={busy}>
-                      打开登录
+                      {t("打开登录")}
                     </Button>
                     <Button
                       variant="secondary"
                       onClick={action("check")}
                       disabled={busy}
                     >
-                      我已登录，重新检查
+                      {t("我已登录，重新检查")}
                     </Button>
                   </div>
                 )}
@@ -287,12 +305,12 @@ export function StartupPages(input: StartupProps) {
                 <div className="startup-service">
                   <EngineMark provider={props.provider.id} />
                   <strong>{props.provider.name}</strong>
-                  <span>已连接</span>
+                  <span>{t("已连接")}</span>
                 </div>
                 <div className="startup-model">
-                  <span>使用模型</span>
+                  <span>{t("使用模型")}</span>
                   <ChoicePicker
-                    label="使用模型"
+                    label={t("使用模型")}
                     items={props.models}
                     value={props.model}
                     onValueChange={(value) => props.onModel?.(value)}
@@ -309,7 +327,7 @@ export function StartupPages(input: StartupProps) {
                         !props.models.some((model) => model.value === ""))
                     }
                   >
-                    保存并继续
+                    {t("保存并继续")}
                   </Button>
                 </div>
               </>
@@ -322,18 +340,18 @@ export function StartupPages(input: StartupProps) {
                 }}
               >
                 <TextField
-                  label="电脑地址"
+                  label={t("电脑地址")}
                   value={props.address}
                   onValueChange={(value) => props.onAddress?.(value)}
                   placeholder="https://domos.example.com"
-                  description="填写那台电脑提供的完整访问地址。"
+                  description={t("填写那台电脑提供的完整访问地址。")}
                   error={props.error}
                   autoComplete="url"
                   disabled={busy}
                 />
                 <div className="startup-actions">
                   <Button type="submit" pending={busy}>
-                    连接电脑
+                    {t("连接电脑")}
                   </Button>
                 </div>
               </form>
@@ -342,19 +360,19 @@ export function StartupPages(input: StartupProps) {
               <>
                 <dl className="startup-facts">
                   <div>
-                    <dt>电脑名称</dt>
+                    <dt>{t("电脑名称")}</dt>
                     <dd>{props.computer}</dd>
                   </div>
                   <div>
-                    <dt>访问地址</dt>
+                    <dt>{t("访问地址")}</dt>
                     <dd>{props.address}</dd>
                   </div>
                   <div>
-                    <dt>配对码</dt>
+                    <dt>{t("配对码")}</dt>
                     <dd className="startup-code">
                       {props.onPairingCode ? (
                         <TextField
-                          label="配对码"
+                          label={t("配对码")}
                           value={props.pairingCode}
                           onValueChange={props.onPairingCode}
                           autoComplete="off"
@@ -369,7 +387,7 @@ export function StartupPages(input: StartupProps) {
                 </dl>
                 <div className="startup-actions">
                   <Button onClick={action("pair")} pending={busy}>
-                    确认配对
+                    {t("确认配对")}
                   </Button>
                 </div>
               </>
@@ -378,27 +396,27 @@ export function StartupPages(input: StartupProps) {
               <>
                 <dl className="startup-facts">
                   <div>
-                    <dt>伙伴</dt>
+                    <dt>{t("伙伴")}</dt>
                     <dd>{props.bot}</dd>
                   </div>
                   <div>
-                    <dt>工作电脑</dt>
+                    <dt>{t("工作电脑")}</dt>
                     <dd>{props.computer}</dd>
                   </div>
                   <div>
-                    <dt>AI 服务</dt>
+                    <dt>{t("AI 服务")}</dt>
                     <dd>{props.provider.name}</dd>
                   </div>
                   <div>
-                    <dt>模型</dt>
+                    <dt>{t("模型")}</dt>
                     <dd>
                       {props.models.find((model) => model.value === props.model)
-                        ?.label ?? "待设置"}
+                        ?.label ?? t("待设置")}
                     </dd>
                   </div>
                 </dl>
                 <div className="startup-actions">
-                  <Button onClick={action("enter")}>开始聊天</Button>
+                  <Button onClick={action("enter")}>{t("开始聊天")}</Button>
                 </div>
               </>
             )}

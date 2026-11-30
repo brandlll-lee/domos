@@ -9,7 +9,7 @@ import {
   type Registry,
 } from "@earendil-works/pi-durable";
 import { createNodePhotonImages } from "@earendil-works/pi-durable/images/node";
-import { Bots, identity } from "./bots.ts";
+import { BotDirectory, Bots, identity } from "./bots.ts";
 import { Collaboration, collaborationExtension } from "./collaboration.ts";
 import type { Computers } from "./computer/catalog.ts";
 import { ComputerRuntime } from "./computer/runtime.ts";
@@ -193,7 +193,8 @@ export async function openAgent(
       collaboration = new Collaboration(harness, engines, files);
       engines.collaboration = collaboration;
     }
-    for (const bot of await bots.list(context)) {
+    for (const bot of (await harness.snapshot(BotDirectory, context))?.items ??
+      []) {
       await migrateRuntime(harness, bot.id, context);
       await computerRuntime?.prepare(bot.id, context, false);
     }

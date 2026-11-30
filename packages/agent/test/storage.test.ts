@@ -184,4 +184,7 @@ test("checkpoints retained engine state before the workspace opens", async () =>
     ...before,
     deltasSinceBase: 0,
   });
+  const scan = vi.spyOn(storage, "scanConversations");
+  await checkpointEngineState(storage, context);
+  expect(scan).not.toHaveBeenCalled();
 });

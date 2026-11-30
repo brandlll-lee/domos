@@ -1,3 +1,4 @@
+import { t, useLocale } from "@domos/ui/use-locale";
 import { type ComponentProps, type ReactNode, type Ref, useId } from "react";
 import { Button } from "./controls.tsx";
 
@@ -6,7 +7,7 @@ export function PanelHeader({
   onBack,
   onClose,
   actions,
-  backLabel = "返回",
+  backLabel = t("返回"),
   backRef,
 }: {
   title: string;
@@ -16,6 +17,7 @@ export function PanelHeader({
   backLabel?: string;
   backRef?: Ref<HTMLButtonElement>;
 }) {
+  useLocale();
   return (
     <header
       className="panel-header"
@@ -52,7 +54,7 @@ export function PanelHeader({
         <Button
           variant="ghost"
           size="icon-small"
-          aria-label="关闭"
+          aria-label={t("关闭")}
           onClick={onClose}
         >
           <svg
@@ -71,6 +73,7 @@ export function PanelHeader({
 }
 
 export function PanelCard({ className = "", ...props }: ComponentProps<"div">) {
+  useLocale();
   return <div className={`panel-card ${className}`} {...props} />;
 }
 
@@ -81,6 +84,7 @@ export function PanelGroup({
   title: string;
   children: ReactNode;
 }) {
+  useLocale();
   return (
     <section className="panel-group" aria-label={title}>
       <h3 className="panel-group-title">{title}</h3>
@@ -109,6 +113,7 @@ export function PanelRow({
   variant?: "setting" | "navigation";
   onClick: () => void;
 } & Omit<ComponentProps<"button">, "title" | "value" | "onClick">) {
+  useLocale();
   return (
     <button
       id={id}
@@ -174,6 +179,7 @@ export function ExpandableCard({
   ComponentProps<"button">,
   "title" | "value" | "children" | "onClick"
 >) {
+  useLocale();
   const id = useId();
   return (
     <PanelCard className={`expandable-card ${className}`}>
@@ -181,7 +187,7 @@ export function ExpandableCard({
         {...props}
         type="button"
         className="expandable-card-trigger"
-        aria-label={`查看 ${title}`}
+        aria-label={t("查看 {0}", [title])}
         aria-expanded={expanded}
         aria-controls={id}
         onClick={() => onExpandedChange(!expanded)}

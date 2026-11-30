@@ -5,6 +5,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { MAX_FILE_BYTES } from "@domos/agent/attachments";
+import { t } from "@domos/ui/locale";
 import {
   app,
   type BrowserWindow,
@@ -39,11 +40,11 @@ export async function desktopFile(
       credentials: "include",
     });
     if (!response.ok || !response.body)
-      throw new Error("文件读取失败。请检查工作电脑连接后重试。");
+      throw new Error(t("文件读取失败。请检查工作电脑连接后重试。"));
     const encoded = /filename\*=UTF-8''([^;]+)/i.exec(
       response.headers.get("Content-Disposition") ?? "",
     )?.[1];
-    const name = basename(decodeURIComponent(encoded ?? "文件")).replace(
+    const name = basename(decodeURIComponent(encoded ?? t("文件"))).replace(
       // biome-ignore lint/suspicious/noControlCharactersInRegex: Operating-system filenames cannot contain control characters.
       /[<>:"/\\|?*\x00-\x1f]/g,
       "_",
@@ -76,7 +77,7 @@ export async function desktopFile(
       transform(chunk: Buffer, _encoding, callback) {
         size += chunk.length;
         callback(
-          size > MAX_FILE_BYTES ? new Error("文件大小超过 100 MiB。") : null,
+          size > MAX_FILE_BYTES ? new Error(t("文件大小超过 100 MiB。")) : null,
           chunk,
         );
       },
@@ -120,7 +121,7 @@ export async function desktopFileCache(
       inside.startsWith(`..${sep}`) ||
       resolve(root, inside) !== path
     )
-      throw new Error("临时文件路径无效。");
+      throw new Error(t("临时文件路径无效。"));
     const info = await lstat(path).catch((error: NodeJS.ErrnoException) => {
       if (error.code === "ENOENT") return null;
       throw error;

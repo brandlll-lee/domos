@@ -1,3 +1,4 @@
+import { t, useLocale } from "@domos/ui/use-locale";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./controls.tsx";
@@ -16,6 +17,7 @@ declare global {
 }
 
 export function DesktopTitlebar({ className = "" }: { className?: string }) {
+  useLocale();
   const controls = window.domosWindow;
   const [maximized, setMaximized] = useState(false);
   const [error, setError] = useState("");
@@ -27,7 +29,7 @@ export function DesktopTitlebar({ className = "" }: { className?: string }) {
     };
     const unsubscribe = controls.subscribe(update);
     void controls.command("state").then(update, () => {
-      if (active) setError("无法读取窗口状态");
+      if (active) setError(t("无法读取窗口状态"));
     });
     return () => {
       active = false;
@@ -41,7 +43,7 @@ export function DesktopTitlebar({ className = "" }: { className?: string }) {
       const state = await controls?.command(action);
       if (state) setMaximized(state.maximized);
     } catch {
-      setError("窗口操作未完成");
+      setError(t("窗口操作未完成"));
     }
   }
   return createPortal(
@@ -55,7 +57,7 @@ export function DesktopTitlebar({ className = "" }: { className?: string }) {
           <Button
             variant="ghost"
             className="window-caption-button"
-            aria-label="最小化窗口"
+            aria-label={t("最小化窗口")}
             onClick={() => void command("minimize")}
           >
             <svg viewBox="0 0 12 12" aria-hidden="true">
@@ -65,7 +67,7 @@ export function DesktopTitlebar({ className = "" }: { className?: string }) {
           <Button
             variant="ghost"
             className="window-caption-button"
-            aria-label={maximized ? "还原窗口" : "最大化窗口"}
+            aria-label={maximized ? t("还原窗口") : t("最大化窗口")}
             onClick={() => void command("maximize")}
           >
             <svg viewBox="0 0 12 12" aria-hidden="true">
@@ -79,7 +81,7 @@ export function DesktopTitlebar({ className = "" }: { className?: string }) {
           <Button
             variant="ghost"
             className="window-caption-button window-caption-close"
-            aria-label="关闭窗口"
+            aria-label={t("关闭窗口")}
             onClick={() => void command("close")}
           >
             <svg viewBox="0 0 12 12" aria-hidden="true">

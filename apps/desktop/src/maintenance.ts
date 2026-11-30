@@ -4,6 +4,7 @@ import {
   backupInstallation,
   restoreInstallation,
 } from "@domos/hosting/maintenance";
+import { t } from "@domos/ui/locale";
 import { dialog } from "electron";
 import { z } from "zod";
 import type { LocalHost } from "./host.ts";
@@ -32,12 +33,12 @@ export async function maintain(
           worker.once("error", reject);
           worker.once("exit", (code) => {
             if (code === 0 && result) resolve(result);
-            else reject(new Error("数据库整理未完成。"));
+            else reject(new Error(t("数据库整理未完成。")));
           });
         },
       );
       return {
-        message: `数据库整理完成，回收 ${result.reclaimedBytes} 字节。`,
+        message: t("数据库整理完成，回收 {0} 字节。", [result.reclaimedBytes]),
       };
     } finally {
       await host.start(() => {}, AbortSignal.timeout(120_000));
@@ -53,14 +54,14 @@ export async function maintain(
   const file =
     action === "backup"
       ? await dialog.showSaveDialog({
-          title: "保存加密备份",
+          title: t("保存加密备份"),
           defaultPath: "Domos.domos",
-          filters: [{ name: "Domos 备份", extensions: ["domos"] }],
+          filters: [{ name: t("Domos 备份"), extensions: ["domos"] }],
         })
       : await dialog.showOpenDialog({
-          title: "选择备份",
+          title: t("选择备份"),
           properties: ["openFile"],
-          filters: [{ name: "Domos 备份", extensions: ["domos"] }],
+          filters: [{ name: t("Domos 备份"), extensions: ["domos"] }],
         });
   const filename = "filePath" in file ? file.filePath : file.filePaths[0];
   if (file.canceled || !filename) return;
@@ -68,16 +69,16 @@ export async function maintain(
     await host.stop();
     await backupInstallation(host.directory, filename, password);
     return {
-      message: "备份已加密保存。后台已停止。请从应用菜单打开本机 Domos。",
+      message: t("备份已加密保存。后台已停止。请从应用菜单打开本机 Domos。"),
     };
   }
   const folder = await dialog.showOpenDialog({
-    title: "选择恢复目录的上级文件夹",
+    title: t("选择恢复目录的上级文件夹"),
     properties: ["openDirectory", "createDirectory"],
   });
   if (folder.canceled || !folder.filePaths[0]) return;
   await host.stop();
   const directory = join(folder.filePaths[0], `Domos-${Date.now()}`);
   await restoreInstallation(filename, directory, password);
-  return { directory, message: "恢复完成。请从应用菜单打开本机 Domos。" };
+  return { directory, message: t("恢复完成。请从应用菜单打开本机 Domos。") };
 }
