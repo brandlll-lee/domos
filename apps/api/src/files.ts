@@ -9,9 +9,23 @@ import {
   BACKGROUND_CONTEXT,
   withAbortSignal,
 } from "@earendil-works/chord/context";
+import { FileError } from "@earendil-works/pi-durable/env";
 import { ORPCError, os } from "@orpc/server";
 import { z } from "zod";
 import { botConversation, botTarget } from "./conversation.ts";
+
+function projectError(error: unknown): never {
+  if (error instanceof WorkError)
+    throw new ORPCError(error.code, { message: error.message });
+  if (error instanceof FileError) {
+    if (error.code === "not_found")
+      throw new ORPCError("NOT_FOUND", { message: "文件已不存在。" });
+    if (error.code === "permission_denied")
+      throw new ORPCError("FORBIDDEN", { message: "没有权限读取此文件。" });
+    throw new ORPCError("BAD_REQUEST", { message: "无法读取项目文件。" });
+  }
+  throw error;
+}
 
 export function fileRouter(bots: Bots, files: Files, computers?: Computers) {
   async function discard(botId: number, id: string) {
@@ -33,6 +47,67 @@ export function fileRouter(bots: Bots, files: Files, computers?: Computers) {
     await files.discard(botId, id);
   }
   return {
+    projectChanges: os
+      .input(
+        botTarget.extend({
+          paths: z.array(z.string().max(4096)).min(1).max(5000),
+          scope: z.string().max(8192),
+        }),
+      )
+      .handler(async function* ({ input, signal }) {
+        await botConversation(bots, input.botId);
+        try {
+          yield* files.projectChanges(
+            await bots.owner(input.botId, BACKGROUND_CONTEXT),
+            input.paths,
+            input.scope,
+            signal,
+          );
+        } catch (error) {
+          projectError(error);
+        }
+      }),
+    projectList: os
+      .input(
+        botTarget.extend({
+          path: z.string().max(4096).optional(),
+          query: z.string().max(200).optional(),
+          offset: z.number().int().min(0).max(5000).optional(),
+          scope: z.string().max(8192).optional(),
+        }),
+      )
+      .handler(async ({ input, signal }) => {
+        await botConversation(bots, input.botId);
+        return files
+          .projectList(
+            await bots.owner(input.botId, BACKGROUND_CONTEXT),
+            input,
+            signal
+              ? withAbortSignal(signal, BACKGROUND_CONTEXT)
+              : BACKGROUND_CONTEXT,
+          )
+          .catch(projectError);
+      }),
+    projectRead: os
+      .input(
+        botTarget.extend({
+          path: z.string().min(1).max(4096),
+          scope: z.string().max(8192),
+        }),
+      )
+      .handler(async ({ input, signal }) => {
+        await botConversation(bots, input.botId);
+        return files
+          .projectRead(
+            await bots.owner(input.botId, BACKGROUND_CONTEXT),
+            input.path,
+            input.scope,
+            signal
+              ? withAbortSignal(signal, BACKGROUND_CONTEXT)
+              : BACKGROUND_CONTEXT,
+          )
+          .catch(projectError);
+      }),
     linkPreview: os
       .input(
         botTarget.extend({

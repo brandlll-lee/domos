@@ -1,4 +1,36 @@
 export default {
+  没有匹配的文件: "No hay archivos coincidentes",
+  正在搜索: "Buscando",
+  下一个: "Siguiente",
+  "文件已不存在。": "El archivo ya no existe.",
+  "没有权限读取此文件。": "No tienes permiso para leer este archivo.",
+  目录为空: "Esta carpeta está vacía",
+  项目文件: "Archivos del proyecto",
+  在文件中查找: "Buscar en el archivo",
+  引用到聊天: "Añadir al chat",
+  "文件较大，仅显示前 1 MiB。": "Archivo grande. Se muestra el primer MiB.",
+  "无法引用所选代码。": "No se pudo añadir el código seleccionado.",
+  "所选代码过长。请缩小选择范围。":
+    "Selecciona menos código para añadir una referencia.",
+  "无法读取项目文件。": "No se pudieron leer los archivos del proyecto.",
+  "文件已更新或连接中断。可刷新查看最新内容。":
+    "El archivo cambió o se cerró la conexión. Actualiza para ver el contenido.",
+  刷新项目文件: "Actualizar archivos del proyecto",
+  搜索项目文件: "Buscar archivos del proyecto",
+  返回目录: "Volver a los archivos",
+  选择文件查看源码: "Selecciona un archivo para ver su código",
+  复制文件内容: "Copiar el contenido del archivo",
+  "已达到显示上限，部分文件未列出。":
+    "Se alcanzó el límite. Algunos archivos no aparecen.",
+  "无法加入引用。请等待草稿就绪，或减少引用数量。":
+    "Espera a que cargue el borrador o elimina una referencia.",
+  "工作目录已改变。请重新打开项目文件。":
+    "El directorio de trabajo cambió. Abre los archivos de nuevo.",
+  "文件路径不在当前工作目录内。":
+    "El archivo está fuera del directorio de trabajo.",
+  "无法查看链接路径。": "No se pueden abrir rutas enlazadas.",
+  "此文件不是 UTF-8 文本，无法预览源码。":
+    "Este archivo no es texto UTF-8. No se puede previsualizar.",
   " · 原生只读": "· Nativo de solo lectura",
   " · 已共享": " · Compartido",
   " · 执行 {0} 秒": "· Ejecutado durante {0} segundos",

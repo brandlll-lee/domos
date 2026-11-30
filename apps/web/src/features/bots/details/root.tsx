@@ -88,6 +88,11 @@ export function RootPanel({
 
       <PanelGroup title={t("能力")}>
         <PanelRow
+          icon={<FolderIcon />}
+          title={t("项目文件")}
+          onClick={() => onNavigate("project")}
+        />
+        <PanelRow
           icon={<FilesIcon />}
           title={t("文件与媒体")}
           onClick={() => onNavigate("files")}

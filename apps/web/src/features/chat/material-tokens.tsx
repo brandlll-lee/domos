@@ -41,7 +41,12 @@ export function materialTokens(materials?: InputMaterials) {
       content: (
         <>
           <QuotesIcon />
-          <span>{context.text.slice(0, 80)}</span>
+          <span>
+            {(context.type === "text"
+              ? (context.text.split("\n", 1)[0] ?? context.text)
+              : context.text
+            ).slice(0, 80)}
+          </span>
         </>
       ),
     })) ?? []),

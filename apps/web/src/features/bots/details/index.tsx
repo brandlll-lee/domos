@@ -19,6 +19,7 @@ import { WorkPanel } from "../../chat/work.tsx";
 import type { useComputer } from "../../computer/use-computer.ts";
 import { ComputerWorkspace } from "../../computer/workspace.tsx";
 import { FilesList } from "../../files/list.tsx";
+import { ProjectPanel } from "../../files/project-panel.tsx";
 import { useErrorNotice } from "../../notices.tsx";
 import { prepareCharacters } from "../character-state.ts";
 import { ComputerSettings } from "./computer.tsx";
@@ -40,6 +41,9 @@ import "./style.css";
 export type { BotPanelView } from "./types.ts";
 
 const titles: Record<Exclude<BotPanelView, "root">, string> = {
+  get project() {
+    return t("项目文件");
+  },
   get identity() {
     return t("编辑资料");
   },
@@ -227,6 +231,14 @@ export function BotDetails({
     content = <PromptPanel botId={bot.id} action={action} />;
   else if (view === "files")
     content = <FilesList botId={bot.id} onShowMessage={onShowMessage} />;
+  else if (view === "project" && active)
+    content = (
+      <ProjectPanel
+        key={`${bot.id}:${computer.status?.id}:${computer.directory}:${computer.revision}`}
+        botId={bot.id}
+        binding={computer.revision}
+      />
+    );
   return (
     <aside
       tabIndex={-1}
@@ -339,7 +351,7 @@ export function BotDetails({
             onSettings={() => navigate("computer")}
           />
         )}
-      {view === "routines" && content}
+      {(view === "routines" || view === "project") && content}
       {view === "identity" && work.profile && active && (
         <IdentityEditor
           profile={work.profile}
@@ -356,6 +368,7 @@ export function BotDetails({
         hidden={
           view === "identity" ||
           view === "routines" ||
+          view === "project" ||
           (view === "root" && tab !== "bot")
         }
         className="detail-scroll"
@@ -363,6 +376,7 @@ export function BotDetails({
       >
         {view !== "identity" &&
           view !== "routines" &&
+          view !== "project" &&
           (view !== "root" || tab === "bot") && (
             <div
               className="detail-view"

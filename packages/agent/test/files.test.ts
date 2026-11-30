@@ -38,6 +38,8 @@ import {
 import { chatView } from "../src/chat-view.ts";
 import { Files } from "../src/files.ts";
 import { openAgent } from "../src/open-agent.ts";
+import { WorkError } from "../src/work/state.ts";
+import { Workspace } from "../src/workspace.ts";
 import { png } from "./fixtures/png.ts";
 
 const context = BACKGROUND_CONTEXT;
@@ -91,6 +93,134 @@ async function setup() {
   const files = new Files(join(directory, "agent.sqlite"));
   return { directory, files, workspace: await files.workspace(1) };
 }
+
+test("project files browse the live directory without publishing snapshots", async () => {
+  const { files, workspace } = await setup();
+  await mkdir(join(workspace.cwd, "src"));
+  await writeFile(
+    join(workspace.cwd, "src", "登录.ts"),
+    "const 登录 = '你好';\r\n",
+  );
+  await writeFile(join(workspace.cwd, "README.md"), "# Project");
+  const root = await files.projectList(1, {}, context);
+  expect(root.entries.map((entry) => entry.name)).toEqual(["src", "README.md"]);
+  const found = await files.projectList(
+    1,
+    { query: "登录", scope: root.scope },
+    context,
+  );
+  expect(found.entries.map((entry) => entry.path)).toEqual(["src/登录.ts"]);
+  const file = await files.projectRead(1, "src/登录.ts", root.scope, context);
+  expect(file).toMatchObject({
+    text: "const 登录 = '你好';\r\n",
+    truncated: false,
+  });
+  await writeFile(
+    join(workspace.cwd, "src", "登录.ts"),
+    "export const value = 2;",
+  );
+  expect(
+    (await files.projectRead(1, file.path, root.scope, context)).version,
+  ).not.toBe(file.version);
+  expect(await readdir(join(files.root, "1"))).toEqual(["workspace"]);
+});
+
+test("project reads reject escaped paths, linked files, binary content and stale scopes", async () => {
+  const { directory, files, workspace } = await setup();
+  const outside = join(directory, "outside.txt");
+  await writeFile(outside, "private");
+  await link(outside, join(workspace.cwd, "linked.txt"));
+  await writeFile(join(workspace.cwd, "binary.bin"), new Uint8Array([0, 255]));
+  const root = await files.projectList(1, {}, context);
+  for (const path of [
+    "../outside.txt",
+    outside,
+    "C:/outside.txt",
+    "linked.txt",
+  ])
+    await expect(
+      files.projectRead(1, path, root.scope, context),
+    ).rejects.toThrow();
+  await expect(
+    files.projectRead(1, "binary.bin", root.scope, context),
+  ).rejects.toThrow();
+  await expect(
+    files.projectRead(2, "binary.bin", root.scope, context),
+  ).rejects.toThrow();
+});
+
+test("project pages and UTF-8 previews stay bounded", async () => {
+  const { files, workspace } = await setup();
+  await Promise.all(
+    Array.from({ length: 205 }, (_, index) =>
+      writeFile(
+        join(workspace.cwd, `${String(index).padStart(3, "0")}.txt`),
+        "x",
+      ),
+    ),
+  );
+  const first = await files.projectList(1, {}, context);
+  expect(first.entries).toHaveLength(200);
+  const second = await files.projectList(
+    1,
+    { offset: first.next ?? 0, scope: first.scope },
+    context,
+  );
+  expect(second.entries).toHaveLength(5);
+  expect(second.next).toBeNull();
+  await writeFile(join(workspace.cwd, "large.txt"), "界".repeat(400_000));
+  const file = await files.projectRead(1, "large.txt", first.scope, context);
+  expect(file.truncated).toBe(true);
+  expect(Buffer.byteLength(file.text)).toBeLessThanOrEqual(1024 * 1024);
+  expect(file.text).not.toContain("�");
+});
+
+test("project changes release the native watcher when the viewer closes", async () => {
+  const { files, workspace } = await setup();
+  await writeFile(join(workspace.cwd, "watch.txt"), "first");
+  const root = await files.projectList(1, {}, context);
+  const controller = new AbortController();
+  const changes = files.projectChanges(
+    1,
+    ["watch.txt"],
+    root.scope,
+    controller.signal,
+  );
+  expect((await changes.next()).value).toEqual({ ready: true });
+  const next = changes.next();
+  await writeFile(join(workspace.cwd, "watch.txt"), "second");
+  expect((await next).value).toEqual({ ready: true });
+  controller.abort();
+  expect((await changes.next()).done).toBe(true);
+});
+
+test("project reads recheck work directory changes and authorization", async () => {
+  const { directory, workspace } = await setup();
+  let current = workspace;
+  let authorized = true;
+  const files = new Files(join(directory, "scoped.sqlite"), async () => {
+    if (!authorized)
+      throw new WorkError("BAD_REQUEST", "这台电脑的授权已撤销。");
+    return current;
+  });
+  await writeFile(join(current.cwd, "source.ts"), "original");
+  const root = await files.projectList(1, {}, context);
+  const next = join(directory, "next");
+  await mkdir(next);
+  current = new Workspace({ cwd: next });
+  await writeFile(join(next, "source.ts"), "new directory");
+  await expect(
+    files.projectRead(1, "source.ts", root.scope, context),
+  ).rejects.toMatchObject({ code: "CONFLICT" });
+  const moved = await files.projectList(1, {}, context);
+  expect(
+    (await files.projectRead(1, "source.ts", moved.scope, context)).text,
+  ).toBe("new directory");
+  authorized = false;
+  await expect(
+    files.projectRead(1, "source.ts", moved.scope, context),
+  ).rejects.toThrow("授权已撤销");
+});
 
 test("image previews retain separate thumbnail and link cover sizes", async () => {
   const { files } = await setup();

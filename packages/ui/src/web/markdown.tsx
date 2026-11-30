@@ -1,7 +1,7 @@
 import type { Paragraph, Root, RootContent } from "mdast";
 import { gfmAutolinkLiteralFromMarkdown } from "mdast-util-gfm-autolink-literal";
 import { type ComponentProps, Fragment, memo, type ReactNode } from "react";
-import Markdown, { type Components } from "react-markdown";
+import Markdown, { type Components, defaultUrlTransform } from "react-markdown";
 import { markdownPlugins } from "../markdown-plugins.ts";
 import { markdownBlocks } from "./markdown-blocks.ts";
 import { useStreamText } from "./stream-text.ts";
@@ -156,6 +156,11 @@ const MarkdownBlock = memo(function MarkdownBlock({
   };
   return (
     <Markdown
+      urlTransform={(url, key) =>
+        key === "href" && /^(?:file:|[a-z]:[/\\])/i.test(url)
+          ? url
+          : defaultUrlTransform(url)
+      }
       remarkPlugins={
         references.length ? [...markdownPlugins, mentions] : markdownPlugins
       }

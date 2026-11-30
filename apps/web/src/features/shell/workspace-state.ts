@@ -15,8 +15,21 @@ const panelSchema = z.object({
     "routines",
     "prompt",
     "files",
+    "project",
   ]),
   fileBotId: z.number().int().nonnegative().optional(),
+  project: z
+    .object({
+      botId: z.number().int().nonnegative().optional(),
+      scope: z.string().optional(),
+      binding: z.number().nonnegative().optional(),
+      path: z.string().optional(),
+      expanded: z.array(z.string()).optional(),
+      query: z.string().optional(),
+      scroll: z.number().nonnegative().optional(),
+      line: z.number().positive().optional(),
+    })
+    .optional(),
   file: z
     .object({
       id: z.string(),

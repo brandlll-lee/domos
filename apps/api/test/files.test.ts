@@ -13,6 +13,60 @@ import { EngineMessage } from "../../../packages/agent/src/harness/state.ts";
 import { userMessage } from "../../../packages/agent/src/harness/task-types.ts";
 import { botInput, context, setup } from "./fixtures/api.ts";
 
+test("project APIs use the owning Bot directory and retain exact source text in chat materials", async () => {
+  const { open, faux } = await setup();
+  const runtime = await open();
+  try {
+    const botId = runtime.conversation.id;
+    const workspace = await runtime.files.workspace(botId);
+    await writeFile(join(workspace.cwd, "main.ts"), "const count = 1;\r\n");
+    const listing = await runtime.client.files.projectList({ botId });
+    const file = await runtime.client.files.projectRead({
+      botId,
+      scope: listing.scope,
+      path: "main.ts",
+    });
+    expect(file.text).toBe("const count = 1;\r\n");
+    await expect(
+      runtime.client.files.projectRead({
+        botId,
+        scope: listing.scope,
+        path: "../main.ts",
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "文件路径不在当前工作目录内。",
+    });
+    await expect(
+      runtime.client.files.projectRead({
+        botId,
+        scope: listing.scope,
+        path: "missing.ts",
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(
+      runtime.client.files.projectList({ botId: 999999 }),
+    ).rejects.toThrow();
+    faux.setResponses([fauxAssistantMessage("Received code")]);
+    const reference = `main.ts:1\n\`\`\`\n${file.text}\`\`\``;
+    await runtime.client.send({
+      botId,
+      text: "Review",
+      requestId: crypto.randomUUID(),
+      context: [{ id: crypto.randomUUID(), type: "text", text: reference }],
+    });
+    await runtime.conversation.waitForIdle(context);
+    const view = await runtime.client.get({ botId });
+    expect(
+      view.messages.some((message) =>
+        message.materials?.context.some((item) => item.text === reference),
+      ),
+    ).toBe(true);
+  } finally {
+    await runtime.harness.close(context);
+  }
+});
+
 test("file search returns published history, pages unique files and excludes staged uploads", async () => {
   const { open, faux } = await setup();
   const runtime = await open();

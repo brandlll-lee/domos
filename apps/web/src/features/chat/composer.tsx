@@ -40,6 +40,7 @@ export function Composer({
   status,
   computerReady = true,
   onComputerRequired,
+  onCaretChange,
 }: {
   ref: Ref<HTMLElement>;
   inputRef: Ref<HTMLDivElement>;
@@ -57,6 +58,7 @@ export function Composer({
   status?: ReactNode;
   computerReady?: boolean;
   onComputerRequired?: () => void;
+  onCaretChange?: (position: number) => void;
 }) {
   useLocale();
   const [mention, setMention] = useState<{
@@ -231,6 +233,7 @@ export function Composer({
         ref={setEditor}
         value={composer.value}
         onValueChange={(text, caret, positions) => {
+          onCaretChange?.(caret);
           composer.change(text, caret, positions);
           const offset =
             caret - positions.filter((token) => token.position < caret).length;
@@ -245,7 +248,10 @@ export function Composer({
               : undefined,
           );
         }}
-        onCaretChange={composer.moveCaret}
+        onCaretChange={(position) => {
+          composer.moveCaret(position);
+          onCaretChange?.(position);
+        }}
         onKeyDown={(event) => {
           if (!mention) return;
           if (event.key === "Escape") {

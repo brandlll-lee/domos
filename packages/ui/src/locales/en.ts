@@ -1,4 +1,35 @@
 export default {
+  没有匹配的文件: "No matching files",
+  正在搜索: "Searching",
+  下一个: "Next",
+  "文件已不存在。": "The file no longer exists.",
+  "没有权限读取此文件。": "You do not have permission to read this file.",
+  目录为空: "This folder is empty",
+  项目文件: "Project files",
+  在文件中查找: "Find in file",
+  引用到聊天: "Add to chat",
+  "文件较大，仅显示前 1 MiB。": "Large file. Showing the first 1 MiB.",
+  "无法引用所选代码。": "Could not add the selected code.",
+  "所选代码过长。请缩小选择范围。": "Select less code to add a reference.",
+  "无法读取项目文件。": "Could not read project files.",
+  "文件已更新或连接中断。可刷新查看最新内容。":
+    "The file changed or the connection closed. Refresh to read the latest content.",
+  刷新项目文件: "Refresh project files",
+  搜索项目文件: "Search project files",
+  返回目录: "Back to files",
+  选择文件查看源码: "Select a file to view its source",
+  复制文件内容: "Copy file contents",
+  "已达到显示上限，部分文件未列出。":
+    "The display limit was reached. Some files are not listed.",
+  "无法加入引用。请等待草稿就绪，或减少引用数量。":
+    "Wait for the draft to load or remove a reference before adding more.",
+  "工作目录已改变。请重新打开项目文件。":
+    "The working directory changed. Open project files again.",
+  "文件路径不在当前工作目录内。":
+    "The file is outside the current working directory.",
+  "无法查看链接路径。": "Linked paths cannot be opened.",
+  "此文件不是 UTF-8 文本，无法预览源码。":
+    "This file is not UTF-8 text. Source preview is unavailable.",
   " · 原生只读": "· Native read-only",
   " · 已共享": " · Shared",
   " · 执行 {0} 秒": "· Executed for {0} seconds",

@@ -8,7 +8,8 @@ export type BotPanelView =
   | "skills"
   | "routines"
   | "prompt"
-  | "files";
+  | "files"
+  | "project";
 
 import type { WorkData } from "./use-bot-work.ts";
 

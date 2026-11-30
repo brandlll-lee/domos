@@ -12,7 +12,10 @@ import {
 import { basename, join, posix, resolve, win32 } from "node:path";
 import { Readable } from "node:stream";
 import type { Context } from "@earendil-works/chord/context";
-import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import {
+  BACKGROUND_CONTEXT,
+  withAbortSignal,
+} from "@earendil-works/chord/context";
 import { Type } from "@earendil-works/pi-ai";
 import {
   type Conversation,
@@ -45,10 +48,23 @@ import { chatView } from "./chat-view.ts";
 import { owningBot } from "./conversations.ts";
 import { FilePreviews } from "./file-previews.ts";
 import { LinkPreviews } from "./link-previews.ts";
+import {
+  listProject,
+  type ProjectListInput,
+  projectLocation,
+  projectPath,
+  readProject,
+} from "./project-files.ts";
 import { toolResult, WorkError } from "./work/state.ts";
 import { type WorkEnvironment, Workspace } from "./workspace.ts";
 
 export type { SpreadsheetPreview } from "./file-previews.ts";
+export type {
+  ProjectEntry,
+  ProjectFile,
+  ProjectListing,
+  ProjectLocation,
+} from "./project-files.ts";
 
 export type ConversationFile = {
   file: Attachment;
@@ -171,6 +187,98 @@ export class Files {
       return await pending;
     } finally {
       if (this.operations.get(botId) === pending) this.operations.delete(botId);
+    }
+  }
+
+  async projectList(
+    botId: number,
+    input: ProjectListInput,
+    context = BACKGROUND_CONTEXT,
+  ) {
+    const workspace = await this.workspace(botId, context);
+    const location = await projectLocation(
+      workspace,
+      (await this.target?.(botId, context)) ?? null,
+      input.scope,
+      context,
+    );
+    return listProject(workspace, location, input, context);
+  }
+
+  async projectRead(
+    botId: number,
+    path: string,
+    scope: string,
+    context = BACKGROUND_CONTEXT,
+  ) {
+    const workspace = await this.workspace(botId, context);
+    const location = await projectLocation(
+      workspace,
+      (await this.target?.(botId, context)) ?? null,
+      scope,
+      context,
+    );
+    return readProject(workspace, location, path, context);
+  }
+
+  async *projectChanges(
+    botId: number,
+    paths: string[],
+    scope: string,
+    signal?: AbortSignal,
+  ) {
+    const context = signal
+      ? withAbortSignal(signal, BACKGROUND_CONTEXT)
+      : BACKGROUND_CONTEXT;
+    const workspace = await this.workspace(botId, context);
+    const location = await projectLocation(
+      workspace,
+      (await this.target?.(botId, context)) ?? null,
+      scope,
+      context,
+    );
+    const targets = await Promise.all(
+      paths.map(async (path) => ({
+        path: (await projectPath(workspace, location, path, context)).absolute,
+      })),
+    );
+    let changed = true;
+    let wake = Promise.withResolvers<void>();
+    let failure: Error | undefined;
+    const watched = await workspace.watch(
+      targets,
+      (change) => {
+        if ("error" in change) failure = change.error;
+        changed = true;
+        wake.resolve();
+      },
+      context,
+    );
+    if (!watched.ok) {
+      yield { ready: false };
+      return;
+    }
+    const abort = () => wake.resolve();
+    signal?.addEventListener("abort", abort, { once: true });
+    try {
+      while (!signal?.aborted) {
+        if (!changed) await wake.promise;
+        if (signal?.aborted) break;
+        if (failure) throw failure;
+        changed = false;
+        wake = Promise.withResolvers<void>();
+        const current = await this.workspace(botId, context);
+        await projectLocation(
+          current,
+          (await this.target?.(botId, context)) ?? null,
+          scope,
+          context,
+        );
+        yield { ready: true };
+      }
+    } finally {
+      signal?.removeEventListener("abort", abort);
+      await watched.value.close(BACKGROUND_CONTEXT);
     }
   }
 

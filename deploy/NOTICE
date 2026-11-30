@@ -19,6 +19,11 @@ Copyright (c) 2015 Matthew Holt
 Licensed under the MIT License. See licenses/papaparse.txt.
 Source: https://github.com/mholt/PapaParse
 
+highlight.js 11.12.0
+Copyright (c) 2006, Ivan Sagalaev.
+Licensed under the BSD 3-Clause License. See licenses/highlight.txt.
+Source: https://github.com/highlightjs/highlight.js
+
 deploy/restrict-computer-egress.sh derives from
 infra/compose/restrict-computer-egress.sh.
 Domos changes the bridge prefix, removes the shared-bridge bypass, and adds

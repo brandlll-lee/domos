@@ -28,6 +28,8 @@ import { selectBot, useBots } from "../bots/use-bots.ts";
 import { useComputer } from "../computer/use-computer.ts";
 import { FilePreviewContext } from "../files/context.tsx";
 import { FilePanel } from "../files/panel.tsx";
+import { ProjectContext, type ProjectView } from "../files/project-context.tsx";
+import { projectLink } from "../files/project-selection.ts";
 import { useErrorNotice } from "../notices.tsx";
 import { useSettings } from "../settings/context.ts";
 import { Workspace } from "../shell/workspace.tsx";
@@ -160,6 +162,54 @@ function BotChat({
       : { ...sessionOwner, id: conversationId as Bot["id"] };
   const computer = useComputer(sessionOwner.id, directory);
   const input = useRef<HTMLDivElement>(null);
+  const caret = useRef(0);
+  const [project, setProject] = useState<ProjectView>(
+    savedPanel?.project ?? {},
+  );
+  const updateProject = useCallback(
+    (patch: Partial<ProjectView>) =>
+      setProject((state) => ({ ...state, ...patch })),
+    [],
+  );
+  const referenceCode = async (reference: { label: string; text: string }) => {
+    const current = draft.current.current;
+    if (
+      !draft.ready ||
+      current.pending ||
+      current.materials.context.length >= MAX_MATERIALS
+    ) {
+      setNavigationError(t("无法加入引用。请等待草稿就绪，或减少引用数量。"));
+      return false;
+    }
+    const position = caret.current;
+    const shift = <T extends { position?: number }>(item: T): T =>
+      item.position !== undefined && item.position >= position
+        ? { ...item, position: item.position + 1 }
+        : item;
+    const saved = await draft.update({
+      materials: {
+        ...current.materials,
+        bots: current.materials.bots?.map(shift),
+        mcp: current.materials.mcp?.map(shift),
+        skills: current.materials.skills.map(shift),
+        context: [
+          ...current.materials.context.map(shift),
+          {
+            id: crypto.randomUUID(),
+            type: "text",
+            text: reference.text,
+            botId: conversationId,
+            position,
+          },
+        ],
+      },
+    });
+    if (saved) {
+      caret.current += 1;
+      input.current?.focus();
+    }
+    return saved;
+  };
   const resend = useCallback(
     (original: ChatMessage) => {
       draft.update({
@@ -314,10 +364,11 @@ function BotChat({
           detail: detailPanel,
           file,
           fileBotId,
+          project,
         },
       },
     });
-  }, [chatKey, detailsOpen, panel, detailPanel, file, fileBotId]);
+  }, [chatKey, detailsOpen, panel, detailPanel, file, fileBotId, project]);
   const [takeover, setTakeover] = useState<{
     id: string;
     service: "browser" | "desktop";
@@ -395,294 +446,334 @@ function BotChat({
     [openFile, selectedFile, inlineFiles, registerFile, fileTarget],
   );
   return (
-    <FilePreviewContext value={filePreview}>
-      <Workspace
-        onApps={() => setView("connections")}
-        detailsOpen={view === "chat" && detailsOpen}
-        obscured={settings.showing}
-        onDetailsChange={(open) => {
-          if (open) setDetailsOpen(true);
-          else closePanel();
-        }}
-        expanded={panel !== "settings" && expanded}
-        inspectorTitle={
-          panel === "file"
-            ? t("文件预览")
-            : team && !member
-              ? t("团队详情")
-              : t("Bot详情")
-        }
-        onUsage={() => {
-          setView(view === "usage" ? "chat" : "usage");
-          closePanel();
-        }}
-        onSettings={() => settings.open("general", bot.id)}
-        sidebar={(compact) => (
-          <Sidebar
-            compact={compact}
-            onSearch={() => setSearchOpen(true)}
-            searchTrigger={searchTrigger}
-            bots={bots}
-            teams={directory.teams}
-            onTeamsChange={directory.setTeams}
-            selected={bot}
-            conversationId={conversationId}
-            connected={directoryConnected}
-            onBotCreated={selectBot}
-            onSelect={() => setView("chat")}
-          />
-        )}
-        inspector={
-          panel === "file" && file ? (
-            <FilePanel
-              botId={fileBotId}
-              file={file}
-              key={file.id}
-              onBack={() => showPanel("files")}
-              onClose={closePanel}
-              onTarget={setFileTarget}
-            />
-          ) : team &&
-            !member &&
-            !sessionId &&
-            (panel === "settings" || panel === "work") ? (
-            <TeamDetails
-              active={view === "chat" && detailsOpen}
-              team={team}
-              members={members ?? []}
+    <ProjectContext
+      value={{
+        state: project,
+        update: updateProject,
+        reference: referenceCode,
+      }}
+    >
+      <FilePreviewContext value={filePreview}>
+        <Workspace
+          onApps={() => setView("connections")}
+          detailsOpen={view === "chat" && detailsOpen}
+          obscured={settings.showing}
+          onDetailsChange={(open) => {
+            if (open) setDetailsOpen(true);
+            else closePanel();
+          }}
+          expanded={panel !== "settings" && expanded}
+          inspectorTitle={
+            panel === "file"
+              ? t("文件预览")
+              : team && !member
+                ? t("团队详情")
+                : t("Bot详情")
+          }
+          onUsage={() => {
+            setView(view === "usage" ? "chat" : "usage");
+            closePanel();
+          }}
+          onSettings={() => settings.open("general", bot.id)}
+          sidebar={(compact) => (
+            <Sidebar
+              compact={compact}
+              onSearch={() => setSearchOpen(true)}
+              searchTrigger={searchTrigger}
               bots={bots}
-              onSaved={(saved) =>
-                directory.setTeams((current) =>
-                  current.map((item) => (item.id === saved.id ? saved : item)),
-                )
-              }
-              chat={chat}
-              tab={panel === "work" ? "work" : "team"}
-              onTabChange={(tab) => {
-                setSessionId(undefined);
-                setPanel(tab === "work" ? "work" : "settings");
-              }}
-              onMember={(bot) => {
-                setMember(bot);
-                setSessionId(undefined);
-                setDetailPanel("root");
-                setPanel("settings");
-              }}
-              onClose={closePanel}
-              workRun={workRun}
-              onWorkRunClose={() => setWorkRun(undefined)}
+              teams={directory.teams}
+              onTeamsChange={directory.setTeams}
+              selected={bot}
+              conversationId={conversationId}
+              connected={directoryConnected}
+              onBotCreated={selectBot}
+              onSelect={() => setView("chat")}
             />
-          ) : (
-            <MemberDetails
-              member={member}
-              onBack={
-                team
-                  ? () => {
-                      setMember(undefined);
-                      setSessionId(undefined);
-                      setPanel("settings");
-                      setDetailPanel("root");
-                    }
-                  : undefined
-              }
-              takeoverId={takeoverId}
-              active={view === "chat" && detailsOpen}
-              workRun={workRun}
-              onWorkRunClose={() => setWorkRun(undefined)}
-              bot={sessionOwner}
-              sessionBot={detailBot}
-              view={detailPanel}
-              onViewChange={setDetailPanel}
-              onClose={closePanel}
-              computer={computer}
-              chat={{
-                ...chat,
-                model: chat.view?.model ?? null,
-                busy: Boolean(chat.view?.busy),
-              }}
-              context={
-                <ContextRing
-                  botId={conversationId}
-                  state={chat.view?.runtime}
-                  provider={chat.view?.engine?.provider}
-                  busy={Boolean(chat.view?.busy)}
-                />
-              }
-              canManage={settings.admin}
-              onShowMessage={async (item) => {
-                if (!(await chat.revealMessage(item))) return;
-                if (
-                  window.innerWidth <
-                  layout.sidebar.min + layout.chatMin + layout.inspector.min
-                )
-                  closePanel();
-              }}
-              tab={panel === "settings" || panel === "file" ? "bot" : panel}
-              onTabChange={(tab) => {
-                setPanel(tab === "bot" ? "settings" : tab);
-                setExpanded(false);
-              }}
-              expanded={expanded}
-              onExpand={() =>
-                startTransition(() => {
-                  addTransitionType("panel-layout");
-                  setExpanded((value) => !value);
-                })
-              }
-            />
-          )
-        }
-      >
-        {view === "connections" ? (
-          <ConnectionCenter
-            onExit={() => setView("chat")}
-            bots={bots}
-            computers={directory.computers.items}
-            defaultComputerId={directory.computers.defaultId}
-          />
-        ) : view === "usage" ? (
-          <Suspense fallback={<Loading label={t("正在读取用量")} />}>
-            <UsageSurface />
-          </Suspense>
-        ) : (
-          <TeamMembers value={referenceBots}>
-            <button
-              className="skip-link"
-              type="button"
-              onClick={() => {
-                document.getElementById("conversation")?.focus();
-              }}
-            >
-              {chatCopy.skip}
-            </button>
-
-            <main
-              className="conversation chat-surface"
-              id="conversation"
-              tabIndex={-1}
-              style={
-                {
-                  "--composer-dock-height": `${dock.height}px`,
-                  "--bot-color": botColor,
-                  "--user-bubble-light": bubbleColors.light,
-                  "--user-bubble-dark": bubbleColors.dark,
-                } as CSSProperties
-              }
-            >
-              <ChatHeader
-                conversationTitle={
-                  !team && conversationId !== bot.id
-                    ? (directory.conversation?.title ?? t("新会话"))
+          )}
+          inspector={
+            panel === "file" && file ? (
+              <FilePanel
+                botId={fileBotId}
+                file={file}
+                key={file.id}
+                onBack={() => showPanel("files")}
+                onClose={closePanel}
+                onTarget={setFileTarget}
+              />
+            ) : team &&
+              !member &&
+              !sessionId &&
+              (panel === "settings" || panel === "work") ? (
+              <TeamDetails
+                active={view === "chat" && detailsOpen}
+                team={team}
+                members={members ?? []}
+                bots={bots}
+                onSaved={(saved) =>
+                  directory.setTeams((current) =>
+                    current.map((item) =>
+                      item.id === saved.id ? saved : item,
+                    ),
+                  )
+                }
+                chat={chat}
+                tab={panel === "work" ? "work" : "team"}
+                onTabChange={(tab) => {
+                  setSessionId(undefined);
+                  setPanel(tab === "work" ? "work" : "settings");
+                }}
+                onMember={(bot) => {
+                  setMember(bot);
+                  setSessionId(undefined);
+                  setDetailPanel("root");
+                  setPanel("settings");
+                }}
+                onClose={closePanel}
+                workRun={workRun}
+                onWorkRunClose={() => setWorkRun(undefined)}
+              />
+            ) : (
+              <MemberDetails
+                member={member}
+                onBack={
+                  team
+                    ? () => {
+                        setMember(undefined);
+                        setSessionId(undefined);
+                        setPanel("settings");
+                        setDetailPanel("root");
+                      }
                     : undefined
                 }
-                members={members}
-                bot={team ? { ...bot, name: team.name } : bot}
-                busy={chat.activity.length > 0}
-                activity={chat.activity}
-                stopping={chat.stopping}
-                detailsOpen={detailsOpen}
-                provider={chat.view?.engine?.provider}
-                onDetails={() =>
-                  detailsOpen ? showPanel("root") : setDetailsOpen(true)
+                takeoverId={takeoverId}
+                active={view === "chat" && detailsOpen}
+                workRun={workRun}
+                onWorkRunClose={() => setWorkRun(undefined)}
+                bot={sessionOwner}
+                sessionBot={detailBot}
+                view={detailPanel}
+                onViewChange={setDetailPanel}
+                onClose={closePanel}
+                computer={computer}
+                chat={{
+                  ...chat,
+                  model: chat.view?.model ?? null,
+                  busy: Boolean(chat.view?.busy),
+                }}
+                context={
+                  <ContextRing
+                    botId={conversationId}
+                    state={chat.view?.runtime}
+                    provider={chat.view?.engine?.provider}
+                    busy={Boolean(chat.view?.busy)}
+                  />
+                }
+                canManage={settings.admin}
+                onShowMessage={async (item) => {
+                  if (!(await chat.revealMessage(item))) return;
+                  if (
+                    window.innerWidth <
+                    layout.sidebar.min + layout.chatMin + layout.inspector.min
+                  )
+                    closePanel();
+                }}
+                tab={panel === "settings" || panel === "file" ? "bot" : panel}
+                onTabChange={(tab) => {
+                  setPanel(tab === "bot" ? "settings" : tab);
+                  setExpanded(false);
+                }}
+                expanded={expanded}
+                onExpand={() =>
+                  startTransition(() => {
+                    addTransitionType("panel-layout");
+                    setExpanded((value) => !value);
+                  })
                 }
               />
-              <span className="sr-only" role="status">
-                {connection}
-              </span>
-              <Messages
-                botId={conversationId}
-                chatKey={chatKey}
-                chatRoute={chatRoute}
-                ready={
-                  (Boolean(chat.view) || Boolean(chat.error)) && !chat.restoring
+            )
+          }
+        >
+          {view === "connections" ? (
+            <ConnectionCenter
+              onExit={() => setView("chat")}
+              bots={bots}
+              computers={directory.computers.items}
+              defaultComputerId={directory.computers.defaultId}
+            />
+          ) : view === "usage" ? (
+            <Suspense fallback={<Loading label={t("正在读取用量")} />}>
+              <UsageSurface />
+            </Suspense>
+          ) : (
+            <TeamMembers value={referenceBots}>
+              <button
+                className="skip-link"
+                type="button"
+                onClick={() => {
+                  document.getElementById("conversation")?.focus();
+                }}
+              >
+                {chatCopy.skip}
+              </button>
+
+              <main
+                className="conversation chat-surface"
+                id="conversation"
+                onClickCapture={(event) => {
+                  if (
+                    event.button !== 0 ||
+                    event.ctrlKey ||
+                    event.metaKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return;
+                  const anchor =
+                    event.target instanceof Element
+                      ? event.target.closest(".markdown a.message-link")
+                      : null;
+                  const target =
+                    anchor && projectLink(anchor.getAttribute("href") ?? "");
+                  if (!target) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  updateProject({
+                    botId: bot.id,
+                    path: target.path,
+                    line: target.line,
+                    scroll: 0,
+                  });
+                  showPanel("project");
+                }}
+                tabIndex={-1}
+                style={
+                  {
+                    "--composer-dock-height": `${dock.height}px`,
+                    "--bot-color": botColor,
+                    "--user-bubble-light": bubbleColors.light,
+                    "--user-bubble-dark": bubbleColors.dark,
+                  } as CSSProperties
                 }
-                busy={chat.connected && Boolean(chat.view?.busy)}
-                bot={bot}
-                activity={chat.activity}
-                bots={bots}
-                botName={team?.name ?? bot.name}
-                createdAt={
-                  team
-                    ? undefined
-                    : conversationId === bot.id
-                      ? bot.createdAt
-                      : directory.conversation?.createdAt
-                }
-                items={items}
-                workView={chat.displayed ?? undefined}
-                connected={chat.connected}
-                sentRequest={chat.sentRequest}
-                target={chat.target}
-                readingHistory={chat.readingHistory}
-                obscured={settings.showing || view !== "chat"}
-                onLatest={chat.showLatest}
-                hasMore={chat.hasMore}
-                hasNewer={chat.hasNewer}
-                loadingNewer={chat.loadingNewer}
-                newerError={chat.newerError}
-                onNewer={chat.loadNewer}
-                loadingEarlier={chat.loadingEarlier}
-                earlierError={chat.earlierError}
-                onEarlier={chat.loadEarlier}
-                onResend={resend}
-                onReference={reference}
-              />
-              {chat.view ? (
-                <Composer
-                  ref={dock.ref}
-                  inputRef={input}
-                  draft={draft}
-                  conversations={
-                    team
-                      ? []
-                      : (bots.find((item) => item.id === bot.id)
-                          ?.conversations ?? [])
+              >
+                <ChatHeader
+                  conversationTitle={
+                    !team && conversationId !== bot.id
+                      ? (directory.conversation?.title ?? t("新会话"))
+                      : undefined
                   }
-                  key={chat.view.id}
-                  members={referenceBots}
-                  botName={team?.name ?? bot.name}
-                  conversationId={team ? bot.id : chat.view.id}
-                  connected={chat.connected}
-                  busy={chat.connected && chat.view.busy}
-                  sending={chat.sending}
+                  members={members}
+                  bot={team ? { ...bot, name: team.name } : bot}
+                  busy={chat.activity.length > 0}
+                  activity={chat.activity}
                   stopping={chat.stopping}
-                  onSend={chat.send}
-                  onStop={chat.stop}
-                  computerReady={Boolean(
-                    computer.status?.authorized &&
-                      (computer.status.capabilities.files ||
-                        computer.status.scope),
-                  )}
-                  onComputerRequired={() => {
-                    setPanel("computer");
-                    setExpanded(false);
-                    setDetailPanel("computer");
-                    setDetailsOpen(true);
-                  }}
-                  status={
-                    chat.connected && (
-                      <RuntimeStatus
-                        state={chat.view.runtime}
-                        onDraft={(text) => draft.update({ text })}
-                      />
-                    )
+                  detailsOpen={detailsOpen}
+                  provider={chat.view?.engine?.provider}
+                  onDetails={() =>
+                    detailsOpen ? showPanel("root") : setDetailsOpen(true)
                   }
                 />
-              ) : null}
-            </main>
-          </TeamMembers>
-        )}
-      </Workspace>
-      <SearchDialog
-        open={searchOpen}
-        onOpenChange={setSearchOpen}
-        trigger={searchTrigger}
-        bots={bots}
-        teams={directory.teams}
-        search={search}
-        onNavigate={() => setView("chat")}
-      />
-    </FilePreviewContext>
+                <span className="sr-only" role="status">
+                  {connection}
+                </span>
+                <Messages
+                  botId={conversationId}
+                  chatKey={chatKey}
+                  chatRoute={chatRoute}
+                  ready={
+                    (Boolean(chat.view) || Boolean(chat.error)) &&
+                    !chat.restoring
+                  }
+                  busy={chat.connected && Boolean(chat.view?.busy)}
+                  bot={bot}
+                  activity={chat.activity}
+                  bots={bots}
+                  botName={team?.name ?? bot.name}
+                  createdAt={
+                    team
+                      ? undefined
+                      : conversationId === bot.id
+                        ? bot.createdAt
+                        : directory.conversation?.createdAt
+                  }
+                  items={items}
+                  workView={chat.displayed ?? undefined}
+                  connected={chat.connected}
+                  sentRequest={chat.sentRequest}
+                  target={chat.target}
+                  readingHistory={chat.readingHistory}
+                  obscured={settings.showing || view !== "chat"}
+                  onLatest={chat.showLatest}
+                  hasMore={chat.hasMore}
+                  hasNewer={chat.hasNewer}
+                  loadingNewer={chat.loadingNewer}
+                  newerError={chat.newerError}
+                  onNewer={chat.loadNewer}
+                  loadingEarlier={chat.loadingEarlier}
+                  earlierError={chat.earlierError}
+                  onEarlier={chat.loadEarlier}
+                  onResend={resend}
+                  onReference={reference}
+                />
+                {chat.view ? (
+                  <Composer
+                    ref={dock.ref}
+                    inputRef={input}
+                    draft={draft}
+                    onCaretChange={(position) => {
+                      caret.current = position;
+                    }}
+                    conversations={
+                      team
+                        ? []
+                        : (bots.find((item) => item.id === bot.id)
+                            ?.conversations ?? [])
+                    }
+                    key={chat.view.id}
+                    members={referenceBots}
+                    botName={team?.name ?? bot.name}
+                    conversationId={team ? bot.id : chat.view.id}
+                    connected={chat.connected}
+                    busy={chat.connected && chat.view.busy}
+                    sending={chat.sending}
+                    stopping={chat.stopping}
+                    onSend={chat.send}
+                    onStop={chat.stop}
+                    computerReady={Boolean(
+                      computer.status?.authorized &&
+                        (computer.status.capabilities.files ||
+                          computer.status.scope),
+                    )}
+                    onComputerRequired={() => {
+                      setPanel("computer");
+                      setExpanded(false);
+                      setDetailPanel("computer");
+                      setDetailsOpen(true);
+                    }}
+                    status={
+                      chat.connected && (
+                        <RuntimeStatus
+                          state={chat.view.runtime}
+                          onDraft={(text) => draft.update({ text })}
+                        />
+                      )
+                    }
+                  />
+                ) : null}
+              </main>
+            </TeamMembers>
+          )}
+        </Workspace>
+        <SearchDialog
+          open={searchOpen}
+          onOpenChange={setSearchOpen}
+          trigger={searchTrigger}
+          bots={bots}
+          teams={directory.teams}
+          search={search}
+          onNavigate={() => setView("chat")}
+        />
+      </FilePreviewContext>
+    </ProjectContext>
   );
 }
 

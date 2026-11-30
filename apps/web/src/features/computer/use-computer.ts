@@ -54,6 +54,7 @@ export function useComputer(
   useErrorNotice(error, refresh);
   return {
     status,
+    revision: binding?.revision ?? 0,
     directory: binding?.directory ?? null,
     busy,
     error,

@@ -97,6 +97,32 @@ test("the official daemon handles upload, command output, artifact snapshots and
   }
 });
 
+test("project previews read the selected daemon and reject links outside its directory", async () => {
+  const { env, files } = await setup();
+  getOrThrow(
+    await env.writeFile("remote.ts", "export const remote = true;", context),
+  );
+  const root = await files.projectList(1, {}, context);
+  expect(root.directory).toBe(env.cwd);
+  const file = await files.projectRead(1, "remote.ts", root.scope, context);
+  expect(file.text).toBe("export const remote = true;");
+  getOrThrow(
+    await env.exec(
+      [
+        process.execPath,
+        "-e",
+        "require('fs').symlinkSync(process.argv[1], 'linked', 'junction')",
+        process.cwd(),
+      ],
+      {},
+      context,
+    ),
+  );
+  await expect(
+    files.projectList(1, { path: "linked", scope: root.scope }, context),
+  ).rejects.toThrow();
+});
+
 test("daemon timeout and cancellation end one command and preserve other connections", async () => {
   const { env } = await setup();
   const other = await setup();
