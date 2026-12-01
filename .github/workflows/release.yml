@@ -51,6 +51,9 @@ jobs:
             .node-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint && pnpm typecheck
+      - uses: docker/setup-docker-action@v5
+        with:
+          daemon-config: '{"features":{"containerd-snapshotter":true}}'
       - name: Build and test release images
         run: |
           docker build -f deploy/Dockerfile -t domos-app:test .

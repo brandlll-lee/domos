@@ -109,6 +109,23 @@ test("release workflow prepares only Windows desktop assets and reuses the check
   );
   assert.equal(workflow.jobs.desktop["runs-on"], "windows-latest");
   assert.ok(workflow.jobs.images.needs.includes("checks"));
+  const imageSteps = workflow.jobs.images.steps;
+  const dockerSetup = imageSteps.findIndex((step) =>
+    step.uses?.startsWith("docker/setup-docker-action@"),
+  );
+  assert.ok(dockerSetup >= 0);
+  assert.equal(
+    JSON.parse(imageSteps[dockerSetup].with["daemon-config"]).features[
+      "containerd-snapshotter"
+    ],
+    true,
+  );
+  assert.ok(
+    dockerSetup <
+      imageSteps.findIndex(
+        (step) => step.name === "Build and test release images",
+      ),
+  );
   assert.ok(
     workflow.jobs.desktop.steps.some((step) =>
       step.run?.includes("--win --x64"),
