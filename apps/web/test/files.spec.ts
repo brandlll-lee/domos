@@ -713,10 +713,43 @@ test("PDF preview renders selectable pages in both themes and a narrow panel", a
   await expect(
     page.getByRole("button", { name: "移除文件 阅读.pdf", exact: true }),
   ).toBeVisible();
+  const attached = (await composerFiles(page))[0];
+  if (!attached) throw new Error("PDF attachment required");
+  const source = `/files/${attached.ownerBotId}/${attached.id}`;
+  const requested = Promise.withResolvers<void>();
+  const continueRead = Promise.withResolvers<void>();
+  const cancelled: string[] = [];
+  page.on("requestfailed", (request) => {
+    if (new URL(request.url()).pathname === source)
+      cancelled.push(request.failure()?.errorText ?? "Read failed");
+  });
+  await page.route(`**${source}`, async (route) => {
+    requested.resolve();
+    await continueRead.promise;
+    await route.continue();
+  });
   await page
     .getByRole("textbox", { name: "消息", exact: true })
     .fill("阅读文件");
   await page.getByRole("button", { name: "发送", exact: true }).click();
+  try {
+    await requested.promise;
+    const client: RouterClient<AppRouter> = createORPCClient(
+      new RPCLink({ url: `${service.url}/rpc` }),
+    );
+    await client.bots.create({
+      name: "目录更新",
+      requestId: crypto.randomUUID(),
+    });
+    await expect(
+      page.getByRole("link", { name: "目录更新", exact: true }),
+    ).toBeAttached();
+  } finally {
+    continueRead.resolve();
+  }
+  await expect(page.locator(".file-card-thumbnail img")).toBeVisible();
+  expect(cancelled).toEqual([]);
+  await page.unroute(`**${source}`);
   await page
     .getByRole("button", { name: "预览 阅读.pdf", exact: true })
     .click();

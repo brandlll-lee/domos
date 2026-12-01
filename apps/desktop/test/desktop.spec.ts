@@ -6,13 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import {
-  type ElectronApplication,
-  expect,
-  type Page,
-  test,
-} from "@playwright/test";
+import { type ElectronApplication, expect, type Page } from "@playwright/test";
 import { composerFiles } from "../../web/test/fixtures/chat-ui.ts";
+import { test } from "./electron.ts";
 import { workspacePage } from "./pages.ts";
 
 async function captureWindow(
@@ -44,7 +40,7 @@ async function captureWindow(
 }
 
 test("Windows caption buttons control the window in a compact title bar", async ({
-  playwright,
+  launchElectron,
 }) => {
   test.skip(process.platform !== "win32", "Windows caption controls");
   const directory = await mkdtemp(join(tmpdir(), "domos-caption-"));
@@ -61,7 +57,7 @@ test("Windows caption buttons control the window in a compact title bar", async 
     ),
   );
   delete env.ELECTRON_RUN_AS_NODE;
-  const desktop = await playwright._electron.launch({
+  const desktop = await launchElectron({
     executablePath,
     args: [
       fileURLToPath(new URL("./entry.mjs", import.meta.url)),
@@ -131,7 +127,7 @@ test("Windows caption buttons control the window in a compact title bar", async 
 });
 
 test("native setup starts and resumes with Docker unavailable", async ({
-  playwright,
+  launchElectron,
 }, testInfo) => {
   test.setTimeout(120_000);
   const directory = await mkdtemp(join(tmpdir(), "domos-native-"));
@@ -153,7 +149,7 @@ test("native setup starts and resumes with Docker unavailable", async ({
   );
   delete env.ELECTRON_RUN_AS_NODE;
   env.PATH = directory;
-  let desktop = await playwright._electron.launch({
+  let desktop = await launchElectron({
     executablePath,
     args,
     env,
@@ -263,7 +259,7 @@ test("native setup starts and resumes with Docker unavailable", async ({
     expect(firstGrant.total).toBe(1);
 
     await desktop.close();
-    desktop = await playwright._electron.launch({ executablePath, args, env });
+    desktop = await launchElectron({ executablePath, args, env });
     let resumed = await workspacePage(desktop, origin);
     expect(
       await resumed.evaluate(async () => {
@@ -274,7 +270,7 @@ test("native setup starts and resumes with Docker unavailable", async ({
 
     await desktop.context().clearCookies();
     await desktop.close();
-    desktop = await playwright._electron.launch({ executablePath, args, env });
+    desktop = await launchElectron({ executablePath, args, env });
     resumed = await workspacePage(desktop, origin);
     expect(
       await resumed.evaluate(async () => {
@@ -502,7 +498,7 @@ test("native setup starts and resumes with Docker unavailable", async ({
 });
 
 test("desktop opens setup, pairs a remote Domos and restores the connection", async ({
-  playwright,
+  launchElectron,
 }, testInfo) => {
   test.setTimeout(120_000);
   const directory = await mkdtemp(join(tmpdir(), "domos-desktop-"));
@@ -537,7 +533,7 @@ test("desktop opens setup, pairs a remote Domos and restores the connection", as
   );
   delete env.ELECTRON_RUN_AS_NODE;
   env.PATH = directory;
-  let desktop = await playwright._electron.launch({
+  let desktop = await launchElectron({
     executablePath,
     args,
     env,
@@ -866,7 +862,7 @@ test("desktop opens setup, pairs a remote Domos and restores the connection", as
       testInfo.outputPath("settings-zoom.png"),
     );
     await desktop.close();
-    desktop = await playwright._electron.launch({
+    desktop = await launchElectron({
       executablePath,
       args,
       env,

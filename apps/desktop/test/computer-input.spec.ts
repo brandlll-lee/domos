@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { z } from "zod";
 import { runAssistant } from "../../../packages/agent/src/computer/assistant.ts";
 import { assistInput } from "../../../packages/agent/src/computer/assistant-action.ts";
@@ -13,6 +13,7 @@ import type {
   ProductResult,
   ProductTool,
 } from "../../../packages/agent/src/harness/types.ts";
+import { test } from "./electron.ts";
 
 const electronEnv = Object.fromEntries(
   Object.entries(process.env).filter(
@@ -22,13 +23,13 @@ const electronEnv = Object.fromEntries(
 );
 
 test("native desktop input, cursor and conditions use the driver session", async ({
-  playwright,
+  launchElectron,
 }) => {
   test.skip(
     process.platform !== "win32",
     "Native input needs an interactive desktop and OS permissions",
   );
-  const application = await playwright._electron.launch({
+  const application = await launchElectron({
     args: [fileURLToPath(new URL("./input-entry.mjs", import.meta.url))],
     env: electronEnv,
   });
@@ -438,13 +439,13 @@ test("native desktop input, cursor and conditions use the driver session", async
 });
 
 test("desktop viewers retain input and close their own native sessions", async ({
-  playwright,
+  launchElectron,
 }) => {
   test.skip(
     process.platform !== "win32",
     "Native input needs an interactive desktop and OS permissions",
   );
-  const application = await playwright._electron.launch({
+  const application = await launchElectron({
     args: [fileURLToPath(new URL("./input-entry.mjs", import.meta.url))],
     env: electronEnv,
   });

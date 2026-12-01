@@ -3,10 +3,11 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./electron.ts";
 
 test("startup shows the approved companions in both themes and a narrow window", async ({
-  playwright,
+  launchElectron,
 }, testInfo) => {
   const directory = await mkdtemp(join(tmpdir(), "domos-avatars-"));
   await writeFile(
@@ -19,7 +20,7 @@ test("startup shows the approved companions in both themes and a narrow window",
     ),
   );
   delete env.ELECTRON_RUN_AS_NODE;
-  const desktop = await playwright._electron.launch({
+  const desktop = await launchElectron({
     executablePath: createRequire(new URL("../package.json", import.meta.url))(
       "electron",
     ) as string,

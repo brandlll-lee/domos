@@ -3,10 +3,11 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./electron.ts";
 
 test("Windows distribution retains its profile and exposes the Domos executable icon", async ({
-  playwright,
+  launchElectron,
 }) => {
   test.skip(process.platform !== "win32");
   const directory = await mkdtemp(join(tmpdir(), "domos-identity-"));
@@ -40,7 +41,7 @@ $icon.Dispose()
     ],
     { windowsHide: true },
   );
-  const desktop = await playwright._electron.launch({
+  const desktop = await launchElectron({
     executablePath,
     args: [`--user-data-dir=${directory}`],
   });

@@ -5,11 +5,12 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./electron.ts";
 import { workspacePage } from "./pages.ts";
 
 test("new desktop installations retain the system preference after setup", async ({
-  playwright,
+  launchElectron,
 }) => {
   const profile = await mkdtemp(join(tmpdir(), "domos-system-language-"));
   const env = Object.fromEntries(
@@ -20,7 +21,7 @@ test("new desktop installations retain the system preference after setup", async
   );
   try {
     for (let start = 0; start < 2; start++) {
-      const desktop = await playwright._electron.launch({
+      const desktop = await launchElectron({
         executablePath: createRequire(
           new URL("../package.json", import.meta.url),
         )("electron") as string,
@@ -53,7 +54,7 @@ test("new desktop installations retain the system preference after setup", async
 });
 
 test("desktop language persists across workspaces and restarts and updates native menus", async ({
-  playwright,
+  launchElectron,
 }, info) => {
   test.setTimeout(90_000);
   const directory = await mkdtemp(join(tmpdir(), "domos-language-"));
@@ -102,7 +103,7 @@ test("desktop language persists across workspaces and restarts and updates nativ
     ),
   );
   const launch = () =>
-    playwright._electron.launch({
+    launchElectron({
       executablePath: createRequire(
         new URL("../package.json", import.meta.url),
       )("electron") as string,

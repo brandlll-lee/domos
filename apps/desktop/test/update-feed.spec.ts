@@ -5,11 +5,12 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { stringify } from "yaml";
+import { test } from "./electron.ts";
 
 test("the Windows updater selects release channels and verifies downloaded bytes", async ({
-  playwright,
+  launchElectron,
 }) => {
   test.skip(process.platform !== "win32", "Windows installer updates");
   const directory = await mkdtemp(join(tmpdir(), "domos-update-feed-"));
@@ -84,7 +85,7 @@ test("the Windows updater selects release channels and verifies downloaded bytes
   );
   delete env.ELECTRON_RUN_AS_NODE;
   env.LOCALAPPDATA = join(directory, "cache");
-  const desktop = await playwright._electron.launch({
+  const desktop = await launchElectron({
     executablePath: require("electron") as string,
     args: [directory],
     env,

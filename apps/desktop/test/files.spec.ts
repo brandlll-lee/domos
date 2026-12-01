@@ -12,14 +12,15 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { pdf } from "../../../packages/agent/test/fixtures/pdf.ts";
 import { png } from "../../../packages/agent/test/fixtures/png.ts";
 import { composerFiles } from "../../web/test/fixtures/chat-ui.ts";
+import { test } from "./electron.ts";
 import { workspacePage } from "./pages.ts";
 
 test("desktop uploads, previews, searches and downloads saved files", async ({
-  playwright,
+  launchElectron,
 }, testInfo) => {
   test.setTimeout(120_000);
   const directory = await mkdtemp(join(tmpdir(), "domos-desktop-files-"));
@@ -51,7 +52,7 @@ test("desktop uploads, previews, searches and downloads saved files", async ({
     join(profile, "language.json"),
     JSON.stringify({ preference: "zh-CN" }),
   );
-  const desktop = await playwright._electron.launch({
+  const desktop = await launchElectron({
     executablePath,
     args: [
       fileURLToPath(new URL("./entry.mjs", import.meta.url)),

@@ -6,11 +6,12 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./electron.ts";
 import { workspacePage } from "./pages.ts";
 
 test("desktop notification IPC preserves workspace identity and unread counts", async ({
-  playwright,
+  launchElectron,
 }) => {
   test.setTimeout(90_000);
   const directory = await mkdtemp(join(tmpdir(), "domos-notifications-"));
@@ -62,7 +63,7 @@ test("desktop notification IPC preserves workspace identity and unread counts", 
         entry[1] !== undefined && entry[0] !== "ELECTRON_RUN_AS_NODE",
     ),
   );
-  const desktop = await playwright._electron.launch({
+  const desktop = await launchElectron({
     executablePath: createRequire(new URL("../package.json", import.meta.url))(
       "electron",
     ) as string,

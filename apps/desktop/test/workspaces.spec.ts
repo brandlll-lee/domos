@@ -13,11 +13,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./electron.ts";
 import { workspacePage } from "./pages.ts";
 
 test("workspaces switch in one window and preserve identity, authorization and reading state", async ({
-  playwright,
+  launchElectron,
 }, info) => {
   test.setTimeout(150_000);
   const directory = await mkdtemp(join(tmpdir(), "domos-workspaces-"));
@@ -65,8 +66,8 @@ test("workspaces switch in one window and preserve identity, authorization and r
         entry[1] !== undefined && entry[0] !== "ELECTRON_RUN_AS_NODE",
     ),
   );
-  const launch = async () => {
-    const application = await playwright._electron.launch({
+  const launch = () =>
+    launchElectron({
       timeout: 30_000,
       executablePath: createRequire(
         new URL("../package.json", import.meta.url),
@@ -77,24 +78,7 @@ test("workspaces switch in one window and preserve identity, authorization and r
       ],
       env,
     });
-    await application.context().tracing.start({
-      screenshots: true,
-      snapshots: true,
-      sources: true,
-    });
-    return application;
-  };
   let desktop = await launch();
-  let trace = 0;
-  const close = async () => {
-    try {
-      await desktop.context().tracing.stop({
-        path: info.outputPath(`workspace-${++trace}.zip`),
-      });
-    } finally {
-      await desktop.close();
-    }
-  };
   const selected = async () =>
     JSON.parse(await readFile(join(profile, "instances.json"), "utf8"))
       .selected;
@@ -489,7 +473,7 @@ test("workspaces switch in one window and preserve identity, authorization and r
     await expect(
       pageA.getByRole("textbox", { name: "消息", exact: true }),
     ).toHaveText("A 的草稿");
-    await close();
+    await desktop.close();
     desktop = await launch();
     pageA = await workspacePage(desktop, a.origin);
     await expect(
@@ -523,7 +507,7 @@ test("workspaces switch in one window and preserve identity, authorization and r
       ),
     ).toBe(true);
   } finally {
-    await close();
+    await desktop.close();
     for (const { worker } of servers) {
       if (worker.exitCode !== null || worker.signalCode !== null) continue;
       const exited = once(worker, "exit");

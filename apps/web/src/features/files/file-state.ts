@@ -20,24 +20,27 @@ export type FileSummary = {
 };
 const summaries = new Map<
   string,
-  ReturnType<typeof createReadState<FileSummary>>
+  ReturnType<typeof createReadState<FileSummary>> & { botId: number }
 >();
 let summaryQueue: Promise<unknown> = Promise.resolve();
 export function fileSummary(botId: number, file: Attachment) {
   const key = JSON.stringify([botId, file.id]);
   let store = summaries.get(key);
   if (!store) {
-    store = createReadState<FileSummary>((signal) => {
-      const pending = summaryQueue
-        .catch(() => {})
-        .then(async () => {
-          signal.throwIfAborted();
-          const { readCardPreview } = await import("./card-preview.ts");
-          return readCardPreview(botId, file, signal);
-        });
-      summaryQueue = pending;
-      return pending;
-    });
+    store = {
+      botId,
+      ...createReadState<FileSummary>((signal) => {
+        const pending = summaryQueue
+          .catch(() => {})
+          .then(async () => {
+            signal.throwIfAborted();
+            const { readCardPreview } = await import("./card-preview.ts");
+            return readCardPreview(botId, file, signal);
+          });
+        summaryQueue = pending;
+        return pending;
+      }),
+    };
     summaries.set(key, store);
     if (summaries.size > MAX_CACHED_FILES) {
       const oldest = summaries.keys().next().value;
@@ -190,8 +193,11 @@ export function receiveConversationFiles(
   }
 }
 export function clearFiles(ids?: Set<number>) {
-  for (const store of summaries.values()) store.dispose();
-  summaries.clear();
+  for (const [key, store] of summaries)
+    if (!ids?.has(store.botId)) {
+      store.dispose();
+      summaries.delete(key);
+    }
   for (const [key, store] of previews)
     if (!ids?.has(store.botId)) {
       store.read.dispose();
