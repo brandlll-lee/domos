@@ -47,6 +47,10 @@ test("desktop uploads, previews, searches and downloads saved files", async ({
   env.PATH = directory;
   const profile = join(directory, "profile");
   await mkdir(profile);
+  await writeFile(
+    join(profile, "language.json"),
+    JSON.stringify({ preference: "zh-CN" }),
+  );
   const desktop = await playwright._electron.launch({
     executablePath,
     args: [

@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +9,10 @@ test("startup shows the approved companions in both themes and a narrow window",
   playwright,
 }, testInfo) => {
   const directory = await mkdtemp(join(tmpdir(), "domos-avatars-"));
+  await writeFile(
+    join(directory, "language.json"),
+    JSON.stringify({ preference: "zh-CN" }),
+  );
   const env = Object.fromEntries(
     Object.entries(process.env).filter(
       (entry): entry is [string, string] => entry[1] !== undefined,

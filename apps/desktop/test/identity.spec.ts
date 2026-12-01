@@ -10,6 +10,10 @@ test("Windows distribution retains its profile and exposes the Domos executable 
 }) => {
   test.skip(process.platform !== "win32");
   const directory = await mkdtemp(join(tmpdir(), "domos-identity-"));
+  await writeFile(
+    join(directory, "language.json"),
+    JSON.stringify({ preference: "zh-CN" }),
+  );
   const executablePath = resolve("apps/desktop/release/win-unpacked/Domos.exe");
   const script = join(directory, "icon.ps1");
   await writeFile(
