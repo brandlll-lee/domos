@@ -156,6 +156,8 @@ Pi Durable 1.4.0 stores Bot tasks. Native Harness processes own model loops. Dom
 | Reuse local web results only when their execution inputs match; rerun changed or failed files | `.github/ci.mjs` `webFingerprints`, `verifyWeb`; `.github/verify.test.mjs` |
 | Wait for saved attachment removal before reload | `apps/web/test/drafts.spec.ts` delayed IndexedDB transaction |
 | Hold Electron readiness until its test connection starts | `apps/desktop/test/entry.mjs`; `.github/desktop-startup.test.mjs` |
+| Surface native media failures while workspace updates continue | `MediaPreview` owns loading and native listeners; `apps/desktop/test/files.spec.ts` checks the decoder error before the visible recovery notice |
+| Include changed desktop tests and file-preview consumers in the execution plan | `.github/ci.test.mjs` checks test inclusion, deduplication and packaging scope |
 | Bound test concurrency on each host | `vitest.config.ts` two workers; existing single-worker Playwright configs |
 
 ## Environment secrets

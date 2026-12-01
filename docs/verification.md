@@ -37,6 +37,8 @@ It must return `.githooks`.
 
 `.github/ci.mjs` owns change selection, test files, build commands, arguments and job budgets. CI passes its Git selection to the same `pnpm verify --job <name>` entry. Workflow files provide operating systems, display services, sandbox prerequisites, shards and artifact uploads. Vitest uses two workers. Browser and desktop suites use one worker per runner.
 
+Changed desktop test files enter the selected desktop command once. File-preview and shared attachment changes also select the desktop file workflow. Packaged identity tests retain their installer prerequisite.
+
 Generic Web tests run on two Linux shards. Playwright partitions individual tests with `fullyParallel`; each runner still executes one test at a time. Runtime coordination selects Linux native checks. Harness, native computer and desktop boundaries retain three-platform native checks. Computer input runs on Windows and macOS. Its `@input` Web cases verify real pointer, keyboard, scrolling and recovery behavior. Native desktop tests remain serial.
 
 Ordinary push and PR matrices stop their remaining entries after a failure. Manual full validation collects every matrix result. New runs cancel old runs for the same workflow and ref. Job timeouts bound each run. The result job always reports selected checks. A scope omission is not a passing test. Failed, cancelled and unexpectedly skipped checks fail the gate.
@@ -56,5 +58,7 @@ Node mismatch, failed commands, terminated processes and missing requested check
 `.github/ci.test.mjs` rejects GUI and packaging fanout from business or CI-only changes. `.github/verify.test.mjs` checks plan coverage, process failures, staged snapshots and real pushes to a temporary local remote. It compares local and CI plans, verifies exact-tree reuse and environment invalidation, and confirms that repeated failed checks leave the remote tip unchanged.
 
 `apps/web/test/drafts.spec.ts` delays the actual IndexedDB write before checking attachment removal across reload. `.github/desktop-startup.test.mjs` observes Electron readiness before and after the official test connection starts.
+
+`apps/desktop/test/files.spec.ts` checks the native decoder error before asserting the visible media notice. The same workflow verifies playback, seeking, downloads and cleanup. A missing notice with a confirmed decoder error is a product failure.
 
 Historical fault injection runs only in temporary copies. Keep its failure reason and restored result in the local specification evidence. Do not retain faulty product implementations.

@@ -16,30 +16,37 @@ export default function MediaPreview({
   useLocale();
   const player = useRef<HTMLMediaElement | null>(null);
   const [error, setError] = useState(false);
+  const src = fileUrl(botId, file.id);
+  const summary = fileSummary(botId, file);
   useEffect(() => {
     const media = player.current;
-    return () => {
-      if (media) {
-        media.pause();
-        media.removeAttribute("src");
-        media.load();
+    if (!media) return;
+    const onError = () => setError(true);
+    const onMetadata = () => {
+      if (Number.isFinite(media.duration)) {
+        summary.receive({
+          ...summary.snapshot().data,
+          duration: media.duration,
+        });
       }
     };
-  }, []);
+    media.addEventListener("error", onError);
+    media.addEventListener("loadedmetadata", onMetadata);
+    setError(false);
+    media.src = src;
+    return () => {
+      media.removeEventListener("error", onError);
+      media.removeEventListener("loadedmetadata", onMetadata);
+      media.pause();
+      media.removeAttribute("src");
+      media.load();
+    };
+  }, [src, summary]);
   const properties = {
     className: "file-media",
     controls: true,
     preload: "metadata",
-    src: fileUrl(botId, file.id),
     "aria-label": file.name,
-    onError: () => setError(true),
-    onLoadedMetadata: () => {
-      const duration = player.current?.duration;
-      if (duration !== undefined && Number.isFinite(duration)) {
-        const store = fileSummary(botId, file);
-        store.receive({ ...store.snapshot().data, duration });
-      }
-    },
   };
   return (
     <div className="file-media-container">

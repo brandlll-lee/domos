@@ -611,6 +611,13 @@ test("desktop uploads, previews, searches and downloads saved files", async ({
     await panel
       .locator("video")
       .evaluate((video: HTMLVideoElement) => video.play().catch(() => {}));
+    await expect
+      .poll(() =>
+        panel
+          .locator("video")
+          .evaluate((video: HTMLVideoElement) => video.error?.code),
+      )
+      .toBe(4);
     await expect(panel.getByRole("alert")).toContainText("编码无法");
     await expect(
       panel.getByRole("button", { name: "下载文件", exact: true }),
