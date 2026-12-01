@@ -2,7 +2,7 @@ import { EngineMark } from "@domos/ui/avatar";
 import { Button } from "@domos/ui/controls";
 import { Disclosure } from "@domos/ui/disclosure";
 import { Loading } from "@domos/ui/loading";
-import { locale } from "@domos/ui/locale";
+import { dateTimeFormat } from "@domos/ui/locale";
 import { t, useLocale } from "@domos/ui/use-locale";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
@@ -171,14 +171,11 @@ export function WorkList({
                       <span>· {run.duration}</span>
                       {run.startedAt !== undefined && (
                         <time dateTime={new Date(run.startedAt).toISOString()}>
-                          {new Date(run.startedAt).toLocaleTimeString(
-                            locale.language(),
-                            {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                              hour12: false,
-                            },
-                          )}
+                          {dateTimeFormat({
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: false,
+                          }).format(run.startedAt)}
                         </time>
                       )}
                     </span>

@@ -4,7 +4,7 @@ import { BotAvatar, EngineMark } from "@domos/ui/avatar";
 import { Button } from "@domos/ui/controls";
 import { TextField } from "@domos/ui/field";
 import { LoadingDots } from "@domos/ui/loading";
-import { locale } from "@domos/ui/locale";
+import { dateTimeFormat } from "@domos/ui/locale";
 import { ActionMenu } from "@domos/ui/menu";
 import { StatusDot } from "@domos/ui/status-dot";
 import { t, useLocale } from "@domos/ui/use-locale";
@@ -108,9 +108,15 @@ export function ConversationState({
       {updatedAt && (
         <time
           dateTime={new Date(updatedAt).toISOString()}
-          title={new Date(updatedAt).toLocaleString(locale.language(), {
+          title={dateTimeFormat({
+            year: "numeric",
+            month: "numeric",
+            day: "numeric",
+            hour: "numeric",
+            minute: "numeric",
+            second: "numeric",
             hour12: false,
-          })}
+          }).format(updatedAt)}
         >
           {conversationTime(updatedAt, now)}
         </time>

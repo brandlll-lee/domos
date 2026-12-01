@@ -26,7 +26,7 @@ const minutes = numbers(60);
 const zones = Intl.supportedValuesOf("timeZone");
 export function scheduleSummary(schedule: Schedule) {
   return schedule.type === "cron"
-    ? routineTimeLabel(schedule.expression)
+    ? routineTimeLabel(schedule.expression, t)
     : new Date(schedule.at).toLocaleString(locale.language(), {
         timeZone: schedule.timeZone,
         month: "long",
@@ -254,7 +254,7 @@ export function ScheduleEditor({
             onValueChange={(day) => update({ day })}
             items={days.map((label, index) => ({
               value: String(index),
-              label,
+              label: t(label),
             }))}
           />
         </div>

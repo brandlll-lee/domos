@@ -1,6 +1,6 @@
 import type { ChatMessage } from "@domos/agent/messages";
 import { Button } from "@domos/ui/controls";
-import { locale } from "@domos/ui/locale";
+import { dateTimeFormat } from "@domos/ui/locale";
 import { ActionMenu } from "@domos/ui/menu";
 import { PanelHeader } from "@domos/ui/panel";
 import { Popover } from "@domos/ui/popover";
@@ -162,10 +162,10 @@ export function WorkDetail({
                     {provider ?? t("Harness 未记录")} · {model}
                   </p>
                   <p>
-                    {date?.toLocaleString(locale.language(), dateOptions) ??
-                      t("开始时间未知")}
-                    {end &&
-                      ` – ${end.toLocaleString(locale.language(), dateOptions)}`}
+                    {date
+                      ? dateTimeFormat(dateOptions).format(date)
+                      : t("开始时间未知")}
+                    {end && ` – ${dateTimeFormat(dateOptions).format(end)}`}
                   </p>
                   {turn.run?.evidence?.toolCalls !== undefined && (
                     <p>

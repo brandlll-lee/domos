@@ -46,7 +46,7 @@ export function ApprovalSetting({
         disabled={disabled || saving || !config}
         items={[
           ...(automatic ? [{ value: "", label: t("旧版自动批准") }] : []),
-          ...modes.map((value) => ({ value, label: approvalLabels[value] })),
+          ...modes.map((value) => ({ value, label: t(approvalLabels[value]) })),
         ]}
         onValueChange={(value) => {
           if (config && modes.includes(value as ApprovalMode))

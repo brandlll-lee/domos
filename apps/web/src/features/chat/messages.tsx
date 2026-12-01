@@ -5,7 +5,7 @@ import type { ChatView } from "@domos/agent/view";
 import { WORK_TEXT_LENGTH } from "@domos/agent/work/limits";
 import { Button } from "@domos/ui/controls";
 import { Loading } from "@domos/ui/loading";
-import { locale } from "@domos/ui/locale";
+import { dateTimeFormat } from "@domos/ui/locale";
 import { ActionMenu } from "@domos/ui/menu";
 import { InlineNotice, MessageBubble } from "@domos/ui/message";
 import { ScrollArea } from "@domos/ui/scroll-area";
@@ -96,13 +96,20 @@ function MessageFooter({
       {message.timestamp !== undefined && (
         <time
           dateTime={new Date(message.timestamp).toISOString()}
-          title={new Date(message.timestamp).toLocaleString(locale.language())}
+          title={dateTimeFormat({
+            year: "numeric",
+            month: "numeric",
+            day: "numeric",
+            hour: "numeric",
+            minute: "numeric",
+            second: "numeric",
+          }).format(message.timestamp)}
         >
-          {new Date(message.timestamp).toLocaleTimeString(locale.language(), {
+          {dateTimeFormat({
             hour: "2-digit",
             minute: "2-digit",
             hour12: false,
-          })}
+          }).format(message.timestamp)}
         </time>
       )}
     </div>
@@ -244,13 +251,10 @@ const MessageRow = memo(function MessageRow({
           }
         >
           {message.routine.title} {t(" · 计划")}{" "}
-          {new Date(message.routine.scheduledAt).toLocaleTimeString(
-            locale.language(),
-            {
-              hour: "2-digit",
-              minute: "2-digit",
-            },
-          )}
+          {dateTimeFormat({
+            hour: "2-digit",
+            minute: "2-digit",
+          }).format(message.routine.scheduledAt)}
         </InlineNotice>
       )}
 

@@ -1,6 +1,6 @@
 import type { ChatMessage } from "@domos/agent/messages";
 import { Collapsible, Disclosure } from "@domos/ui/disclosure";
-import { locale } from "@domos/ui/locale";
+import { dateTimeFormat } from "@domos/ui/locale";
 import { t, useLocale } from "@domos/ui/use-locale";
 import { BrainIcon } from "@phosphor-icons/react/dist/csr/Brain";
 import { ChatCircleIcon } from "@phosphor-icons/react/dist/csr/ChatCircle";
@@ -332,12 +332,12 @@ export function WorkEntry({
         time:
           item.startedAt === undefined
             ? t("时间未提供")
-            : new Date(item.startedAt).toLocaleTimeString(locale.language(), {
+            : dateTimeFormat({
                 hour: "2-digit",
                 minute: "2-digit",
                 second: "2-digit",
                 hour12: false,
-              }),
+              }).format(item.startedAt),
         duration: time === "—" ? t("耗时未知") : time,
         content,
       }}

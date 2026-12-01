@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { routineTimeLabel } from "../../agent/src/work/schedule-label.ts";
 import {
   activateLanguage,
   dateTimeFormat,
@@ -21,6 +22,14 @@ import ko from "../src/locales/ko.ts";
 import zhTW from "../src/locales/zh-TW.ts";
 
 describe("application languages", () => {
+  it("translates routine frequencies and retains cron and time values", async () => {
+    await activateLanguage("en");
+    expect(routineTimeLabel("0 9 * * 1", t)).toBe("Every Monday 09:00");
+    expect(routineTimeLabel("0 8 * * 1-5", t)).toBe("Working days 08:00");
+    expect(routineTimeLabel("*/5 * * * *", t)).toBe("*/5 * * * *");
+    expect(routineTimeLabel("0 9 * * 1")).toBe("每周一 09:00");
+    await activateLanguage("zh-CN");
+  });
   it("offers eight languages and distinguishes Chinese scripts", () => {
     expect(languages).toHaveLength(8);
     expect(resolveLanguage("system", ["zh-HK"])).toBe("zh-TW");
@@ -56,6 +65,30 @@ describe("application languages", () => {
     expect(numberFormat()).toBe(numberFormat());
     await activateLanguage("zh-CN");
     expect(t("应用语言")).toBe("应用语言");
+  });
+
+  it("reuses timestamp formatters and retains native date and time text", async () => {
+    const date = new Date("2026-12-01T07:08:09Z");
+    const full = {
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+    } as const;
+    const time = { hour: "2-digit", minute: "2-digit", hour12: false } as const;
+    for (const language of languages) {
+      await activateLanguage(language.id);
+      expect(dateTimeFormat(full).format(date)).toBe(
+        date.toLocaleString(language.id),
+      );
+      expect(dateTimeFormat(time).format(date)).toBe(
+        date.toLocaleTimeString(language.id, time),
+      );
+      expect(dateTimeFormat({ ...time })).toBe(dateTimeFormat(time));
+    }
+    await activateLanguage("zh-CN");
   });
 
   it("covers interface messages and preserves every interpolation parameter", async () => {
