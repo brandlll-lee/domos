@@ -126,7 +126,8 @@ export function scope(paths, fullReason, dependencies) {
     !full &&
     paths.some(ciPath) &&
     paths.every(
-      (path) => ciPath(path) || /^(AGENTS\.md|docs\/.*\.md)$/.test(path),
+      (path) =>
+        ciPath(path) || /^(AGENTS\.md|README.*\.md|docs\/.*\.md)$/.test(path),
     )
   )
     return select({ ci: true }, "CI execution contracts changed");
@@ -481,7 +482,7 @@ export function plan(
         ".github/ci-dependencies.test.mjs",
         ".github/ci-web.test.mjs",
         ".github/ci-metrics.test.mjs",
-        ".github/release.test.mjs",
+        ...(selected.code ? [".github/release.test.mjs"] : []),
       ],
     ],
   };

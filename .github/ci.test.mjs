@@ -48,6 +48,8 @@ test("CI and business changes select only their owning checks", () => {
     "CI changes must use the CI contract gate",
   );
   assert.ok(!JSON.stringify(ci).includes("typecheck"));
+  assert.ok(ci.check.flat().includes(".github/release.test.mjs"));
+  assert.deepEqual(plan(scope([".github/ci.mjs", "README.md"])), ci);
   for (const path of [
     "packages/agent/src/memory.ts",
     "apps/api/src/router.ts",

@@ -10,7 +10,7 @@
 
 [English](README.md) · **简体中文**
 
-**[快速开始](#快速开始)** · **[核心功能](#核心功能)** · **[选择引擎](#选择引擎)** · **[自托管](#自托管与多端互联)** · **[本地开发](#本地开发)**
+**[下载 Windows 版](https://github.com/brandlll-lee/domos/releases/download/v0.1.0-alpha.1/Domos-Setup-0.1.0-alpha.1-x64.exe)** · **[快速开始](#快速开始)** · **[核心功能](#核心功能)** · **[选择引擎](#选择引擎)** · **[本地开发](#本地开发)**
 
 <br>
 
@@ -30,14 +30,9 @@
 
 ### 桌面应用
 
-从源码运行需要安装 **Git**、**Node.js 24+** 和 **pnpm 10.20.0**，然后执行：
+下载 [Domos 0.1.0-alpha.1，适用于 Windows 11 x64](https://github.com/brandlll-lee/domos/releases/download/v0.1.0-alpha.1/Domos-Setup-0.1.0-alpha.1-x64.exe)。打开安装包，选择安装目录，然后启动 Domos。无需安装 Git、Node.js 或下载源码。
 
-```sh
-git clone https://github.com/brandlll-lee/domos.git
-cd domos
-pnpm install --frozen-lockfile
-pnpm desktop
-```
+此 Alpha 安装包尚未签名，Windows 可能显示安全提示。继续安装前，请确认下载来源并核对 [SHA-256 校验值](https://github.com/brandlll-lee/domos/releases/download/v0.1.0-alpha.1/SHA256SUMS)。请保持 Windows 安全防护开启。
 
 应用会带你完成设置：
 
@@ -49,7 +44,9 @@ Domos 会准备好第一个 Bot。以后可以创建更多 Bot，分别设置名
 
 **直接运行**无需 Docker。Docker 工作电脑需要已启动的 Linux Docker 引擎与 Compose。首次准备可能需要下载和构建。
 
-Windows 已有桌面测试与打包流程。macOS 和 Linux 已有打包配置，仍需分别验收。构建安装包见[本地开发](#本地开发)。
+有新版本时，Domos 会显示更新提示。点击**更新并重启**后开始下载。Domos 保存草稿，等待本地任务结束，再安装更新。升级 Alpha 前请备份数据。
+
+支持范围见[发布说明](https://github.com/brandlll-lee/domos/releases/tag/v0.1.0-alpha.1)。本次不提供 Windows 10、Windows ARM64、macOS 和 Linux 桌面版。
 
 ### 浏览器
 
@@ -139,6 +136,15 @@ sh deploy/install.sh
 [![pnpm](https://img.shields.io/badge/pnpm-10.20.0-orange)](package.json)
 
 Domos 使用 TypeScript、React 19、Vite 和 Electron。模块职责与开发流程见 [AGENTS.md](AGENTS.md)。
+
+从源码运行需要 Git、Node.js 24+ 和 pnpm 10.20.0。执行：
+
+```sh
+git clone https://github.com/brandlll-lee/domos.git
+cd domos
+pnpm install --frozen-lockfile
+pnpm desktop
+```
 
 <details>
 <summary>开发与测试命令</summary>

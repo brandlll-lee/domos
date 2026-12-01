@@ -10,7 +10,7 @@ Bring your own agents and subscriptions (BYOA & BYOS). Turn native agents like C
 
 **English** · [简体中文](README.zh-CN.md)
 
-**[Quick Start](#quick-start)** · **[Features](#features)** · **[Engines](#choose-an-engine)** · **[Self-Hosting](#self-hosting-and-other-devices)** · **[Development](#development)**
+**[Download for Windows](https://github.com/brandlll-lee/domos/releases/download/v0.1.0-alpha.1/Domos-Setup-0.1.0-alpha.1-x64.exe)** · **[Quick Start](#quick-start)** · **[Features](#features)** · **[Engines](#choose-an-engine)** · **[Development](#development)**
 
 <br>
 
@@ -30,14 +30,9 @@ Bring your own agent engines and subscription accounts (BYOA & BYOS). Turn Codex
 
 ### Desktop app
 
-To run from source, install **Git**, **Node.js 24+**, and **pnpm 10.20.0**. Then run:
+Download [Domos 0.1.0-alpha.1 for Windows 11 x64](https://github.com/brandlll-lee/domos/releases/download/v0.1.0-alpha.1/Domos-Setup-0.1.0-alpha.1-x64.exe). Open the installer, choose an installation folder, and start Domos. You do not need Git, Node.js, or the source code.
 
-```sh
-git clone https://github.com/brandlll-lee/domos.git
-cd domos
-pnpm install --frozen-lockfile
-pnpm desktop
-```
+This Alpha installer is unsigned. Windows may show a security warning. Check the source and [SHA-256 checksums](https://github.com/brandlll-lee/domos/releases/download/v0.1.0-alpha.1/SHA256SUMS) before you proceed. Keep Windows security protection enabled.
 
 The app guides you through setup:
 
@@ -49,7 +44,9 @@ Domos prepares your first Bot. Later, you can create more Bots with their own na
 
 **Run directly** needs no Docker. A Docker work computer needs a running Linux Docker engine and Compose. The first setup can include downloads and builds.
 
-Windows has desktop tests and a packaging workflow. macOS and Linux have build configurations but still need platform validation. To build an installer, see [Development](#development).
+Domos shows a prompt when an update is available. Choose **Update and restart** to download it. Domos saves your drafts and waits for local work to finish before it installs the update. Back up your data before an Alpha upgrade.
+
+See the [release notes](https://github.com/brandlll-lee/domos/releases/tag/v0.1.0-alpha.1) for the support scope. Windows 10, Windows ARM64, macOS, and Linux desktop packages are not part of this release.
 
 ### Browser
 
@@ -139,6 +136,15 @@ See the [deployment guide](deploy/README.md) for networking, HTTPS, work compute
 [![pnpm](https://img.shields.io/badge/pnpm-10.20.0-orange)](package.json)
 
 Domos uses TypeScript, React 19, Vite, and Electron. See [AGENTS.md](AGENTS.md) for module ownership and the development workflow.
+
+To run from source, install Git, Node.js 24+, and pnpm 10.20.0. Run:
+
+```sh
+git clone https://github.com/brandlll-lee/domos.git
+cd domos
+pnpm install --frozen-lockfile
+pnpm desktop
+```
 
 <details>
 <summary>Development and test commands</summary>

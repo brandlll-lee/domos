@@ -347,7 +347,6 @@ test("Work verification contains workspace restoration and persistence checks", 
         ".github/ci-dependencies.test.mjs",
         ".github/ci-web.test.mjs",
         ".github/ci-metrics.test.mjs",
-        ".github/release.test.mjs",
       ],
     ],
   });
