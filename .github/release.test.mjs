@@ -6,7 +6,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { parse, stringify } from "yaml";
-import { prepareRelease } from "./release.mjs";
+import { imageReference, prepareRelease } from "./release.mjs";
+
+test("release image references use the published manifest digest", () => {
+  const repository = "ghcr.io/owner/app-service";
+  const digest = `sha256:${"a".repeat(64)}`;
+  assert.equal(
+    imageReference(repository, { digest }),
+    `${repository}@${digest}`,
+  );
+  assert.throws(() => imageReference(repository, {}), /digest/);
+  assert.throws(
+    () => imageReference(repository, { digest: "local:tag" }),
+    /digest/,
+  );
+});
 
 test("packaging resolves the update channel for each release type", async () => {
   const require = createRequire(
@@ -110,6 +124,11 @@ test("release workflow prepares only Windows desktop assets and reuses the check
   assert.equal(workflow.jobs.desktop["runs-on"], "windows-latest");
   assert.ok(workflow.jobs.images.needs.includes("checks"));
   const imageSteps = workflow.jobs.images.steps;
+  assert.ok(
+    imageSteps.some((step) =>
+      step.run?.includes("node .github/release.mjs image"),
+    ),
+  );
   const dockerSetup = imageSteps.findIndex((step) =>
     step.uses?.startsWith("docker/setup-docker-action@"),
   );

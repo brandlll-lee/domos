@@ -78,7 +78,7 @@ jobs:
             tag="$registry-$component:$GITHUB_SHA-$ARCH"
             docker tag "$local_image" "$tag"
             docker push "$tag"
-            docker image inspect --format '{{index .RepoDigests 0}}' "$tag" > "digests/$component-$ARCH"
+            node .github/release.mjs image "$registry-$component" "$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}')" > "digests/$component-$ARCH"
           done
       - uses: actions/upload-artifact@v6
         with:
@@ -123,11 +123,12 @@ jobs:
           node --input-type=module <<'JS'
           import { readFile, writeFile, appendFile } from 'node:fs/promises';
           import { publishedReleaseSchema } from './packages/hosting/src/install.ts';
+          import { imageReference } from './.github/release.mjs';
           const release = JSON.parse(await readFile('deploy/release.json', 'utf8'));
           if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== `v${release.version}`) throw Error('Release version does not match tag');
           for (const [field, name] of [['serviceImage','service'],['workImage','workspace'],['proxyImage','proxy']]) {
             const manifest = JSON.parse(await readFile(`digests/${name}.json`, 'utf8'));
-            release[field] = `ghcr.io/${process.env.GITHUB_REPOSITORY.toLowerCase()}-${name}@${manifest.digest}`;
+            release[field] = imageReference(`ghcr.io/${process.env.GITHUB_REPOSITORY.toLowerCase()}-${name}`, manifest);
           }
           await writeFile('release.json', JSON.stringify(publishedReleaseSchema.parse(release), null, 2));
           await appendFile(process.env.GITHUB_OUTPUT, `version=${release.version}\n`);

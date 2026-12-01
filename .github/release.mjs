@@ -5,6 +5,12 @@ import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
+export function imageReference(repository, manifest) {
+  if (!/^sha256:[a-f0-9]{64}$/.test(manifest.digest ?? ""))
+    throw new Error("Published image digest is missing or invalid");
+  return `${repository}@${manifest.digest}`;
+}
+
 export async function prepareRelease(directory, manifestPath, version) {
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   if (manifest.version !== version) throw new Error("Release versions differ");
@@ -79,11 +85,15 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const { version } = JSON.parse(
-    await readFile(
-      new URL("../apps/desktop/package.json", import.meta.url),
-      "utf8",
-    ),
-  );
-  await prepareRelease(process.argv[2], process.argv[3], version);
+  if (process.argv[2] === "image") {
+    console.log(imageReference(process.argv[3], JSON.parse(process.argv[4])));
+  } else {
+    const { version } = JSON.parse(
+      await readFile(
+        new URL("../apps/desktop/package.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    await prepareRelease(process.argv[2], process.argv[3], version);
+  }
 }
