@@ -68,6 +68,7 @@ test("desktop uploads, previews, searches and downloads saved files", async ({
 
     await setup.getByRole("button", { name: "连接电脑", exact: true }).click();
     const page = await workspacePage(desktop);
+    await page.emulateMedia({ reducedMotion: "reduce" });
 
     await page.getByLabel("配对码", { exact: true }).fill(ready.pairing);
     await page.getByRole("button", { name: "确认配对", exact: true }).click();
@@ -583,25 +584,29 @@ test("desktop uploads, previews, searches and downloads saved files", async ({
     });
 
     await page.getByRole("button", { name: "添加内容", exact: true }).click();
-    const unsupported = page.waitForEvent("filechooser");
+    const damaged = page.waitForEvent("filechooser");
     await page
       .getByRole("menuitem", { name: "添加附件…", exact: true })
       .click();
-    await (await unsupported).setFiles([
-      await fixture("media", "prores.mov", "video/quicktime"),
-    ]);
+    await (await damaged).setFiles({
+      name: "damaged.mov",
+      mimeType: "video/quicktime",
+      buffer: (
+        await fixture("media", "video.mov", "video/quicktime")
+      ).buffer.subarray(0, 24),
+    });
     await expect(page.locator(".composer-attachments .attachment")).toHaveCount(
       1,
     );
     await page
       .getByRole("textbox", { name: "消息", exact: true })
-      .fill("检查不支持的编码");
+      .fill("检查损坏的视频");
     await expect(
       page.getByRole("button", { name: "发送", exact: true }),
     ).toBeEnabled();
     await page.getByRole("button", { name: "发送", exact: true }).click();
     await page
-      .getByRole("button", { name: "预览 prores.mov", exact: true })
+      .getByRole("button", { name: "预览 damaged.mov", exact: true })
       .click();
     await panel
       .locator("video")
@@ -611,7 +616,7 @@ test("desktop uploads, previews, searches and downloads saved files", async ({
       panel.getByRole("button", { name: "下载文件", exact: true }),
     ).toBeEnabled();
     await page.screenshot({
-      path: testInfo.outputPath("file-unsupported-codec.png"),
+      path: testInfo.outputPath("file-media-error.png"),
     });
     await panel.getByRole("button", { name: "关闭", exact: true }).click();
     for (const notice of await page
