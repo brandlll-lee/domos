@@ -165,12 +165,12 @@ jobs:
         with:
           name: release-manifest
           path: release-manifest
-      - name: Package matched desktop
+      - name: Build matched desktop
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          pnpm --filter @domos/desktop exec node build.mjs ../../release-manifest/release.json
-          pnpm --filter @domos/desktop exec electron-builder --win --x64 --publish never
+        run: pnpm --filter @domos/desktop build ../../release-manifest/release.json
+      - name: Package Windows installer
+        run: pnpm --filter @domos/desktop exec electron-builder --win --x64 --publish never
       - name: Verify packaged runtime on Windows
         run: node --test apps/desktop/test/package.test.mjs
       - name: Verify update metadata and write checksums

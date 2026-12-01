@@ -122,6 +122,12 @@ test("release workflow prepares only Windows desktop assets and reuses the check
     await readFile(new URL("workflows/release.yml", import.meta.url), "utf8"),
   );
   assert.equal(workflow.jobs.desktop["runs-on"], "windows-latest");
+  assert.equal(
+    workflow.jobs.desktop.steps.find(
+      (step) => step.name === "Build matched desktop",
+    )?.run,
+    "pnpm --filter @domos/desktop build ../../release-manifest/release.json",
+  );
   assert.ok(workflow.jobs.images.needs.includes("checks"));
   const imageSteps = workflow.jobs.images.steps;
   assert.ok(
