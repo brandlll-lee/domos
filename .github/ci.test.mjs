@@ -12,6 +12,34 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { changedPaths, plan, report, scope, suites } from "./ci.mjs";
 
+test("desktop changes retain their changed tests and file preview coverage", () => {
+  for (const name of ["files", "notifications", "language", "identity"]) {
+    const selected = scope([`apps/desktop/test/${name}.spec.ts`]);
+    const commands = plan(selected, { platform: "win32" }).desktop;
+    const matches = commands.flat().filter((arg) => arg === `${name}.spec.ts`);
+    assert.equal(
+      matches.length,
+      1,
+      `${name}: run the changed desktop test once`,
+    );
+    assert.equal(selected.package, name === "identity");
+  }
+  for (const path of [
+    "apps/web/src/features/files/media.tsx",
+    "packages/ui/src/web/attachment.tsx",
+  ]) {
+    const selected = scope([path]);
+    assert.equal(selected.desktop, true, path);
+    assert.ok(
+      plan(selected, { platform: "win32" })
+        .desktop.flat()
+        .includes("files.spec.ts"),
+      path,
+    );
+    assert.equal(selected.package, false, path);
+  }
+});
+
 test("CI and business changes select only their owning checks", () => {
   const ci = plan(scope([".github/ci.mjs"]));
   assert.deepEqual(

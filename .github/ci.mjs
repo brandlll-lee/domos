@@ -77,6 +77,21 @@ export function scope(paths, fullReason, dependencies) {
     }
     return selected;
   }
+  const desktopTests = paths.flatMap((path) => {
+    const test = /^apps\/desktop\/test\/([^/]+)\.spec\.ts$/.exec(path)?.[1];
+    if (test) return test === "computer-input" ? [] : [test];
+    return path.startsWith("apps/web/src/features/files/") ||
+      path === "packages/ui/src/web/attachment.tsx"
+      ? ["files"]
+      : [];
+  });
+  const desktopSelection = desktopTests.length
+    ? {
+        desktop: true,
+        desktop_tests: [...new Set(desktopTests)],
+        ...(desktopTests.includes("identity") ? { package: true } : {}),
+      }
+    : {};
   let full = Boolean(fullReason);
   const reasons = fullReason ? [fullReason] : [];
   const nativePlatforms = paths.some((path) =>
@@ -99,6 +114,7 @@ export function scope(paths, fullReason, dependencies) {
     evals: false,
     onboarding: false,
     ...extra,
+    ...desktopSelection,
     reason,
   });
   const ciPath = (path) =>
@@ -356,6 +372,7 @@ export function scope(paths, fullReason, dependencies) {
   selected.native ||= selected.input;
   return {
     ...selected,
+    ...desktopSelection,
     native_os: full ? platforms : nativePlatforms,
     full,
     evals: false,
@@ -570,7 +587,18 @@ export function plan(
       playwright(
         "--config",
         "apps/desktop/playwright.config.ts",
-        ...desktop.map((name) => `${name}.spec.ts`),
+        ...[...new Set([...desktop, ...(selected.desktop_tests ?? [])])]
+          .filter(
+            (name) =>
+              !(name === "identity" && selected.package) &&
+              existsSync(
+                new URL(
+                  `../apps/desktop/test/${name}.spec.ts`,
+                  import.meta.url,
+                ),
+              ),
+          )
+          .map((name) => `${name}.spec.ts`),
       ),
     ];
   if (selected.package)
