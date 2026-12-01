@@ -178,6 +178,7 @@ jobs:
             apps/desktop/release/*.exe
             apps/desktop/release/*.blockmap
             apps/desktop/release/*.yml
+            !apps/desktop/release/builder-*.yml
             apps/desktop/release/SHA256SUMS
             apps/desktop/release/release.json
   draft:

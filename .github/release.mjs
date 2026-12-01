@@ -9,7 +9,10 @@ export async function prepareRelease(directory, manifestPath, version) {
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   if (manifest.version !== version) throw new Error("Release versions differ");
   const files = (await readdir(directory))
-    .filter((name) => /\.(exe|blockmap|yml)$/.test(name))
+    .filter(
+      (name) =>
+        /\.(exe|blockmap|yml)$/.test(name) && !name.startsWith("builder-"),
+    )
     .sort();
   const channel = version.split("-")[1]?.split(".")[0] ?? "latest";
   if (

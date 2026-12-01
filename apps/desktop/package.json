@@ -39,6 +39,7 @@
         "provider": "github",
         "owner": "brandlll-lee",
         "repo": "domos",
+        "channel": "${channel}",
         "releaseType": "draft"
       }
     ],

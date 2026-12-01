@@ -128,6 +128,7 @@ test("workflow budgets, cache keys and platform matrices retain the result gate"
   assert.match(checks, /os:.*fromJSON\(needs.check.outputs.native_os\)/);
   const input = readFileSync(".github/workflows/computer-input.yml", "utf8");
   assert.match(input, /os: \[windows-latest, macos-latest\]/);
+  assert.match(input, /GITHUB_TOKEN: \$\{\{ secrets.GITHUB_TOKEN \}\}/);
 });
 
 test("CI shares the commit Web build and runs both sandbox transports with one image set", () => {
@@ -383,7 +384,8 @@ test("host scheduling keeps other operating systems pending for CI", () => {
   );
   assert.ok(builder);
   assert.equal(builder[builder.indexOf("--publish") + 1], "never");
-  assert.ok(builder.includes("--config.nsis.publish=null"));
+  assert.ok(!builder.includes("--config.nsis.publish=null"));
+  assert.ok(jobs.desktop.some((args) => args.includes(".github/release.mjs")));
   for (const platform of ["win32", "linux", "darwin"]) {
     const assigned = schedule(selected, jobs, platform);
     assert.deepEqual(

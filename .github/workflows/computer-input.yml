@@ -45,6 +45,7 @@ jobs:
       - run: pnpm --filter @domos/desktop exec node -e "require('electron')"
       - name: Verify computer input
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERIFY_SELECTION: ${{ inputs.selection }}
         run: pnpm verify --job computer-input
       - uses: actions/upload-artifact@v6

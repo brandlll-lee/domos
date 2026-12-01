@@ -1,11 +1,46 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { parse, stringify } from "yaml";
 import { prepareRelease } from "./release.mjs";
+
+test("packaging resolves the update channel for each release type", async () => {
+  const require = createRequire(
+    new URL("../apps/desktop/package.json", import.meta.url),
+  );
+  const builder = createRequire(
+    require.resolve("electron-builder/package.json"),
+  );
+  const { getPublishConfigs } = builder(
+    "app-builder-lib/out/publish/PublishManager.js",
+  );
+  const { expandMacro } = builder("app-builder-lib/out/util/macroExpander.js");
+  const { build: config } = JSON.parse(
+    await readFile(
+      new URL("../apps/desktop/package.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  for (const channel of ["alpha", "beta", null]) {
+    const appInfo = { channel };
+    const [publish] = await getPublishConfigs(
+      {
+        config,
+        platformSpecificBuildOptions: {},
+        info: { config, appInfo },
+        expandMacro: (value) => expandMacro(value, "x64", appInfo),
+      },
+      undefined,
+      1,
+      true,
+    );
+    assert.equal(publish.channel, channel ?? "latest");
+  }
+});
 
 test("release assets must match both version and installer integrity", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "domos-release-"));
@@ -30,7 +65,12 @@ test("release assets must match both version and installer integrity", async (t)
   };
   for (const name of ["alpha.yml", "latest.yml"])
     await writeFile(join(dir, name), stringify(metadata));
+  await writeFile(join(dir, "builder-debug.yml"), "build diagnostics");
   await prepareRelease(dir, manifest, version);
+  assert.doesNotMatch(
+    await readFile(join(dir, "SHA256SUMS"), "utf8"),
+    /builder-debug/,
+  );
   assert.match(
     await readFile(join(dir, "SHA256SUMS"), "utf8"),
     /[a-f0-9]{64} {2}Domos.exe/,
