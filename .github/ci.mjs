@@ -18,6 +18,7 @@ import { pathToFileURL } from "node:url";
 const platforms = ["ubuntu-latest", "windows-latest", "macos-latest"];
 const flags = [
   "code",
+  "site",
   "web",
   "desktop",
   "native",
@@ -39,6 +40,7 @@ export function scope(paths, fullReason, dependencies) {
         owner === "."
           ? {
               code: true,
+              site: true,
               web: true,
               desktop: true,
               native: true,
@@ -103,6 +105,9 @@ export function scope(paths, fullReason, dependencies) {
     : platforms.slice(0, 1);
   const select = (extra, reason) => ({
     code: true,
+    site: paths.some((path) =>
+      /^(apps\/(site\/|web\/src\/)|packages\/ui\/)/.test(path),
+    ),
     web: false,
     desktop: false,
     native: false,
@@ -295,6 +300,10 @@ export function scope(paths, fullReason, dependencies) {
     )
       continue;
     selected.code = true;
+    if (path.startsWith("apps/site/")) {
+      selected.site = true;
+      continue;
+    }
     if (path === ".github/sandbox.sh") {
       selected.sandbox = true;
       continue;
@@ -324,6 +333,7 @@ export function scope(paths, fullReason, dependencies) {
     }
     if (/^(apps\/web\/|packages\/ui\/)/.test(path)) {
       selected.web = true;
+      selected.site ||= /^(apps\/web\/src\/|packages\/ui\/)/.test(path);
       if (
         /\/computer\/|\/viewer-input|\/browser-takeover|\/computer-settings/.test(
           path,
@@ -544,6 +554,7 @@ export function plan(
         "--outputFile.junit=test-results/unit.xml",
       ),
     );
+  if (selected.site) jobs.check.push(pnpm("--filter", "@domos/site", "test"));
   if (selected.evals) return jobs;
   let web = [];
   if (selected.viewer) web = ["browser-takeover", "computer-settings"];

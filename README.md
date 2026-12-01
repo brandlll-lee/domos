@@ -10,7 +10,7 @@ Bring your own agents and subscriptions (BYOA & BYOS). Turn native agents like C
 
 **English** · [简体中文](README.zh-CN.md)
 
-**[Download for Windows](https://github.com/brandlll-lee/domos/releases/download/v0.1.0-alpha.1/Domos-Setup-0.1.0-alpha.1-x64.exe)** · **[Quick Start](#quick-start)** · **[Features](#features)** · **[Engines](#choose-an-engine)** · **[Development](#development)**
+**[Website](https://trydomos.app)** · **[Download for Windows](https://github.com/brandlll-lee/domos/releases/download/v0.1.0-alpha.1/Domos-Setup-0.1.0-alpha.1-x64.exe)** · **[Quick Start](#quick-start)** · **[Features](#features)** · **[Engines](#choose-an-engine)** · **[Development](#development)**
 
 <br>
 

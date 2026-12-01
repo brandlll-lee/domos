@@ -41,6 +41,31 @@ const snapshot = () => ({
   },
 });
 
+test("new workspaces select their consumers and removals require full validation", () => {
+  const before = snapshot();
+  const after = structuredClone(before);
+  after.manifests["apps/site"] = {
+    name: "site",
+    dependencies: { ui: "workspace:*" },
+  };
+  after.lock.importers["apps/site"] = {
+    dependencies: { ui: { version: "link:../../packages/ui" } },
+  };
+  const impact = dependencyChanges(before, after);
+  assert.deepEqual(impact, [
+    { owner: "apps/site", install: true, manifest: true },
+  ]);
+  const selected = scope(
+    ["apps/site/package.json", "pnpm-lock.yaml"],
+    undefined,
+    impact,
+  );
+  assert.equal(selected.site, true);
+  assert.equal(selected.package, false);
+  assert.equal(selected.native, false);
+  assert.throws(() => dependencyChanges(after, before), /Workspace membership/);
+});
+
 test("Web dependencies and UI exports reach consumers without selecting an installer", () => {
   const before = snapshot();
   const after = structuredClone(before);

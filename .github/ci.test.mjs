@@ -12,6 +12,24 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { changedPaths, plan, report, scope, suites } from "./ci.mjs";
 
+test("website changes run the website checks and retain other changed owners", () => {
+  const selected = scope(["apps/site/src/page.tsx"]);
+  assert.equal(selected.site, true);
+  assert.equal(selected.full, false);
+  assert.deepEqual(Object.keys(plan(selected)), ["check"]);
+  assert.ok(
+    plan(selected).check.some(
+      (command) => command.join(" ") === "pnpm --filter @domos/site test",
+    ),
+  );
+  assert.equal(
+    scope(["apps/site/src/page.tsx", "apps/web/src/features/chat/messages.tsx"])
+      .web,
+    true,
+  );
+  assert.equal(scope(["packages/ui/src/web/button.tsx"]).site, true);
+});
+
 test("desktop changes retain their changed tests and file preview coverage", () => {
   for (const name of ["files", "notifications", "language", "identity"]) {
     const selected = scope([`apps/desktop/test/${name}.spec.ts`]);
@@ -165,6 +183,7 @@ test("documentation avoids product jobs; UI keeps daily checks", () => {
   );
   assert.deepEqual(scope(["apps/web/src/features/chat/question.tsx"]), {
     code: true,
+    site: true,
     web: true,
     desktop: false,
     native: false,

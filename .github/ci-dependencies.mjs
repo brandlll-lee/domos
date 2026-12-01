@@ -52,8 +52,7 @@ export function dependencyChanges(before, after) {
       for (const key of graph.keys()) covered.add(key);
     const previous = before.manifests[owner];
     const current = after.manifests[owner];
-    if (!previous || !current)
-      throw new Error(`Workspace membership changed: ${owner}`);
+    if (!current) throw new Error(`Workspace membership changed: ${owner}`);
     if (
       equal(previous, current) &&
       equal(before.lock.importers[owner], after.lock.importers[owner]) &&

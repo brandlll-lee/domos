@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="750" gradientUnits="userSpaceOnUse"><stop stop-color="#131326"/><stop offset=".55" stop-color="#172c35"/><stop offset="1" stop-color="#0b1216"/></linearGradient>
+    <linearGradient id="ridge" x2="1200" y2="650" gradientUnits="userSpaceOnUse"><stop stop-color="#526065"/><stop offset=".4" stop-color="#35494f"/><stop offset="1" stop-color="#5a4965"/></linearGradient>
+    <linearGradient id="water" x2="0" y1="510" y2="750" gradientUnits="userSpaceOnUse"><stop stop-color="#39656b"/><stop offset="1" stop-color="#152a30"/></linearGradient>
+    <pattern id="pixels" width="48" height="48" patternUnits="userSpaceOnUse"><path fill="#c2d7ed" fill-opacity=".035" d="M0 0h24v12H0zm24 24h12v24H24z"/></pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1200v750H0z"/>
+  <path fill="#d2d9ec" fill-opacity=".55" d="M84 65h4v4h-4zm183 80h4v4h-4zm751-73h4v4h-4zm106 116h4v4h-4zm-497-100h4v4h-4zm265 45h4v4h-4z"/>
+  <path fill="#958da9" fill-opacity=".34" d="M768 87h60v-12h48v12h36v12h36v12H744V99h24z"/>
+  <path fill="#8ca7b0" fill-opacity=".24" d="M72 204h36v-12h48v-12h48v12h24v12h36v12H72zm936 84h24v-12h48v-12h48v12h24v12h48v12h-192z"/>
+  <path fill="url(#ridge)" d="M0 336h48v-24h48v24h36v36h48v36h48v-12h48v36h48v24h48v-24h48v-24h48v-36h48v-36h48v-24h36v-24h48v-24h48v24h36v36h48v48h48v24h48v36h48v-24h48v-48h36v-48h48v-24h48v36h48v36h48v24h48v-24h48v-24h48v264H0z"/>
+  <path fill="#8c839b" fill-opacity=".4" d="M552 312h36v-24h48v-24h48v24h36v24h-36v-12h-48v12h-48v24h-36z"/>
+  <path fill="#182d32" d="M0 420h48v24h48v24h60v24h48v24h60v24h672v-24h48v-24h72v-24h48v-24h96v24h48v282H0z"/>
+  <path fill="url(#water)" d="M264 528h672v24h-96v24h-72v24h-72v24h-48v24h-48v24h48v24h72v24h96v30H84v-30h72v-24h48v-24h60v-24h48v-24h72v-24h96v-24H264z"/>
+  <path fill="#92b6bb" fill-opacity=".25" d="M408 552h240v6H408zm72 30h192v6H480zm-48 54h120v6H432zm-144 54h144v6H288z"/>
+  <path fill="#0c1d21" d="M0 540h36v-48h12v-48h12v48h12v48h36v48H0zm1008 72h48v-48h12v-60h12v60h12v48h36v48h-120zm132-144h24v-36h12v-48h12v48h12v318h-60z"/>
+  <path fill="url(#pixels)" d="M0 0h1200v750H0z"/>
+</svg>

@@ -1,0 +1,44 @@
+import { fileURLToPath } from "node:url";
+import { chromium } from "@playwright/test";
+
+const browser = await chromium.launch();
+const page = await browser.newPage({
+  viewport: { width: 960, height: 600 },
+  deviceScaleFactor: 1,
+});
+for (const en of [false, true]) {
+  const t = (zh, english) => (en ? english : zh);
+  for (const service of ["browser", "desktop"]) {
+    for (const done of [false, true]) {
+      const title = t("项目简报", "Project brief");
+      const content =
+        service === "browser"
+          ? `
+        <div class="browser window">
+          <header><span class="tab"><b>◈</b> ${t("项目看板", "Project board")} <small>×</small></span><span>＋</span><span class="controls">−　□　×</span></header>
+          <div class="address"><span>←　→　⟳</span><div>♧　example.com/project</div><span>☆　⋮</span></div>
+          <main><nav><strong>◈ Projects</strong><span>${t("概览", "Overview")}　　${t("任务", "Tasks")}　　${t("文件", "Files")}</span><i>M</i></nav>
+            <p class="eyebrow">WORKSPACE / LAUNCH</p><h1>${t("准备下一次发布", "Prepare the next release")}</h1><p class="muted">${t("把下一步整理好，一起完成。", "Bring the next steps together.")}</p>
+            <div class="summary"><div><small>${t("已完成", "Completed")}</small><strong>${done ? "8" : "7"}<em>/ 10</em></strong></div><div><small>${t("参与成员", "Members")}</small><strong>5</strong></div><div><small>${t("发布日", "Launch day")}</small><strong>12 / 06</strong></div></div>
+            <h3>${t("发布前检查", "Launch checklist")}</h3><div class="task"><span class="check">✓</span><span>${t("搜索功能与单元测试", "Search and unit tests")}</span><span class="pill">${t("已完成", "Done")}</span></div><div class="task"><span class="check">✓</span><span>${t("桌面与手机布局", "Desktop and mobile layout")}</span><span class="pill">${t("已完成", "Done")}</span></div><div class="task"><span class="check ${done ? "" : "empty"}">${done ? "✓" : ""}</span><span>${t("确认发布简报", "Approve the project brief")}</span><button>${done ? t("已确认 ✓", "Approved ✓") : t("确认", "Approve")}</button></div>
+          </main>
+        </div>`
+          : `
+        <div class="wallpaper"><div class="bloom"></div><div class="desktop-icons"><span>▤<small>${t("回收站", "Recycle Bin")}</small></span><span>▱<small>${t("项目", "Projects")}</small></span></div></div>
+        <div class="explorer window"><header><span>📁　${t("发布", "Release")}</span><span class="controls">−　□　×</span></header><div class="address"><span>←　↑　⟳</span><div>${t("此电脑　›　项目　›　发布", "This PC　›　Projects　›　Release")}</div><span>⌕</span></div><div class="command">＋ ${t("新建", "New")}　　✂　▢　▣　　⌫　　${t("排序", "Sort")} ▾　　${t("查看", "View")} ▾</div><div class="explorer-body"><aside>${[t("主页", "Home"), t("桌面", "Desktop"), t("下载", "Downloads"), t("文档", "Documents"), t("图片", "Pictures"), t("此电脑", "This PC")].map((item, i) => `<p class="${i === 3 ? "active" : ""}">▱　${item}</p>`).join("")}</aside><section><div class="file-head"><span>${t("名称", "Name")}</span><span>${t("修改日期", "Date modified")}</span><span>${t("类型", "Type")}</span></div>${[t("发布素材", "Media"), t("测试记录", "Test results"), `${title}.md`, "search.ts"].map((name, i) => `<div class="file-row ${done && i === 2 ? "selected" : ""}"><span>${i < 2 ? "📁" : "▤"}　${name}</span><span>2026/12/01 09:${12 + i}</span><span>${i < 2 ? t("文件夹", "Folder") : i === 2 ? "Markdown" : "TypeScript"}</span></div>`).join("")}<article class="brief"><span class="document-icon">▤</span><div><h2>${title}</h2><p>${t("搜索功能已完成，6 项测试通过。", "Search is ready. All 6 tests passed.")}</p><p>${t("页面、配图和视频已准备好。", "The page, images and video are ready.")}</p><p class="success">${done ? t("✓ 简报已确认，可以继续", "✓ Brief approved. Ready to continue") : t("等待你确认后继续", "Waiting for your review")}</p></div></article></section></div><footer>4 ${t("个项目", "items")}</footer></div>
+        <div class="taskbar"><span class="start">▦</span><div class="search">⌕　${t("搜索", "Search")}</div><span>📁</span><span>◈</span><img src="http://127.0.0.1:4180/icon.png"><div class="clock">⌃　◉　◖　　09:18<br><small>2026/12/01</small></div></div>`;
+      await page.setContent(`<!doctype html><html lang="${en ? "en" : "zh-CN"}"><meta charset="utf-8"><style>
+      *{box-sizing:border-box}body{margin:0;font:14px "Segoe UI","Microsoft YaHei",sans-serif;background:#10151b;color:#ebedf3;height:600px;overflow:hidden}button{font:inherit;cursor:pointer;border:0}.window{background:#202127;border:1px solid #ffffff25;box-shadow:0 18px 50px #0005;overflow:hidden}header{height:37px;display:flex;align-items:center;gap:20px;padding:0 14px;background:#25262d;font-size:12px}.controls{margin-left:auto;color:#bbb}.address{display:flex;align-items:center;gap:18px;padding:8px 16px;background:#292a31;font-size:12px}.address>div{background:#1d1e24;border:1px solid #ffffff0b;border-radius:7px;padding:7px 14px;flex:1;color:#b8bbc5}.browser{height:600px;border-radius:0}.tab{background:#35363e;border-radius:8px 8px 0 0;align-self:flex-end;padding:9px 14px;min-width:210px}.tab b{color:#b6a7ff;margin-right:8px}.tab small{float:right}.browser main{padding:0 64px}.browser nav{display:flex;justify-content:space-between;align-items:center;height:60px;border-bottom:1px solid #ffffff16;font-size:12px}.browser nav strong{font-size:18px}.browser nav span{color:#969ba9}.browser nav i{font-style:normal;border-radius:50%;background:#c3b7f2;color:#2b214a;padding:8px 11px}.eyebrow{font-size:10px;letter-spacing:1.6px;color:#9098ad;margin-top:28px}h1{font-size:29px;letter-spacing:-.7px;margin:9px 0}.muted{color:#9299aa;margin:8px 0 21px}.summary{display:flex;gap:0;border:1px solid #ffffff16;border-radius:10px;margin:24px 0}.summary>div{width:33.33%;padding:18px 22px;border-right:1px solid #ffffff16}.summary>div:last-child{border:0}.summary small{display:block;color:#979cad}.summary strong{font-size:25px;display:block;margin-top:8px}.summary em{font-style:normal;color:#767e90;font-size:15px;margin-left:8px}h3{font-size:14px;font-weight:500}.task{display:flex;gap:12px;align-items:center;border-top:1px solid #ffffff14;height:49px}.task .check{border:1px solid #8acaac;border-radius:50%;font-size:11px;color:#9bdfba;width:18px;height:18px;text-align:center;line-height:16px}.task .empty{border-color:#666f7e}.task .pill,.task button{margin-left:auto;font-size:11px}.pill{color:#a7cfb5;background:#345f452f;padding:5px 10px;border-radius:6px}.task button{background:#c2b6f4;color:#231c37;border-radius:6px;padding:6px 16px}.wallpaper{position:absolute;inset:0;background:radial-gradient(ellipse at 65% 30%,#4789c5,#154c7c 48%,#091e39)}.bloom{position:absolute;width:650px;height:650px;border:100px solid #589ed4;border-radius:44%;rotate:35deg;top:-170px;left:320px;box-shadow:inset 0 0 60px #071b42,0 0 50px #96c9ed66;transform:perspective(600px) rotateX(30deg) rotateY(-35deg)}.desktop-icons{position:absolute;left:16px;top:16px;display:grid;gap:22px;text-align:center}.desktop-icons span{font-size:31px;text-shadow:0 2px 3px #000}.desktop-icons small{display:block;font-size:11px;margin-top:4px}.explorer{position:absolute;left:112px;top:48px;width:792px;height:476px;border-radius:10px}.command{height:45px;padding:14px 20px;border-bottom:1px solid #ffffff14;color:#c2c6d2;font-size:12px}.explorer-body{display:flex;height:309px}.explorer aside{width:144px;flex-shrink:0;background:#25262d;padding:12px 6px;font-size:12px;color:#c5c7cd}.explorer aside p{padding:8px;margin:1px;border-radius:4px}.active{background:#ffffff10}.explorer section{padding:10px 18px;flex:1}.file-head,.file-row{display:grid;grid-template-columns:1.4fr 1fr .8fr;align-items:center;font-size:11px;height:29px}.file-head{color:#939baa;border-bottom:1px solid #ffffff13}.file-row{height:32px}.file-row span:not(:first-child){color:#9fa6b7}.selected{background:#4d708e5c;border-radius:4px;outline:1px solid #95b2e44a}.brief{margin-top:15px;border-top:1px solid #ffffff13;padding:19px 0;display:flex;gap:20px}.document-icon{font-size:42px;color:#bfb1f3}.brief h2{font-size:17px;margin:0 0 9px}.brief p{font-size:12px;color:#a8b2c6;margin:7px 0}.brief .success{color:#a8d9bc}.explorer footer{padding:9px 18px;font-size:11px;border-top:1px solid #ffffff12;color:#9ca4b4}.taskbar{height:48px;position:absolute;bottom:0;width:100%;background:#15334bea;display:flex;align-items:center;justify-content:center;gap:22px;backdrop-filter:blur(20px);border-top:1px solid #ffffff22}.taskbar img{width:25px;height:25px}.start{font-size:31px;color:#74c0ff}.search{background:#ffffff12;border:1px solid #ffffff18;border-radius:15px;width:156px;padding:6px 14px;color:#b8c8df;font-size:12px}.clock{position:absolute;right:14px;text-align:right;font-size:11px}.clock small{font-size:10px}
+      </style>${content}</html>`);
+      await page.screenshot({
+        path: fileURLToPath(
+          new URL(
+            `../public/${service}-sample${done ? "-done" : ""}${en ? "-en" : ""}.png`,
+            import.meta.url,
+          ),
+        ),
+      });
+    }
+  }
+}
+await browser.close();

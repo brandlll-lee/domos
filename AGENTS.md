@@ -38,6 +38,7 @@ Pi Durable 1.4.0 stores Bot tasks. Native Harness processes own model loops. Dom
 | --- | --- |
 | `apps/api` | HTTP and RPC boundaries, request handling, and service composition. |
 | `apps/web` | Browser UI, client state, and user interactions. |
+| `apps/site` | Public product website, interactive examples, and release download links. |
 | `apps/desktop` | Electron lifecycle, preload boundary, desktop setup, and packaging. |
 | `apps/controller` | Authenticated control service for remote work sandboxes. |
 | `apps/cli` | Command-line entry points, hosting, and eval commands. |

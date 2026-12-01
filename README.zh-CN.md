@@ -10,7 +10,7 @@
 
 [English](README.md) · **简体中文**
 
-**[下载 Windows 版](https://github.com/brandlll-lee/domos/releases/download/v0.1.0-alpha.1/Domos-Setup-0.1.0-alpha.1-x64.exe)** · **[快速开始](#快速开始)** · **[核心功能](#核心功能)** · **[选择引擎](#选择引擎)** · **[本地开发](#本地开发)**
+**[官网](https://trydomos.app)** · **[下载 Windows 版](https://github.com/brandlll-lee/domos/releases/download/v0.1.0-alpha.1/Domos-Setup-0.1.0-alpha.1-x64.exe)** · **[快速开始](#快速开始)** · **[核心功能](#核心功能)** · **[选择引擎](#选择引擎)** · **[本地开发](#本地开发)**
 
 <br>
 
