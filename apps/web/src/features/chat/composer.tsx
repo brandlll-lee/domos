@@ -231,6 +231,7 @@ export function Composer({
       </Popover.Root>
       <MessageComposer
         ref={setEditor}
+        readOnly={!draft.ready}
         value={composer.value}
         onValueChange={(text, caret, positions) => {
           onCaretChange?.(caret);

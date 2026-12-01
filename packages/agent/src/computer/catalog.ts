@@ -79,6 +79,15 @@ export class Computers {
   private shells: readonly ToolRegistration[] = [];
   private readonly events = new EventEmitter();
 
+  get busy() {
+    return (
+      this.changing.size > 0 ||
+      this.starting.size > 0 ||
+      this.transfers.size > 0 ||
+      this.views.controlling
+    );
+  }
+
   readonly config: RuntimeConfig;
   preparation!: ComputerPreparation;
   assistance!: ComputerAssistance;

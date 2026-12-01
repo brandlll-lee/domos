@@ -5,6 +5,7 @@ import { t, useLocale } from "@domos/ui/use-locale";
 import { useState } from "react";
 import { AppearancePicker } from "../appearance/picker.tsx";
 import { DataBackup } from "../hosting/backup.tsx";
+import { UpdateSettings } from "../updates/view.tsx";
 import { LanguagePicker } from "./language.tsx";
 import type { SettingsAccess } from "./sections.tsx";
 
@@ -27,6 +28,7 @@ export function GeneralSettings({ admin }: SettingsAccess) {
           </SettingRow>
         </div>
       </section>
+      <UpdateSettings />
       {admin && window.domosDesktop && (
         <section className="settings-group">
           <h3>{t("管理")}</h3>

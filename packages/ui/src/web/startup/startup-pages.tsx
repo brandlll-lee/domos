@@ -19,6 +19,7 @@ import "./startup-pages.css";
 export type StartupPage =
   | "welcome"
   | "preparing"
+  | "updating"
   | "failure"
   | "access"
   | "ai"
@@ -73,6 +74,10 @@ export function StartupPages(input: StartupProps) {
     preparing: [
       t("正在准备这台电脑"),
       t("为你的伙伴准备一个可以安心工作的地方。"),
+    ],
+    updating: [
+      t("正在更新 Domos"),
+      t("完成后会自动重新打开，会话和草稿会保留。"),
     ],
     failure: [
       t("电脑还没有准备好"),
@@ -133,17 +138,20 @@ export function StartupPages(input: StartupProps) {
     <div className="startup-pages" data-page={page}>
       <DesktopTitlebar />
       <nav className="startup-navigation" aria-label={t("入门导航")}>
-        {!welcome && page !== "preparing" && page !== "ready" && (
-          <Button
-            variant="ghost"
-            size="small"
-            onClick={action("back")}
-            disabled={busy}
-          >
-            <ArrowLeftIcon />
-            {t("返回")}
-          </Button>
-        )}
+        {!welcome &&
+          page !== "preparing" &&
+          page !== "updating" &&
+          page !== "ready" && (
+            <Button
+              variant="ghost"
+              size="small"
+              onClick={action("back")}
+              disabled={busy}
+            >
+              <ArrowLeftIcon />
+              {t("返回")}
+            </Button>
+          )}
         {step && (
           <span className="startup-step">
             {t("设置伙伴 · ")}
@@ -154,7 +162,7 @@ export function StartupPages(input: StartupProps) {
       <main className="startup-main">
         {page === "ai" && <HarnessConstellation />}
         <section className="startup-content" aria-labelledby="startup-heading">
-          {page === "preparing" ? (
+          {page === "preparing" || page === "updating" ? (
             <PreparingComputer />
           ) : page === "remote" || page === "pair" ? (
             <RemoteConnection />

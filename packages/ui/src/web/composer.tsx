@@ -110,9 +110,11 @@ export function MessageComposer({
   action,
   leading,
   attachments,
+  readOnly = false,
 }: {
   ref?: Ref<HTMLDivElement>;
   value: string;
+  readOnly?: boolean;
   onValueChange: (
     value: string,
     caret: number,
@@ -199,7 +201,8 @@ export function MessageComposer({
           tabIndex={0}
           aria-label={label}
           aria-multiline="true"
-          contentEditable
+          contentEditable={!readOnly}
+          aria-readonly={readOnly || undefined}
           suppressContentEditableWarning
           className="message-composer-editor"
           data-placeholder={placeholder}

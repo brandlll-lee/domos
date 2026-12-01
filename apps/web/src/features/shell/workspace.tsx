@@ -23,6 +23,7 @@ import {
   ViewTransition,
 } from "react";
 import { flushSync } from "react-dom";
+import { UpdatePrompt } from "../updates/view.tsx";
 import { EnvironmentSwitcher } from "./environment-switcher.tsx";
 import { useWorkspaceLayout } from "./layout.ts";
 import { ResizeHandle } from "./resize-handle.tsx";
@@ -274,6 +275,12 @@ export function Workspace({
                       <EnvironmentSwitcher compact={sizing.compact} />
                     )}
                     {content}
+                    {side === "sidebar" && (
+                      <UpdatePrompt
+                        compact={sizing.compact}
+                        onDetails={onSettings}
+                      />
+                    )}
                     {side === "sidebar" && (
                       <footer className="sidebar-footer">
                         <ActionMenu

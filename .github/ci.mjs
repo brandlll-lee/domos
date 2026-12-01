@@ -103,7 +103,7 @@ export function scope(paths, fullReason, dependencies) {
   });
   const ciPath = (path) =>
     path !== ".github/ci-web.mjs" &&
-    /^\.(githooks\/pre-push|github\/(ci(?:-[\w-]+)?\.(test\.)?mjs|verify\.test\.mjs|workflows\/(checks|computer-input|release)\.yml))$/.test(
+    /^\.(githooks\/pre-push|github\/(ci(?:-[\w-]+)?\.(test\.)?mjs|release(?:\.test)?\.mjs|verify\.test\.mjs|workflows\/(checks|computer-input|release)\.yml))$/.test(
       path,
     );
   if (
@@ -464,6 +464,7 @@ export function plan(
         ".github/ci-dependencies.test.mjs",
         ".github/ci-web.test.mjs",
         ".github/ci-metrics.test.mjs",
+        ".github/release.test.mjs",
       ],
     ],
   };
@@ -556,7 +557,7 @@ export function plan(
         "--output=test-results/e2e",
       ),
     ];
-  const desktop = ["desktop", "runtime"];
+  const desktop = ["desktop", "runtime", "update-feed"];
   if (selected.package)
     desktop.push("files", "workspaces", "notifications", "avatars");
   else if (selected.onboarding) desktop.push("avatars", "workspaces");

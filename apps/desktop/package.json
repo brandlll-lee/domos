@@ -1,6 +1,6 @@
 {
   "name": "@domos/desktop",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "private": true,
   "description": "Domos desktop",
   "author": "Domos",
@@ -14,18 +14,19 @@
     "dist": "pnpm build && electron-builder"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.0",
-    "@fontsource-variable/noto-sans-sc": "5.3.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
     "@domos/agent": "workspace:*",
     "@domos/hosting": "workspace:*",
-    "zod": "4.6.7",
-    "@domos/ui": "workspace:*"
+    "@domos/ui": "workspace:*",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/noto-sans-sc": "5.3.1",
+    "electron-updater": "6.8.11",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/react-dom": "19.3.0",
     "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
     "electron": "44.8.0",
     "electron-builder": "26.15.3",
     "esbuild": "0.28.2"
@@ -33,6 +34,17 @@
   "build": {
     "appId": "app.domos.desktop",
     "productName": "Domos",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "brandlll-lee",
+        "repo": "domos",
+        "releaseType": "draft"
+      }
+    ],
+    "releaseInfo": {
+      "releaseNotesFile": "../../docs/releases/0.1.0-alpha.1.md"
+    },
     "asar": true,
     "directories": {
       "buildResources": "../../packages/ui/assets",
@@ -64,6 +76,7 @@
       "hardenedRuntime": true
     },
     "win": {
+      "artifactName": "Domos-Setup-${version}-${arch}.${ext}",
       "target": [
         "nsis"
       ],

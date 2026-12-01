@@ -320,11 +320,12 @@ export class LocalHost {
 
   private async stopChildren() {
     this.stoppingChildren = true;
+    let failed = false;
     try {
       for (const child of [...this.children].reverse()) {
         if (!this.children.includes(child)) continue;
-        const exited = new Promise<void>((resolve) =>
-          child.once("exit", () => resolve()),
+        const exited = new Promise<number>((resolve) =>
+          child.once("exit", (code: number) => resolve(code)),
         );
         const timer = setTimeout(() => child.kill(), 30_000);
         try {
@@ -332,13 +333,15 @@ export class LocalHost {
         } catch {
           child.kill();
         }
-        await exited;
+        const code = await exited;
         clearTimeout(timer);
+        failed ||= code !== 0;
       }
       this.children.length = 0;
       this.server = undefined;
     } finally {
       this.stoppingChildren = false;
     }
+    if (failed) throw new Error(t("本机服务未能正常停止。"));
   }
 }

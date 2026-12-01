@@ -31,6 +31,9 @@ declare global {
       menu(scope?: "environment"): Promise<Result>;
       prepare(): Promise<Result<{ image: string; proxyImage?: string }>>;
       state(): Promise<Result<DesktopState>>;
+      update(
+        action: import("@domos/hosting/desktop").UpdateAction,
+      ): Promise<Result<import("@domos/hosting/desktop").UpdateState | null>>;
       unread(count: number): Promise<Result>;
       notify(
         input: import("@domos/agent/chat-directory").ChatTarget & {

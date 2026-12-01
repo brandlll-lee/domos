@@ -117,6 +117,13 @@ await build({
   define: { "process.env.NODE_ENV": '"production"' },
 });
 await cp(join(here, "src/setup.html"), join(dist, "setup.html"));
+const desktopPackage = JSON.parse(
+  await readFile(join(here, "package.json"), "utf8"),
+);
+await cp(
+  resolve(here, desktopPackage.build.releaseInfo.releaseNotesFile),
+  join(dist, "release-notes.md"),
+);
 await writeFile(join(dist, "setup-theme.css"), themeStyles);
 for (const name of ["icon.png", "icon.ico"])
   await cp(join(root, "packages/ui/assets", name), join(dist, name));

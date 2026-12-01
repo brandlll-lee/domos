@@ -7,6 +7,7 @@ import { ApplicationNotices } from "../notices.tsx";
 import { Onboarding } from "../onboarding/root.tsx";
 import { SettingsRoot } from "../settings/root.tsx";
 import { useWindowAppearance } from "../shell/titlebar.tsx";
+import { DesktopUpdateProvider } from "../updates/state.tsx";
 import { hostingRequest } from "./api.ts";
 import "./style.css";
 
@@ -74,22 +75,25 @@ export function HostingRoot({
   if (state === "suspended") return null;
   if (state === "ready" || state === "standalone")
     return (
-      <SettingsRoot
-        key={computerId}
-        admin={session?.device.scope === "admin" || state === "standalone"}
-        deviceId={session?.device.id}
-        standalone={state === "standalone"}
-      >
-        <ApplicationNotices>
-          <Onboarding
+      <ApplicationNotices key={computerId}>
+        <DesktopUpdateProvider>
+          <SettingsRoot
             admin={session?.device.scope === "admin" || state === "standalone"}
             deviceId={session?.device.id}
             standalone={state === "standalone"}
           >
-            {children}
-          </Onboarding>
-        </ApplicationNotices>
-      </SettingsRoot>
+            <Onboarding
+              admin={
+                session?.device.scope === "admin" || state === "standalone"
+              }
+              deviceId={session?.device.id}
+              standalone={state === "standalone"}
+            >
+              {children}
+            </Onboarding>
+          </SettingsRoot>
+        </DesktopUpdateProvider>
+      </ApplicationNotices>
     );
   return (
     <StartupPages

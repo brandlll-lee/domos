@@ -1,6 +1,6 @@
 # Docker releases
 
-Release runs on a `v*` tag or a manual workflow dispatch. The tag must match `deploy/release.json`. Linux AMD64 and ARM64 runners build the service, workspace, and proxy images. Each runner tests the real containers before upload. The manifest job joins the tested platform images and writes their immutable digest references to `release.json`. Desktop packaging consumes that artifact. Image packages must allow anonymous reads. The workflow checks this before packaging.
+Release runs on a `v*` tag or a manual workflow dispatch. It requires successful main-push Checks for the same commit. The tag must match `deploy/release.json`. Linux AMD64 and ARM64 runners build the service, workspace, and proxy images. Each runner tests the real containers before upload. The manifest job joins the tested platform images and writes their immutable digest references to `release.json`. Windows x64 packaging consumes that artifact. Image packages must allow anonymous reads. The workflow checks this before packaging. A tag creates a release draft; acceptance and publication use those same files.
 
 The source manifest contains native development entry points. It does not identify published Docker images. Source builds support native startup. To build a Docker-enabled desktop, pass the generated release manifest to `pnpm --filter @domos/desktop exec node build.mjs <manifest>`. The build validates all three image digests. Client installation never builds images. Dockerfiles remain development and release inputs.
 

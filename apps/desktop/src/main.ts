@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { updateAction } from "@domos/hosting/desktop";
 import {
   type InstallProgress,
   releaseSchema,
@@ -28,9 +30,11 @@ import {
   dialog,
   ipcMain,
   Menu,
+  shell,
   Tray,
   webContents,
 } from "electron";
+import { autoUpdater } from "electron-updater";
 import { z } from "zod";
 import { ConnectionSetup } from "./connection.ts";
 import { diagnostics } from "./diagnostics.ts";
@@ -39,6 +43,7 @@ import { LocalHost, type ServiceState } from "./host.ts";
 import { applicationIcon, applicationId } from "./icons.ts";
 import { maintain } from "./maintenance.ts";
 import { notificationSchema, notify } from "./notifications.ts";
+import { DesktopUpdates } from "./updates.ts";
 import { createWindow, prepareInstance, workspaceSource } from "./windows.ts";
 
 let quitting = false;
@@ -58,6 +63,96 @@ let transition: Promise<void> = Promise.resolve();
 let unread: Record<string, number> = {};
 let attentionSave: Promise<unknown> = Promise.resolve();
 let language: LanguagePreference = "system";
+let updates: DesktopUpdates | undefined;
+let preparingUpdate = false;
+let fileOperations = 0;
+const heldServices = new Set<LocalHost | LocalStack>();
+const stoppedServices = new Set<LocalHost | LocalStack>();
+
+async function saveWorkspace(signal: AbortSignal) {
+  const contents = active?.view.webContents;
+  if (!contents || contents.isDestroyed()) return;
+  await new Promise<void>((resolve, reject) => {
+    const id = randomUUID();
+    const cleanup = () => {
+      clearTimeout(timer);
+      ipcMain.removeListener("desktop:saved", saved);
+      signal.removeEventListener("abort", aborted);
+    };
+    const aborted = () => {
+      cleanup();
+      reject(signal.reason);
+    };
+    const saved = (event: Electron.IpcMainEvent, value: unknown) => {
+      if (event.sender !== contents || !workspaceSource(event)) return;
+      const result = z
+        .object({ id: z.string(), ok: z.boolean() })
+        .safeParse(value);
+      if (!result.success || result.data.id !== id) return;
+      cleanup();
+      if (result.data.ok) resolve();
+      else reject(new Error(t("草稿保存失败，请重试。")));
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error(t("草稿保存未完成，请重试。")));
+    }, 15_000);
+    ipcMain.on("desktop:saved", saved);
+    signal.addEventListener("abort", aborted, { once: true });
+    contents.send("desktop:save", id);
+  });
+}
+
+async function restoreUpdate() {
+  const errors: unknown[] = [];
+  try {
+    for (const service of heldServices) {
+      try {
+        if (stoppedServices.has(service)) {
+          await service.start(() => {}, AbortSignal.timeout(120_000));
+          stoppedServices.delete(service);
+        }
+        await service.setMaintenance(false);
+        heldServices.delete(service);
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+  } finally {
+    preparingUpdate = false;
+    active?.view.webContents.send("desktop:resume");
+  }
+  if (errors.length)
+    throw new AggregateError(errors, errors.map(String).join("\n"));
+}
+
+async function prepareUpdate(signal: AbortSignal) {
+  if (busy || switching) return t("正在处理电脑操作，完成后继续更新。");
+  if (fileOperations) return t("文件传输尚未结束，完成后继续更新。");
+  preparingUpdate = true;
+  try {
+    await saveWorkspace(signal);
+    signal.throwIfAborted();
+    for (const service of [host, stack]) {
+      if (!service.running) continue;
+      try {
+        await service.setMaintenance(true);
+        heldServices.add(service);
+      } catch (error) {
+        await restoreUpdate();
+        return error instanceof Error
+          ? error.message
+          : t("尚未确认电脑空闲，请稍后重试。");
+      }
+      signal.throwIfAborted();
+    }
+    await attentionSave;
+    signal.throwIfAborted();
+  } catch (error) {
+    await restoreUpdate();
+    throw error;
+  }
+}
 
 function serviceState(state: ServiceState = host.state) {
   const instance = instances.find((item) => item.id === selected);
@@ -204,6 +299,7 @@ async function openWorkspace(
   if (instance.mode === "local") {
     const target = instance.runtime === "docker" ? stack : host;
     url = (await target.start(progress, signal)).origin;
+    if (updates?.resuming) await target.setMaintenance(false);
     session = (currentToken) =>
       target.pair({ installationId: instance.id, currentToken });
   } else await probeInstance(url, signal);
@@ -273,6 +369,10 @@ async function openWorkspace(
     next.show();
     next.view.webContents.send("desktop:activated");
     serviceState();
+    if (updates) {
+      next.view.webContents.send("desktop:update", updates.state);
+      void updates.ready();
+    }
     previous?.dispose();
   } catch (error) {
     next.dispose();
@@ -443,6 +543,12 @@ async function main() {
         instance.mode !== "local"
       )
         return { ok: false, error: t("请先打开本机 Domos，再管理本机托管。") };
+      if (
+        preparingUpdate &&
+        name !== "desktop:update" &&
+        name !== "desktop:state"
+      )
+        return { ok: false, error: t("正在准备应用更新。") };
       if (exclusive && (busy || switching))
         return { ok: false, error: t("请等待当前操作结束。") };
       if (exclusive) busy = true;
@@ -519,12 +625,33 @@ async function main() {
     async (input) => {
       const instance = instances.find((item) => item.id === selected);
       if (!current || !instance) throw new Error(t("窗口不可用。"));
-      return desktopFile(
-        current,
-        instance.url,
-        input,
-        active?.view.webContents,
-      );
+      fileOperations++;
+      try {
+        return await desktopFile(
+          current,
+          instance.url,
+          input,
+          active?.view.webContents,
+        );
+      } finally {
+        fileOperations--;
+      }
+    },
+    false,
+  );
+  handle(
+    "desktop:update",
+    async (input) => {
+      const action = updateAction.parse(input);
+      if (!updates) return null;
+      if (action === "release") {
+        await shell.openExternal(
+          "https://github.com/brandlll-lee/domos/releases",
+        );
+        return updates.state;
+      }
+      if (action !== "state") await updates.action(action);
+      return updates.state;
     },
     false,
   );
@@ -704,11 +831,43 @@ async function main() {
   });
   app.on("before-quit", (event) => {
     if (quitting) return;
+    if (updates?.exiting) {
+      quitting = true;
+      tray.destroy();
+      return;
+    }
     event.preventDefault();
     quitting = true;
     tray.destroy();
-    void Promise.allSettled([host.stop(), stack.stop()]).then(() => app.quit());
+    void (async () => {
+      await updates?.dispose();
+      await Promise.allSettled([host.stop(), stack.stop()]);
+      app.quit();
+    })();
   });
+  if (app.isPackaged && process.platform === "win32") {
+    updates = new DesktopUpdates(
+      app.getVersion(),
+      app.getPath("userData"),
+      autoUpdater,
+      {
+        prepare: prepareUpdate,
+        async stop() {
+          for (const service of heldServices) {
+            stoppedServices.add(service);
+            await service.stop();
+          }
+        },
+        restore: restoreUpdate,
+        changed: (state) => {
+          if (active && !active.view.webContents.isDestroyed())
+            active.view.webContents.send("desktop:update", state);
+        },
+      },
+      await readFile(join(resource, "release-notes.md"), "utf8"),
+    );
+    await updates.load();
+  }
   const saved = instances.find((item) => item.id === selected);
   if (saved?.mode === "local") connection.open("", true);
   else if (saved) {

@@ -6,7 +6,7 @@ export function SettingRow({
   notice,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   notice?: ReactNode;
   children?: ReactNode;

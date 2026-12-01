@@ -203,6 +203,7 @@
   border-radius: var(--radius-panel);
 }
 .workspace-panel[data-side="sidebar"] .panel-body {
+  position: relative;
   display: flex;
   flex-direction: column;
 }

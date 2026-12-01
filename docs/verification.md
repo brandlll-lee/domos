@@ -21,7 +21,7 @@ The local `check` job saves a fingerprint after all its commands succeed. It inc
 
 ## Before a push
 
-Use `git push` normally. `.githooks/pre-push` runs `pnpm verify --push` for each updated ref. It compares the remote tip with the local commit and checks that commit in a temporary directory. A new ref checks its complete tree. Version tags select full validation. Deleting a ref needs no code checks.
+Use `git push` normally. `.githooks/pre-push` runs `pnpm verify --push` for each updated ref. It compares the remote tip with the local commit and checks that commit in a temporary directory. A new ref checks its complete tree. Version tags select full local validation. Deleting a ref needs no code checks.
 
 The push gate runs or reuses the selected `check` job: verification contracts, lint, type checking and the selected unit tests. Browser, desktop, packaging, native and sandbox jobs run in CI. The hook prints the pending jobs. Run `pnpm verify --job <name>` to perform a selected deeper check before pushing.
 
@@ -39,9 +39,11 @@ It must return `.githooks`.
 
 Generic Web tests run on two Linux shards. Playwright partitions individual tests with `fullyParallel`; each runner still executes one test at a time. Runtime coordination selects Linux native checks. Harness, native computer and desktop boundaries retain three-platform native checks. Computer input runs on Windows and macOS. Its `@input` Web cases verify real pointer, keyboard, scrolling and recovery behavior. Native desktop tests remain serial.
 
-Ordinary push and PR matrices stop their remaining entries after a failure. Manual and tagged full validation collect every matrix result. New runs cancel old runs for the same workflow and ref. Job timeouts bound each run. The result job always reports selected checks. A scope omission is not a passing test. Failed, cancelled and unexpectedly skipped checks fail the gate.
+Ordinary push and PR matrices stop their remaining entries after a failure. Manual full validation collects every matrix result. New runs cancel old runs for the same workflow and ref. Job timeouts bound each run. The result job always reports selected checks. A scope omission is not a passing test. Failed, cancelled and unexpectedly skipped checks fail the gate.
 
 CI execution changes select CI contract tests and CI-script lint. Product changes mixed into that scope use their normal selection. Memory and API logic select the base check gate. Web, desktop, input, packaging and sandbox jobs each require their affected boundary. Runtime or Harness changes do not imply installer or Docker changes. Dependencies, other shared configuration, unknown paths and unavailable Git comparisons select full validation. Manual runs and version tags also select full validation.
+
+Release tags do not start a second Checks workflow. Release requires a successful main-push Checks run for the same commit. It then builds and tests images, packages Windows, and creates a release draft from those artifacts. See [Windows releases](windows-release.md).
 
 Dependency installation uses the pnpm store cache in Checks, Computer input and Release. The cache key includes the runner OS and architecture, plus hashes of `pnpm-lock.yaml` and `.node-version`. Each job still installs with the frozen lockfile and runs its selected checks.
 

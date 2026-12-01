@@ -1,4 +1,64 @@
 export default {
+  "本机服务未能正常停止。": "El servicio local no se detuvo correctamente.",
+  正在检查更新: "Buscando actualizaciones",
+  "正在检查此设备可用的版本。":
+    "Comprobando la versión disponible para este dispositivo.",
+  发现新版本: "Actualización disponible",
+  更新并重启: "Actualizar y reiniciar",
+  正在下载更新: "Descargando actualización",
+  "下载期间可以继续使用。安全时会自动重启。":
+    "Puedes seguir trabajando. Domos se reiniciará cuando sea seguro.",
+  正在校验安装包: "Verificando descarga",
+  "正在检查下载文件的完整性。": "Comprobando la integridad del instalador.",
+  等待工作结束: "Esperando a que termine el trabajo",
+  "正在保存草稿并准备更新。":
+    "Guardando borradores y preparando la actualización.",
+  取消自动安装: "Cancelar instalación automática",
+  更新已准备好: "Listo para instalar",
+  "安装包已下载。你可以选择何时重启。":
+    "La actualización está descargada. Reinicia cuando quieras.",
+  重启更新: "Reiniciar para actualizar",
+  无法检查更新: "No se pudieron buscar actualizaciones",
+  下载中断: "Descarga interrumpida",
+  无法安装更新: "No se pudo instalar la actualización",
+  "安装尚未完成，会话和草稿已保留。请重试。":
+    "La actualización no se ha instalado. Tus conversaciones y borradores se conservan. Inténtalo de nuevo.",
+  "请检查网络连接，然后重试。": "Comprueba la conexión e inténtalo de nuevo.",
+  "已更新至 {0}": "Actualizado a {0}",
+  "新版已就绪，会话和草稿已保留。":
+    "Todo listo. Tus conversaciones y borradores siguen aquí.",
+  知道了: "Entendido",
+  已是最新版本: "Estás al día",
+  "此设备已安装最新的可用版本。":
+    "Este dispositivo tiene la última versión disponible.",
+  稍后: "Más tarde",
+  应用更新: "Actualizaciones",
+  查看应用更新: "Ver actualización",
+  检查更新: "Buscar actualizaciones",
+  版本说明: "Notas de la versión",
+  "Alpha 安装包未签名，Windows 可能显示安全提示。":
+    "El instalador Alpha no está firmado. Windows puede mostrar una advertencia de seguridad.",
+  "仅更新此设备上的 Domos。已连接电脑上的服务不会更新。":
+    "Solo actualiza Domos en este dispositivo. Los servicios de los equipos conectados no cambian.",
+  "草稿保存失败，请重试。":
+    "No se pudieron guardar los borradores. Inténtalo de nuevo.",
+  "草稿保存未完成，请重试。":
+    "Los borradores aún se están guardando. Inténtalo de nuevo.",
+  "正在处理电脑操作，完成后继续更新。":
+    "Hay una operación en curso. La actualización esperará.",
+  "文件传输尚未结束，完成后继续更新。":
+    "Hay una transferencia de archivos en curso. La actualización esperará.",
+  "尚未确认电脑空闲，请稍后重试。":
+    "No se pudo confirmar que el equipo esté libre. Inténtalo más tarde.",
+  "正在准备应用更新。": "Preparando la actualización.",
+  "正在更新 Domos": "Actualizando Domos",
+  "完成后会自动重新打开，会话和草稿会保留。":
+    "Domos se abrirá automáticamente. Tus conversaciones y borradores se conservarán.",
+  "电脑操作或文件传输尚未结束。请稍后更新。":
+    "Hay una operación o transferencia en curso. Actualiza más tarde.",
+  "Bot 仍有任务。请等待任务完成后再更新。":
+    "Un Bot aún tiene trabajo. Espera a que termine antes de actualizar.",
+  下载安装包: "Descargar instalador",
   没有匹配的文件: "No hay archivos coincidentes",
   正在搜索: "Buscando",
   下一个: "Siguiente",

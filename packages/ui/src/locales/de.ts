@@ -1,4 +1,66 @@
 export default {
+  "本机服务未能正常停止。":
+    "Der lokale Dienst wurde nicht ordnungsgemäß beendet.",
+  正在检查更新: "Updates werden gesucht",
+  "正在检查此设备可用的版本。":
+    "Die verfügbare Version für dieses Gerät wird geprüft.",
+  发现新版本: "Update verfügbar",
+  更新并重启: "Aktualisieren und neu starten",
+  正在下载更新: "Update wird heruntergeladen",
+  "下载期间可以继续使用。安全时会自动重启。":
+    "Du kannst weiterarbeiten. Domos startet neu, sobald es sicher ist.",
+  正在校验安装包: "Download wird überprüft",
+  "正在检查下载文件的完整性。":
+    "Die Integrität des Installationsprogramms wird geprüft.",
+  等待工作结束: "Warten auf Arbeitsende",
+  "正在保存草稿并准备更新。":
+    "Entwürfe werden gespeichert und das Update wird vorbereitet.",
+  取消自动安装: "Automatische Installation abbrechen",
+  更新已准备好: "Bereit zur Installation",
+  "安装包已下载。你可以选择何时重启。":
+    "Das Update wurde heruntergeladen. Starte neu, wenn du bereit bist.",
+  重启更新: "Zum Aktualisieren neu starten",
+  无法检查更新: "Updates konnten nicht geprüft werden",
+  下载中断: "Download unterbrochen",
+  无法安装更新: "Update konnte nicht installiert werden",
+  "安装尚未完成，会话和草稿已保留。请重试。":
+    "Das Update ist nicht installiert. Gespräche und Entwürfe bleiben erhalten. Versuche es erneut.",
+  "请检查网络连接，然后重试。": "Prüfe die Verbindung und versuche es erneut.",
+  "已更新至 {0}": "Auf {0} aktualisiert",
+  "新版已就绪，会话和草稿已保留。":
+    "Bereit. Gespräche und Entwürfe sind weiterhin vorhanden.",
+  知道了: "Verstanden",
+  已是最新版本: "Auf dem neuesten Stand",
+  "此设备已安装最新的可用版本。":
+    "Die neueste verfügbare Version ist installiert.",
+  稍后: "Später",
+  应用更新: "Anwendungsupdates",
+  查看应用更新: "Anwendungsupdate anzeigen",
+  检查更新: "Nach Updates suchen",
+  版本说明: "Versionshinweise",
+  "Alpha 安装包未签名，Windows 可能显示安全提示。":
+    "Das Alpha-Installationsprogramm ist nicht signiert. Windows kann einen Sicherheitshinweis anzeigen.",
+  "仅更新此设备上的 Domos。已连接电脑上的服务不会更新。":
+    "Aktualisiert nur Domos auf diesem Gerät. Dienste auf verbundenen Computern bleiben unverändert.",
+  "草稿保存失败，请重试。":
+    "Entwürfe konnten nicht gespeichert werden. Versuche es erneut.",
+  "草稿保存未完成，请重试。":
+    "Entwürfe werden noch gespeichert. Versuche es erneut.",
+  "正在处理电脑操作，完成后继续更新。":
+    "Eine Computeraktion läuft. Das Update wartet.",
+  "文件传输尚未结束，完成后继续更新。":
+    "Eine Dateiübertragung läuft. Das Update wartet.",
+  "尚未确认电脑空闲，请稍后重试。":
+    "Der Leerlauf konnte nicht bestätigt werden. Versuche es später erneut.",
+  "正在准备应用更新。": "Anwendungsupdate wird vorbereitet.",
+  "正在更新 Domos": "Domos wird aktualisiert",
+  "完成后会自动重新打开，会话和草稿会保留。":
+    "Domos öffnet sich danach automatisch. Gespräche und Entwürfe bleiben erhalten.",
+  "电脑操作或文件传输尚未结束。请稍后更新。":
+    "Eine Computeraktion oder Dateiübertragung läuft. Aktualisiere später.",
+  "Bot 仍有任务。请等待任务完成后再更新。":
+    "Ein Bot arbeitet noch. Warte vor dem Update auf den Abschluss.",
+  下载安装包: "Installationsprogramm herunterladen",
   没有匹配的文件: "Keine passenden Dateien",
   正在搜索: "Suche läuft",
   下一个: "Weiter",

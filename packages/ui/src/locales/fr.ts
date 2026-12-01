@@ -1,4 +1,66 @@
 export default {
+  "本机服务未能正常停止。":
+    "Le service local ne s’est pas arrêté correctement.",
+  正在检查更新: "Recherche de mises à jour",
+  "正在检查此设备可用的版本。":
+    "Vérification de la version disponible pour cet appareil.",
+  发现新版本: "Mise à jour disponible",
+  更新并重启: "Mettre à jour et redémarrer",
+  正在下载更新: "Téléchargement de la mise à jour",
+  "下载期间可以继续使用。安全时会自动重启。":
+    "Vous pouvez continuer à travailler. Domos redémarrera quand ce sera sûr.",
+  正在校验安装包: "Vérification du téléchargement",
+  "正在检查下载文件的完整性。":
+    "Vérification de l’intégrité du programme d’installation.",
+  等待工作结束: "En attente de la fin du travail",
+  "正在保存草稿并准备更新。":
+    "Enregistrement des brouillons et préparation de la mise à jour.",
+  取消自动安装: "Annuler l’installation automatique",
+  更新已准备好: "Prêt à installer",
+  "安装包已下载。你可以选择何时重启。":
+    "La mise à jour est téléchargée. Redémarrez quand vous le souhaitez.",
+  重启更新: "Redémarrer pour mettre à jour",
+  无法检查更新: "Impossible de rechercher les mises à jour",
+  下载中断: "Téléchargement interrompu",
+  无法安装更新: "Impossible d’installer la mise à jour",
+  "安装尚未完成，会话和草稿已保留。请重试。":
+    "La mise à jour n’est pas installée. Vos conversations et brouillons sont conservés. Réessayez.",
+  "请检查网络连接，然后重试。": "Vérifiez votre connexion et réessayez.",
+  "已更新至 {0}": "Mise à jour vers {0} effectuée",
+  "新版已就绪，会话和草稿已保留。":
+    "Tout est prêt. Vos conversations et brouillons sont conservés.",
+  知道了: "Compris",
+  已是最新版本: "À jour",
+  "此设备已安装最新的可用版本。":
+    "Cet appareil dispose de la dernière version disponible.",
+  稍后: "Plus tard",
+  应用更新: "Mises à jour",
+  查看应用更新: "Voir la mise à jour",
+  检查更新: "Rechercher des mises à jour",
+  版本说明: "Notes de version",
+  "Alpha 安装包未签名，Windows 可能显示安全提示。":
+    "Le programme d’installation Alpha n’est pas signé. Windows peut afficher un avertissement de sécurité.",
+  "仅更新此设备上的 Domos。已连接电脑上的服务不会更新。":
+    "Met à jour Domos sur cet appareil uniquement. Les services des ordinateurs connectés restent inchangés.",
+  "草稿保存失败，请重试。":
+    "Impossible d’enregistrer les brouillons. Réessayez.",
+  "草稿保存未完成，请重试。":
+    "Les brouillons sont en cours d’enregistrement. Réessayez.",
+  "正在处理电脑操作，完成后继续更新。":
+    "Une opération est en cours. La mise à jour attendra.",
+  "文件传输尚未结束，完成后继续更新。":
+    "Un transfert de fichiers est en cours. La mise à jour attendra.",
+  "尚未确认电脑空闲，请稍后重试。":
+    "Impossible de confirmer que l’ordinateur est libre. Réessayez plus tard.",
+  "正在准备应用更新。": "Préparation de la mise à jour.",
+  "正在更新 Domos": "Mise à jour de Domos",
+  "完成后会自动重新打开，会话和草稿会保留。":
+    "Domos se rouvrira automatiquement. Vos conversations et brouillons seront conservés.",
+  "电脑操作或文件传输尚未结束。请稍后更新。":
+    "Une opération ou un transfert est en cours. Mettez à jour plus tard.",
+  "Bot 仍有任务。请等待任务完成后再更新。":
+    "Un Bot travaille encore. Attendez la fin avant de mettre à jour.",
+  下载安装包: "Télécharger le programme d’installation",
   没有匹配的文件: "Aucun fichier correspondant",
   正在搜索: "Recherche en cours",
   下一个: "Suivant",

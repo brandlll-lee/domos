@@ -286,5 +286,12 @@ export function receiveModelActivity(botId: number, busy: boolean) {
   stores.get(botId)?.setBusy(busy);
 }
 export const flushModelSettings = (botId: number) => settingsFor(botId).flush();
+window.addEventListener("domos:workspace-save", (event) => {
+  const pending = (event as CustomEvent<Promise<unknown>[]>).detail;
+  if (pending)
+    pending.push(
+      Promise.all([...stores.values()].map((store) => store.flush())),
+    );
+});
 
 export const readModelSettings = (botId: number) => settingsFor(botId).load();

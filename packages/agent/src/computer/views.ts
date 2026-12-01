@@ -19,6 +19,11 @@ type View = {
 
 export class ComputerViews {
   private readonly sessions = new Map<string, View>();
+  get controlling() {
+    return [...this.sessions.values()].some(
+      (view) => view.lease || view.taking,
+    );
+  }
   private readonly computers: Computers;
   private readonly requestControl: (
     botId: number,

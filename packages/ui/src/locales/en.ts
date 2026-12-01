@@ -1,4 +1,61 @@
 export default {
+  "本机服务未能正常停止。": "The local service did not stop cleanly.",
+  正在检查更新: "Checking for updates",
+  "正在检查此设备可用的版本。":
+    "Checking the available version for this device.",
+  发现新版本: "Update available",
+  更新并重启: "Update and restart",
+  正在下载更新: "Downloading update",
+  "下载期间可以继续使用。安全时会自动重启。":
+    "Keep working during the download. Domos will restart when it is safe.",
+  正在校验安装包: "Verifying download",
+  "正在检查下载文件的完整性。": "Checking the integrity of the installer.",
+  等待工作结束: "Waiting for work to finish",
+  "正在保存草稿并准备更新。": "Saving drafts and preparing the update.",
+  取消自动安装: "Cancel auto-install",
+  更新已准备好: "Ready to install",
+  "安装包已下载。你可以选择何时重启。":
+    "The update is downloaded. Restart when you are ready.",
+  重启更新: "Restart to update",
+  无法检查更新: "Could not check for updates",
+  下载中断: "Download interrupted",
+  无法安装更新: "Could not install update",
+  "安装尚未完成，会话和草稿已保留。请重试。":
+    "The update is not installed. Your conversations and drafts are safe. Try again.",
+  "请检查网络连接，然后重试。": "Check your connection and try again.",
+  "已更新至 {0}": "Updated to {0}",
+  "新版已就绪，会话和草稿已保留。":
+    "Ready to go. Your conversations and drafts are still here.",
+  知道了: "Got it",
+  已是最新版本: "Up to date",
+  "此设备已安装最新的可用版本。":
+    "This device has the latest available version.",
+  稍后: "Later",
+  应用更新: "App updates",
+  查看应用更新: "View app update",
+  检查更新: "Check for updates",
+  版本说明: "Release notes",
+  "Alpha 安装包未签名，Windows 可能显示安全提示。":
+    "The Alpha installer is unsigned. Windows may show a security warning.",
+  "仅更新此设备上的 Domos。已连接电脑上的服务不会更新。":
+    "Updates Domos on this device only. Services on connected computers stay unchanged.",
+  "草稿保存失败，请重试。": "Could not save drafts. Try again.",
+  "草稿保存未完成，请重试。": "Drafts are still saving. Try again.",
+  "正在处理电脑操作，完成后继续更新。":
+    "A computer operation is in progress. The update will wait.",
+  "文件传输尚未结束，完成后继续更新。":
+    "A file transfer is in progress. The update will wait.",
+  "尚未确认电脑空闲，请稍后重试。":
+    "Could not confirm that the computer is idle. Try again later.",
+  "正在准备应用更新。": "Preparing the app update.",
+  "正在更新 Domos": "Updating Domos",
+  "完成后会自动重新打开，会话和草稿会保留。":
+    "Domos will reopen when it is ready. Your conversations and drafts will stay here.",
+  "电脑操作或文件传输尚未结束。请稍后更新。":
+    "A computer operation or file transfer is in progress. Update later.",
+  "Bot 仍有任务。请等待任务完成后再更新。":
+    "A Bot still has work. Wait for it to finish before updating.",
+  下载安装包: "Download installer",
   没有匹配的文件: "No matching files",
   正在搜索: "Searching",
   下一个: "Next",

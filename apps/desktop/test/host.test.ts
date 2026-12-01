@@ -176,6 +176,20 @@ test("stderr evidence contains error types and code locations only", () => {
   );
 });
 
+test("shutdown reports a failed child after stopping every local service", async () => {
+  mocks.controller = true;
+  const { host, start } = await fixture();
+  await start();
+  const controller = child(0);
+  const server = child(1);
+  server.postMessage.mockImplementationOnce(() =>
+    queueMicrotask(() => server.emit("exit", 1)),
+  );
+  await expect(host.stop()).rejects.toThrow("未能正常停止");
+  expect(controller.postMessage).toHaveBeenCalledWith("shutdown");
+  expect(host.running).toBe(false);
+});
+
 test("startup cancellation and simultaneous child exits settle once", async () => {
   const { host, start } = await fixture();
   const starting = start();

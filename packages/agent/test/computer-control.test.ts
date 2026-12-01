@@ -167,8 +167,10 @@ test.each(["browser", "desktop"] as const)(
     } as unknown as Computers);
     const id = await views.open(1, service, signal(), context);
     const other = await views.open(1, service, signal(), context);
+    expect(views.controlling).toBe(false);
     const taking = views.action(1, id, { type: "take" }, signal(), context);
     await settling.promise;
+    expect(views.controlling).toBe(true);
     try {
       await views.next(1, id, signal(), context);
       await views.action(1, id, { type: "ack", seq: 1 }, signal(), context);
@@ -181,6 +183,7 @@ test.each(["browser", "desktop"] as const)(
       const repeated = views.action(1, id, { type: "take" }, signal(), context);
       settled.resolve();
       expect(await taking).toEqual({ controlling: true });
+      expect(views.controlling).toBe(true);
       expect(await repeated).toEqual({ controlling: true });
       await views.action(
         1,
@@ -190,6 +193,7 @@ test.each(["browser", "desktop"] as const)(
         context,
       );
       await views.close(id, context);
+      expect(views.controlling).toBe(false);
       await views.next(1, other, signal(), context);
     } finally {
       settled.resolve();

@@ -8,9 +8,27 @@ on:
 permissions:
   contents: read
   packages: write
+  actions: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Require passing checks for this commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          run=$(gh run list --workflow checks.yml --commit "$GITHUB_SHA" --event push --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          test -n "$run" || { echo "Push this commit to main and run Checks first."; exit 1; }
+          gh run watch "$run" --exit-status
   images:
+    needs: [checks]
     strategy:
       fail-fast: false
       matrix:
@@ -126,11 +144,7 @@ jobs:
           path: release.json
   desktop:
     needs: manifest
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
@@ -152,14 +166,36 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           pnpm --filter @domos/desktop exec node build.mjs ../../release-manifest/release.json
-          pnpm --filter @domos/desktop exec electron-builder --publish never
+          pnpm --filter @domos/desktop exec electron-builder --win --x64 --publish never
       - name: Verify packaged runtime on Windows
-        if: runner.os == 'Windows'
         run: node --test apps/desktop/test/package.test.mjs
+      - name: Verify update metadata and write checksums
+        run: node .github/release.mjs apps/desktop/release release-manifest/release.json
       - uses: actions/upload-artifact@v6
         with:
-          name: domos-${{ needs.manifest.outputs.version }}-${{ matrix.os }}
+          name: domos-${{ needs.manifest.outputs.version }}-windows-x64
           path: |
             apps/desktop/release/*.exe
-            apps/desktop/release/*.dmg
-            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.blockmap
+            apps/desktop/release/*.yml
+            apps/desktop/release/SHA256SUMS
+            apps/desktop/release/release.json
+  draft:
+    if: github.ref_type == 'tag'
+    needs: [manifest, desktop]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v7
+        with:
+          name: domos-${{ needs.manifest.outputs.version }}-windows-x64
+          path: artifacts
+      - name: Create release draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.manifest.outputs.version }}
+        run: gh release create "$TAG" artifacts/* --verify-tag --draft --prerelease --title "Domos $VERSION" --notes-file "docs/releases/$VERSION.md"

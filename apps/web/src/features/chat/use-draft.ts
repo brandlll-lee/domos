@@ -183,6 +183,14 @@ function createDraft(key: string) {
   });
   return {
     current,
+    async flush() {
+      let latest: Promise<boolean>;
+      do {
+        latest = writes;
+        if (!(await latest)) throw new Error(chatCopy.errors.draft);
+      } while (latest !== writes);
+      if (state.error) throw new Error(state.error);
+    },
     snapshot: () => state,
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -221,6 +229,13 @@ function createDraft(key: string) {
 }
 
 const retained = new Map<string, ReturnType<typeof createDraft>>();
+window.addEventListener("domos:workspace-save", (event) => {
+  const pending = (event as CustomEvent<Promise<unknown>[]>).detail;
+  if (pending)
+    pending.push(
+      Promise.all([...retained.values()].map((store) => store.flush())),
+    );
+});
 export function clearDraftState(ids?: Set<number>) {
   for (const id of retained.keys())
     if (!ids || (!id.startsWith("team:") && !ids.has(Number(id))))
