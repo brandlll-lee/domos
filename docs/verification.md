@@ -61,4 +61,6 @@ Node mismatch, failed commands, terminated processes and missing requested check
 
 `apps/desktop/test/files.spec.ts` checks the native decoder error before asserting the visible media notice. The same workflow verifies playback, seeking, downloads and cleanup. A missing notice with a confirmed decoder error is a product failure.
 
+The workspace desktop test traces each Electron browser context directly. Its `workspace-*.zip` files contain page snapshots, screenshots and input events across workspace switches. The runner's `trace.zip` records test calls separately. Use both when an interaction fails.
+
 Historical fault injection runs only in temporary copies. Keep its failure reason and restored result in the local specification evidence. Do not retain faulty product implementations.

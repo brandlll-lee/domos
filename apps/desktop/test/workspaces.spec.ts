@@ -65,8 +65,8 @@ test("workspaces switch in one window and preserve identity, authorization and r
         entry[1] !== undefined && entry[0] !== "ELECTRON_RUN_AS_NODE",
     ),
   );
-  const launch = () =>
-    playwright._electron.launch({
+  const launch = async () => {
+    const application = await playwright._electron.launch({
       timeout: 30_000,
       executablePath: createRequire(
         new URL("../package.json", import.meta.url),
@@ -77,7 +77,24 @@ test("workspaces switch in one window and preserve identity, authorization and r
       ],
       env,
     });
+    await application.context().tracing.start({
+      screenshots: true,
+      snapshots: true,
+      sources: true,
+    });
+    return application;
+  };
   let desktop = await launch();
+  let trace = 0;
+  const close = async () => {
+    try {
+      await desktop.context().tracing.stop({
+        path: info.outputPath(`workspace-${++trace}.zip`),
+      });
+    } finally {
+      await desktop.close();
+    }
+  };
   const selected = async () =>
     JSON.parse(await readFile(join(profile, "instances.json"), "utf8"))
       .selected;
@@ -472,7 +489,7 @@ test("workspaces switch in one window and preserve identity, authorization and r
     await expect(
       pageA.getByRole("textbox", { name: "消息", exact: true }),
     ).toHaveText("A 的草稿");
-    await desktop.close();
+    await close();
     desktop = await launch();
     pageA = await workspacePage(desktop, a.origin);
     await expect(
@@ -506,7 +523,7 @@ test("workspaces switch in one window and preserve identity, authorization and r
       ),
     ).toBe(true);
   } finally {
-    await desktop.close();
+    await close();
     for (const { worker } of servers) {
       if (worker.exitCode !== null || worker.signalCode !== null) continue;
       const exited = once(worker, "exit");

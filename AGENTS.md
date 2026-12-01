@@ -158,6 +158,7 @@ Pi Durable 1.4.0 stores Bot tasks. Native Harness processes own model loops. Dom
 | Hold Electron readiness until its test connection starts | `apps/desktop/test/entry.mjs`; `.github/desktop-startup.test.mjs` |
 | Surface native media failures while workspace updates continue | `MediaPreview` owns loading and native listeners; `apps/desktop/test/files.spec.ts` checks the decoder error before the visible recovery notice |
 | Include changed desktop tests and file-preview consumers in the execution plan | `.github/ci.test.mjs` checks test inclusion, deduplication and packaging scope |
+| Record the Electron context during workspace interactions | `apps/desktop/test/workspaces.spec.ts` starts tracing on each launch and saves it before close |
 | Bound test concurrency on each host | `vitest.config.ts` two workers; existing single-worker Playwright configs |
 
 ## Environment secrets
